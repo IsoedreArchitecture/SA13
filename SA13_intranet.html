@@ -259,6 +259,22 @@ textarea.mail{font-size:14px;line-height:1.55}
 .mic.on{background:var(--red);border-color:var(--red);color:#fff}
 .btn:disabled{opacity:.4;cursor:default;transform:none}
 dialog.wide{width:min(720px,96vw)}
+.cr-alert{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#E2A3A3,#7A2E2E);background:light-dark(#FDF1F1,#2A1414);color:light-dark(#8A1F1F,#F3B4B4);border-radius:var(--r);padding:12px 14px;margin-bottom:16px}
+.cr-alert[hidden]{display:none}
+.cr-alert>.ti{font-size:22px;margin-top:2px}
+.cr-alert-body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cr-alert-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cr-valid{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.cr-valid.late b{color:light-dark(#8A1F1F,#F3B4B4)}
+.parrain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.parrain-card{border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.parrain-name{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
+.chip-btn{cursor:pointer;border:1px solid var(--line);font:inherit;transition:transform .12s,border-color .15s}
+.chip-btn:hover{transform:translateY(-1px);border-color:var(--orange)}
+.seance-meta{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.presence-item.visio{background:var(--t-green);border-color:var(--green);border-style:dashed}
+.presence-status .arr{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+@media(max-width:700px){.seance-meta{grid-template-columns:1fr}}
 dialog{overflow:auto}
 dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--orange-ink);margin-top:10px}
 .p-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:14px}
@@ -312,6 +328,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
         <div class="fig"><b id="st-com">0</b><span id="st-com-sub">commissions</span></div>
       </div>
     </div>
+    <div class="cr-alert" id="cr-alert" hidden></div>
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
@@ -400,6 +417,10 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <div class="stat-card"><div class="stat-label">Attente CSP</div><div class="stat-value" id="ps-Attente CSP">0</div></div>
       <div class="stat-card stat-ok"><div class="stat-label">Actifs</div><div class="stat-value" id="ps-Actif">0</div></div>
       <div class="stat-card stat-danger"><div class="stat-label">Renouvellement sous 90 j</div><div class="stat-value" id="ps-renouv">0</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="ti ti-heart-handshake"></i>Référents</div><span class="tl-sub">Le conseiller qui a fait entrer le partenaire reste son interlocuteur dédié.</span></div>
+      <div class="parrain-grid" id="parrain-grid"></div>
     </div>
     <div class="card">
       <div class="pipeline" id="pipeline-full"></div>
@@ -569,7 +590,14 @@ function tlItem(e, muted) {
     <div class="tl-title">${esc(e.titre)}</div><div class="tl-sub">${esc(e.lieu)}</div></div></div>`;
 }
 
+function renderCrAlert() {
+  const el = $('cr-alert'), l = crAlertes();
+  el.hidden = !l.length;
+  el.innerHTML = l.length ? `<i class="ti ti-alert-triangle"></i><div class="cr-alert-body"><b>${l.length > 1 ? l.length + ' comptes rendus non validés' : 'Compte rendu non validé'}</b><span>Le CR doit être validé dans les ${CR_DELAI} jours qui suivent le conseil.</span>
+    <div class="cr-alert-list">${l.map(c => `<button class="btn btn-sm" data-gocr="${esc(c.id)}">${caNum(c) ? 'CA #' + caNum(c) : esc(c.label)} du ${esc(fmtShort(c.date))} · J+${crJours(c)}</button>`).join('')}</div></div>` : '';
+}
 function renderDashboard() {
+  renderCrAlert();
   const t = todayISO();
   const nextCa = caSorted().find(c => c.date && c.date >= t);
   $('st-ca').textContent = nextCa ? nextCa.label + ' · ' + fmtD(nextCa.date) : 'Date à fixer';
@@ -612,7 +640,17 @@ function renderDashboard() {
 }
 const colStyle = s => ({'Prospect': 'background:var(--t-grey);color:var(--ink)', 'En instruction': 'background:var(--t-amber);color:var(--amber)', 'Attente CSP': 'background:var(--t-orange);color:var(--orange-ink)', 'Actif': 'background:var(--t-green);color:var(--green)'}[s]);
 
+const parrainOf = p => { if (p.parrain) return p.parrain; const m = p.referent && S.membres.find(x => x.initiales === p.referent && x.nom); return m ? m.nom : (p.referent || ''); };
+function renderParrains() {
+  const by = {};
+  S.partenaires.forEach(p => { const k = parrainOf(p) || ''; (by[k] = by[k] || []).push(p); });
+  const names = [...membresTri().map(m => m.nom).filter(n => by[n]), ...Object.keys(by).filter(k => k && !S.membres.some(m => m.nom === k))];
+  if (by['']) names.push('');
+  $('parrain-grid').innerHTML = names.map(n => `<div class="parrain-card"><div class="parrain-name">${n ? esc(n) : 'Sans référent'}<span class="badge ${n ? 'badge-grey' : 'badge-red'}">${by[n].length}</span></div>
+    <div class="chips">${by[n].sort((a, b) => a.nom.localeCompare(b.nom)).map(p => `<button class="chip chip-btn" data-partner="${esc(p.id)}">${esc(p.nom)}${p.statut !== 'Actif' ? ' · ' + esc(p.statut) : ''}</button>`).join('')}</div></div>`).join('') || empty('Aucun partenaire.');
+}
 function renderPartenariats() {
+  renderParrains();
   STATUTS_P.forEach(s => $('ps-' + s).textContent = S.partenaires.filter(p => p.statut === s).length);
   $('ps-renouv').textContent = S.partenaires.filter(p => p.renouv && daysTo(p.renouv) <= 90).length;
   $('pipeline-full').innerHTML = STATUTS_P.map(s => {
@@ -627,7 +665,7 @@ function renderPartenariats() {
     return `<tr class="click" data-partner="${esc(p.id)}">
     <td style="font-weight:500">${esc(p.nom)}</td><td><span class="badge ${packBadge(p.pack)}">${esc(p.pack || 'à préciser')}</span></td>
     <td><span class="badge ${statBadgeP(p.statut)}">${esc(p.statut)}</span></td>
-    <td class="hide-sm">${esc(p.referent)}</td><td>${na ? '<b>' + na + '</b> <span class="tl-sub">· ' + esc(fmtShort(last.date)) + '</span>' : '<span class="tl-sub">aucune</span>'}</td><td style="color:${col}">${p.renouv ? esc(fmtD(p.renouv)) + (n < 0 ? ' (dépassé)' : '') : '—'}</td></tr>`;
+    <td class="hide-sm">${esc(parrainOf(p) || '—')}</td><td>${na ? '<b>' + na + '</b> <span class="tl-sub">· ' + esc(fmtShort(last.date)) + '</span>' : '<span class="tl-sub">aucune</span>'}</td><td style="color:${col}">${p.renouv ? esc(fmtD(p.renouv)) + (n < 0 ? ' (dépassé)' : '') : '—'}</td></tr>`;
   }).join('') || '<tr><td colspan="6">' + empty('Aucun partenaire.') + '</td></tr>';
 }
 
@@ -711,16 +749,16 @@ const respOpts = () => ['', ...membresTri().map(m => m.nom)];
 const FORMS = {
   actions: {title: 'Action', fields: () => [
     {k: 'titre', l: 'Intitulé', req: 1}, {k: 'resp', l: 'Responsable', type: 'select', opts: respOpts()},
-    {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'statut', l: 'Statut', type: 'select', opts: ['À faire', 'En cours', 'Fait']},
+    {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceTxt', l: 'Échéance en clair (si pas de date)'}, {k: 'statut', l: 'Statut', type: 'select', opts: ['À faire', 'En cours', 'Fait']},
     {k: 'seance', l: 'Séance'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', seance: ''})},
   partenaires: {title: 'Partenaire', fields: () => [
     {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze', ['', 'À préciser']]},
     {k: 'pole', l: 'Pôle', type: 'select', opts: ['Pôle 1', 'Pôle 2', 'Pôle 3', 'Pôle 4', 'Pôle 5']},
-    {k: 'statut', l: 'Statut', type: 'select', opts: STATUTS_P}, {k: 'referent', l: 'Référent SA13 (initiales)'},
+    {k: 'statut', l: 'Statut', type: 'select', opts: STATUTS_P}, {k: 'parrain', l: 'Référent au SA13 (interlocuteur dédié)', type: 'select', opts: respOpts()},
     {k: 'contact', l: 'Contact chez le partenaire'}, {k: 'email', l: 'E-mail du contact', type: 'email'}, {k: 'tel', l: 'Téléphone du contact', type: 'tel'},
     {k: 'debut', l: 'Début du partenariat', type: 'date'}, {k: 'renouv', l: 'Renouvellement', type: 'date'},
     {k: 'notes', l: 'Contreparties prévues au pack', type: 'textarea'}],
-    blank: () => ({nom: '', pack: 'Argent', pole: 'Pôle 3', statut: 'Prospect', referent: '', contact: '', email: '', debut: '', renouv: '', notes: '', actions: []})},
+    blank: () => ({nom: '', pack: 'Argent', pole: 'Pôle 3', statut: 'Prospect', parrain: '', contact: '', email: '', debut: '', renouv: '', notes: '', actions: []})},
   agenda: {title: 'Événement', fields: () => [
     {k: 'titre', l: 'Intitulé', req: 1}, {k: 'date', l: 'Date', type: 'date', req: 1}, {k: 'heure', l: 'Heure (ex. 12h00)'},
     {k: 'lieu', l: 'Lieu / détail'}, {k: 'type', l: 'Type', type: 'select', opts: [['comm', 'Commission'], ['event', 'Événement'], ['ca', 'Conseil d\'administration']]},
@@ -729,7 +767,7 @@ const FORMS = {
   comm: {title: 'Publication', fields: () => [
     {k: 'action', l: 'Sujet', req: 1}, {k: 'date', l: 'Date', type: 'date', req: 1},
     {k: 'type', l: 'Support', type: 'select', opts: ['Newsletter', 'LinkedIn', 'Instagram', 'Document', 'Site web', 'Courrier']},
-    {k: 'statut', l: 'Statut', type: 'select', opts: ['À rédiger', 'En validation', 'Publié']}], blank: () => ({action: '', date: todayISO(), type: 'Newsletter', statut: 'À rédiger'})},
+    {k: 'statut', l: 'Statut', type: 'select', opts: ['À rédiger', 'En validation', 'Publié']}, {k: 'texte', l: 'Texte', type: 'textarea'}], blank: () => ({action: '', date: todayISO(), type: 'Newsletter', statut: 'À rédiger', texte: ''})},
   commissions: {title: 'Commission', fields: () => [
     {k: 'nom', l: 'Nom de la commission', req: 1}, {k: 'responsable', l: 'Responsable', type: 'select', opts: respOpts()},
     {k: 'membres', l: 'Membres', type: 'multi', opts: respOpts().filter(Boolean)},
@@ -757,7 +795,7 @@ function field(f, v) {
   return `<label>${esc(f.l)}<input class="inp" id="${id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.req ? 'required' : ''}></label>`;
 }
 function openDialog(title, html, submitLabel, submit, del, wide) {
-  dlg.classList.toggle('wide', !!wide); UI.partner = null;
+  dlg.classList.toggle('wide', !!wide); UI.partner = null; UI.commAction = null;
   form.innerHTML = `<h3>${esc(title)}</h3>${html}<div class="foot">${del ? '<button type="button" class="btn btn-danger" id="dlg-del"><i class="ti ti-trash"></i>Supprimer</button>' : ''}
     <button type="button" class="btn" id="dlg-cancel">Annuler</button><button type="submit" class="btn btn-primary">${esc(submitLabel)}</button></div>`;
   onSubmit = submit; onDelete = del;
@@ -778,6 +816,7 @@ function readFields(fields) {
 function openForm(c, id, preset, after) {
   const F = FORMS[c], item = id ? S[c].find(x => x.id === id) : null;
   const base = item ? {...item} : {...F.blank(), ...(preset || {})};
+  if (c === 'partenaires' && !base.parrain) base.parrain = parrainOf(base);
   const fields = F.fields();
   openDialog((item ? 'Modifier · ' : 'Ajouter · ') + F.title, fields.map(f => field(f, base[f.k])).join(''), item ? 'Enregistrer' : 'Ajouter', () => {
     const v = readFields(fields);
@@ -786,6 +825,7 @@ function openForm(c, id, preset, after) {
     if (c === 'agenda' && item && item.agendaSA13 === undefined && !v.agendaSA13) out.agendaSA13 = false;
     putItem(c, out);
     toast(item ? 'Modifié' : 'Ajouté');
+    if (c === 'actions' && out.statut === 'Fait' && (!item || item.statut !== 'Fait')) setTimeout(() => proposeComm(out), 50);
     if (c === 'agenda' && out.agendaSA13 && out.date) pushAgenda(out);
     if (after) after(out);
   }, item ? () => { delItem(c, id); toast('Supprimé'); } : null);
@@ -804,9 +844,12 @@ const CAP = {mcp: null, sample: null, dict: null};
 const DICT = {on: false, target: null};
 const fmtLong = s => { const d = parseD(s); return d ? d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : ''; };
 const blankPoint = titre => ({id: uid(), titre: titre || '', porteur: '', duree: 10, notes: '', synthese: '', decision: '', votes: {pour: 0, contre: 0, abstention: 0}, statut: 'à traiter'});
-const defaultOdj = () => [blankPoint('Validation du compte rendu précédent'), blankPoint(''), blankPoint('Questions diverses')];
-const normCA = c => ({label: 'CA', date: '', heure: '', lieu: '', source: 'manuel', presence: {}, cur: 0, odjObjet: '', odjTexte: '', odjEnvoyeLe: '', crObjet: '', cr: '', crEnvoyeLe: '', ...c,
-  odj: (c.odj || []).map(p => ({...blankPoint(), ...p, votes: {pour: 0, contre: 0, abstention: 0, ...(p.votes || {})}})), presence: {...(c.presence || {})}});
+const ptD = (t, d) => ({...blankPoint(t), duree: d});
+const defaultOdj = () => [ptD('Désignation du facilitateur et du greffier', 5), ptD('Validation du dernier compte rendu de CA', 5), ptD('Lecture du tableau de suivi des actions', 10), ptD('', 20), ptD('Points à inscrire au prochain CA', 5), ptD('Questions diverses', 10)];
+const ROUTINE = /questions diverses|compte.rendu|facilitateur|tableau de suivi|prochain CA/i;
+const PRES = ['present', 'visio', 'pouvoir'];
+const normCA = c => ({label: 'CA', date: '', heure: '', heureFin: '', lieu: '', source: 'manuel', presence: {}, arrivees: {}, ouverture: '', facilitateur: '', greffier: '', prochainCA: '', cur: 0, crArchive: false, crValideLe: '', odjObjet: '', odjTexte: '', odjEnvoyeLe: '', crObjet: '', cr: '', crEnvoyeLe: '', ...c,
+  odj: (c.odj || []).map(p => ({...blankPoint(), ...p, votes: {pour: 0, contre: 0, abstention: 0, ...(p.votes || {})}})), presence: {...(c.presence || {})}, arrivees: {...(c.arrivees || {})}});
 const caSorted = () => S.conseils.map(normCA).sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
 const caNext = () => caSorted().find(c => !c.date || c.date >= todayISO());
 function caCur() {
@@ -821,7 +864,7 @@ const caPrev = c => caSorted().filter(x => x.date && x.date < c.date).slice(-1)[
 const caNum = c => { const m = String(c.label || '').match(/(\d+)/); return m ? +m[1] : 0; };
 const quorumOf = c => {
   const vot = membresTri().filter(m => m.votant !== false);
-  const total = vot.filter(m => ['present', 'pouvoir'].includes(c.presence[m.id])).length;
+  const total = vot.filter(m => PRES.includes(c.presence[m.id])).length;
   const requis = Math.floor(vot.length / 2) + 1;
   return {total, requis, n: vot.length, ok: total >= requis};
 };
@@ -840,9 +883,16 @@ function saveCA(c, immediate) {
   }, immediate ? 0 : 600);
 }
 
+const CR_DELAI = 7, CR_FENETRE = 60;
+const crJours = c => c.date ? daysTo(c.date) * -1 : 0;
+const crEnRetard = c => !!c.date && !c.crValideLe && !c.crArchive && crJours(c) >= CR_DELAI && crJours(c) <= CR_FENETRE;
+const crAlertes = () => caSorted().filter(crEnRetard);
 function caBadge(c) {
   const t = todayISO();
+  if (crEnRetard(c)) return `<span class="badge badge-red">CR non validé · J+${crJours(c)}</span>`;
   if (c.crEnvoyeLe) return '<span class="badge badge-green">CR envoyé</span>';
+  if (c.crValideLe) return '<span class="badge badge-green">CR validé</span>';
+  if (c.crArchive) return '<span class="badge badge-grey">CR archivé</span>';
   if (c.date && c.date < t) {
     if (c.cr) return '<span class="badge badge-amber">CR à envoyer</span>';
     return c.odj.some(p => p.notes || p.synthese || p.decision) ? '<span class="badge badge-grey">CR à rédiger</span>' : '';
@@ -864,7 +914,7 @@ function renderConseils() {
 function caDetail(c) {
   const steps = [['odj', '1. Ordre du jour', c.odjEnvoyeLe ? 'envoyé' : ''], ['seance', '2. Séance', ''], ['cr', '3. Compte rendu', c.crEnvoyeLe ? 'envoyé' : '']];
   return `<div class="card ca-head"><div class="seance-bar"><div><h2>${esc(c.label)}</h2>
-    <p class="tl-sub">${c.date ? esc(fmtLong(c.date)) : 'Date à fixer'}${c.heure ? ' · ' + esc(c.heure) : ''}${c.lieu ? ' · ' + esc(c.lieu) : ''} · ${c.source === 'calendar' ? 'agenda SA13' : 'saisi à la main'}</p></div>
+    <p class="tl-sub">${c.date ? esc(fmtLong(c.date)) : 'Date à fixer'}${c.heure ? ' · ' + esc(c.heure) + (c.heureFin ? ' à ' + esc(c.heureFin) : '') : ''}${c.lieu ? ' · ' + esc(c.lieu) : ''} · ${c.source === 'calendar' ? 'agenda SA13' : 'saisi à la main'}</p></div>
     <button class="btn btn-sm" data-caedit><i class="ti ti-pencil"></i>Modifier</button></div>
     <div class="steps" role="tablist">${steps.map(([k, l, s]) => `<button class="step ${UI.step === k ? 'on' : ''}" data-step="${k}" role="tab" aria-selected="${UI.step === k}">${l}${s ? ` <small>${s}</small>` : ''}</button>`).join('')}</div></div>` +
     (UI.step === 'seance' ? stepSeance(c) : UI.step === 'cr' ? stepCR(c) : stepODJ(c));
@@ -878,12 +928,19 @@ const mailTools = (k, sent) => `<div class="toolbar" style="margin-top:10px">
   <p class="hint" id="draft-${k}">${draftHint(k)}</p>`;
 const destHint = () => 'Destinataire : ' + LISTE_CA + ', la liste de diffusion de tous les conseillers.';
 
+const horaire = c => c.heure ? c.heure + (c.heureFin ? ' à ' + c.heureFin : '') : '';
 function odjMail(c) {
   const pts = c.odj.filter(p => p.titre);
+  const intro = pts.filter(p => /facilitateur|compte.rendu|tableau de suivi/i.test(p.titre));
+  const fin = pts.filter(p => /prochain CA|questions diverses/i.test(p.titre));
+  const sujets = pts.filter(p => !intro.includes(p) && !fin.includes(p));
+  const line = (p, i) => `${i}. ${p.titre}${p.porteur ? ' (' + p.porteur + ')' : ''}${p.duree ? ', ' + p.duree + ' min' : ''}`;
+  let n = 0;
   return ['Bonjour à toutes et à tous,', '',
-    `Le conseil d'administration du SA13 se réunira ${c.date ? 'le ' + fmtLong(c.date) : '(date à fixer)'}${c.heure ? ' à ' + c.heure : ''}${c.lieu ? ', ' + c.lieu : ''}.`, '',
-    'Ordre du jour :', ...pts.map((p, i) => `${i + 1}. ${p.titre}${p.porteur ? ' (' + p.porteur + ')' : ''}${p.duree ? ', ' + p.duree + ' min' : ''}`), '',
-    'Merci de signaler votre absence ou de transmettre votre pouvoir avant la séance.', '', 'Bien cordialement,', 'Le secrétariat du SA13'].join('\n');
+    `Le conseil d'administration ${c.label} du SA13 se réunira ${c.date ? 'le ' + fmtLong(c.date) : '(date à fixer)'}${horaire(c) ? ', de ' + horaire(c) : ''}${c.lieu ? ', ' + c.lieu : ''}.`, '',
+    'ORDRE DU JOUR', '', 'I. Introduction', ...intro.map(p => line(p, ++n)), '', 'II. Sujets', ...(sujets.length ? sujets.map(p => line(p, ++n)) : ['(à compléter)']), '', 'III. Clôture', ...fin.map(p => line(p, ++n)), '',
+    'Les absences et les retards empêchent le CA de délibérer valablement. Merci d\'être à l\'heure et, en cas d\'empêchement, de donner votre pouvoir à un autre conseiller.', '',
+    'Bien cordialement,', 'Le secrétariat du SA13'].join('\n');
 }
 const odjObjet = c => c.odjObjet || `SA13 · Ordre du jour du ${c.label}${c.date ? ' du ' + fmtD(c.date) : ''}`;
 const crObjet = c => c.crObjet || `SA13 · Compte rendu du ${c.label}${c.date ? ' du ' + fmtD(c.date) : ''}`;
@@ -891,7 +948,7 @@ const crObjet = c => c.crObjet || `SA13 · Compte rendu du ${c.label}${c.date ? 
 function stepODJ(c) {
   const tot = c.odj.reduce((s, p) => s + (+p.duree || 0), 0);
   const prev = caPrev(c);
-  const rep = prev ? prev.odj.filter(p => p.titre && p.statut !== 'traité' && !/questions diverses|compte rendu pr/i.test(p.titre) && !c.odj.some(x => x.titre === p.titre)) : [];
+  const rep = prev ? [...prev.odj.filter(p => p.titre && p.statut !== 'traité' && !ROUTINE.test(p.titre)).map(p => p.titre), ...String(prev.prochainCA || '').split('\n').map(x => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean)].filter((t, k, arr) => !c.odj.some(x => x.titre === t) && arr.indexOf(t) === k) : [];
   const rows = c.odj.map((p, i) => `<div class="odj-row"><span class="num">${i + 1}</span>
     <input class="inp" data-pf="titre" data-i="${i}" value="${esc(p.titre)}" placeholder="Intitulé du point" aria-label="Intitulé du point ${i + 1}">
     <input class="inp" data-pf="porteur" data-i="${i}" value="${esc(p.porteur)}" list="dl-membres" placeholder="Porteur" aria-label="Porteur du point ${i + 1}">
@@ -902,7 +959,7 @@ function stepODJ(c) {
     ${rows || empty('Aucun point pour l\'instant.')}
     <datalist id="dl-membres">${membresTri().map(m => `<option value="${esc(m.nom)}">`).join('')}</datalist>
     <div class="toolbar" style="margin-top:12px"><button class="btn btn-sm" data-padd><i class="ti ti-plus"></i>Point</button>
-    ${rep.length ? `<button class="btn btn-sm" data-preprise><i class="ti ti-arrow-back-up"></i>Reprendre ${rep.length} point${rep.length > 1 ? 's' : ''} non traité${rep.length > 1 ? 's' : ''} du ${esc(prev.label)}</button>` : ''}</div></div>
+    ${rep.length ? `<button class="btn btn-sm" data-preprise><i class="ti ti-arrow-back-up"></i>Reprendre ${rep.length} point${rep.length > 1 ? 's' : ''} reporté${rep.length > 1 ? 's' : ''} ou prévu${rep.length > 1 ? 's' : ''} au ${esc(prev.label)}</button>` : ''}</div></div>
   <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-mail"></i>Envoi de l'ordre du jour</div>${c.odjEnvoyeLe ? `<span class="badge badge-green">Envoyé le ${esc(fmtD(c.odjEnvoyeLe))}</span>` : ''}</div>
     <label class="lbl-f">Objet<input class="inp" data-cf="odjObjet" value="${esc(odjObjet(c))}"></label>
     <label class="lbl-f">Message<textarea class="inp mail" rows="14" data-cf="odjTexte">${esc(c.odjTexte || odjMail(c))}</textarea></label>
@@ -914,10 +971,12 @@ function stepODJ(c) {
 function stepSeance(c) {
   const mem = membresTri(), q = quorumOf(c);
   const cnt = s => mem.filter(m => c.presence[m.id] === s).length;
+  const selM = (k, l) => `<label class="lbl-f" style="margin-top:0">${l}<select class="inp" data-cf="${k}"><option value="">—</option>${mem.map(m => `<option ${c[k] === m.nom ? 'selected' : ''}>${esc(m.nom)}</option>`).join('')}</select></label>`;
+  const opened = c.ouverture ? `<span class="badge badge-green">Séance ouverte à ${esc(c.ouverture)}</span>` : '<button class="btn btn-sm btn-primary" data-ouvrir><i class="ti ti-player-play"></i>Ouvrir la séance</button>';
   const i = Math.min(Math.max(+c.cur || 0, 0), Math.max(c.odj.length - 1, 0)), p = c.odj[i];
   const pres = mem.map(m => { const s = c.presence[m.id] || ''; return `<button class="presence-item ${s}" data-pres="${esc(m.id)}" style="text-align:left">
       <div class="presence-avatar">${esc(m.initiales)}</div><div style="flex:1;min-width:0"><div class="presence-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.nom)}</div><div class="presence-role">${esc(m.role)}</div></div>
-      <div class="presence-status">${s === 'present' ? '✓' : s === 'absent' ? '✗' : s === 'pouvoir' ? 'P' : ''}</div></button>`; }).join('');
+      <div class="presence-status">${s === 'present' ? '✓' : s === 'visio' ? 'V' : s === 'absent' ? '✗' : s === 'pouvoir' ? 'P' : ''}${c.arrivees[m.id] ? '<small class="arr">' + esc(c.arrivees[m.id]) + '</small>' : ''}</div></button>`; }).join('');
   const acts = p ? S.actions.filter(a => a.point === p.id) : [];
   const vlabel = {pour: 'Pour', contre: 'Contre', abstention: 'Abst.'};
   const point = p ? `<div class="card point-card"><div class="card-header"><div class="card-title"><i class="ti ti-target-arrow"></i>Point ${i + 1} sur ${c.odj.length}</div>
@@ -938,59 +997,87 @@ function stepSeance(c) {
       <div class="toolbar"><button class="btn btn-sm" data-pgo="${i - 1}" ${i <= 0 ? 'disabled' : ''}><i class="ti ti-chevron-left"></i>Précédent</button>
       <button class="btn btn-sm btn-primary" data-pgo="${i + 1}" ${i >= c.odj.length - 1 ? 'disabled' : ''}>Suivant<i class="ti ti-chevron-right"></i></button></div></div>
   </div>` : '<div class="card"><p class="empty">Aucun point à l\'ordre du jour. Ajoutez-en à l\'étape 1.</p></div>';
-  return `<div class="seance-grid"><div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Présences</div>
-      <div class="toolbar"><span class="badge badge-green">${cnt('present')} présent${cnt('present') > 1 ? 's' : ''}</span><span class="badge badge-amber">${cnt('pouvoir')} pouvoir${cnt('pouvoir') > 1 ? 's' : ''}</span><span class="badge badge-red">${cnt('absent')} absent${cnt('absent') > 1 ? 's' : ''}</span></div></div>
+  return `<div class="card"><div class="seance-meta">${selM('facilitateur', 'Facilitateur de séance')}${selM('greffier', 'Greffier')}<div>${opened}</div></div></div>
+  <div class="seance-grid"><div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Présences</div>
+      <div class="toolbar"><span class="badge badge-green">${cnt('present') + cnt('visio')} présent${cnt('present') + cnt('visio') > 1 ? 's' : ''}${cnt('visio') ? ' dont ' + cnt('visio') + ' en visio' : ''}</span><span class="badge badge-amber">${cnt('pouvoir')} pouvoir${cnt('pouvoir') > 1 ? 's' : ''}</span><span class="badge badge-red">${cnt('absent')} absent${cnt('absent') > 1 ? 's' : ''}</span></div></div>
     <div class="presence-grid">${pres}</div>
     <div class="quorum-bar-wrap"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span style="font-weight:600">Quorum (moitié des votants + 1)</span>
       <span style="font-weight:700;color:${q.ok ? 'var(--green)' : 'var(--red)'}">${q.ok ? 'Atteint' : 'Non atteint'} (${q.total}/${q.requis})</span></div>
       <div class="quorum-bar-bg"><div class="quorum-bar-fill ${q.ok ? 'ok' : ''}" style="width:${q.n ? Math.min(100, Math.round(q.total / q.n * 100)) : 0}%"></div></div></div>
-    <p class="hint">Un clic : présent, deux : pouvoir, trois : absent.</p></div>${point}</div>`;
+    <p class="hint">Un clic : présent, deux : visio, trois : pouvoir, quatre : absent. Après l'ouverture, l'heure d'arrivée est notée.</p></div>${point}</div>
+  <div class="grid-2" style="align-items:start">${suiviActions(c)}
+  <div class="card"><div class="card-title" style="margin-bottom:10px"><i class="ti ti-calendar-plus"></i>Points à inscrire au prochain CA</div>
+    <textarea class="inp" rows="5" data-cf="prochainCA" placeholder="Un point par ligne. Ils seront proposés dans l'ordre du jour du conseil suivant.">${esc(c.prochainCA)}</textarea></div></div>`;
 }
 
+const actOpen = () => sorted(S.actions.filter(a => a.statut !== 'Fait'), 'echeance');
+function suiviActions(c) {
+  const rows = actOpen();
+  return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-list-check"></i>Tableau de suivi des actions</div><span class="tl-sub">${rows.length} ouvertes</span></div>
+    ${rows.map(a => `<div class="action-item"><button class="badge ${statBadgeA(a.statut)}" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button>
+      <div class="action-body click" data-edit="actions" data-id="${esc(a.id)}"><div class="action-title">${esc(a.titre)}</div>
+      <div class="action-meta"><span>${esc(a.resp || '—')}</span><span style="color:${isLate(a) ? 'var(--red)' : 'inherit'}">${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || 'sans échéance')}</span>${a.seance ? '<span>' + esc(a.seance) + '</span>' : ''}</div></div></div>`).join('') || empty('Aucune action ouverte.')}</div>`;
+}
+const arrivals = c => membresTri().filter(m => c.arrivees[m.id]).map(m => m.nom + ' (' + c.arrivees[m.id] + ')');
+const presLine = c => { const mem = membresTri(), lbl = {present: 'présent', visio: 'présent en visio', pouvoir: 'représenté (pouvoir)', absent: 'absent'}; return mem.map(m => `- ${m.nom} – ${m.role} : ${lbl[c.presence[m.id]] || 'non renseigné'}`); };
+const actLine = a => `- ${a.titre} | ${a.resp || '—'} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || '—')} | ${a.statut}`;
 function crData(c) {
-  const q = quorumOf(c), next = caSorted().find(x => x.date && x.date > c.date);
-  const L = [`${c.label}, ${c.date ? fmtLong(c.date) : 'date à fixer'}${c.heure ? ' à ' + c.heure : ''}${c.lieu ? ', ' + c.lieu : ''}`,
-    'Présents : ' + (namesBy(c, 'present').join(', ') || '—'), 'Pouvoirs : ' + (namesBy(c, 'pouvoir').join(', ') || '—'), 'Absents : ' + (namesBy(c, 'absent').join(', ') || '—'),
-    `Quorum : ${q.ok ? 'atteint' : 'non atteint'} (${q.total} votants présents ou représentés, ${q.requis} requis)`, ''];
+  const q = quorumOf(c), next = caSorted().find(x => x.date && x.date > c.date), mem = membresTri();
+  const nb = s => mem.filter(m => c.presence[m.id] === s).length;
+  const L = [`Séance ${c.label}, ${c.date ? fmtLong(c.date) : 'date à fixer'}${horaire(c) ? ', ' + horaire(c) : ''}${c.lieu ? ', ' + c.lieu : ''}`,
+    'Composition :', ...presLine(c),
+    `Présents : ${nb('present') + nb('visio')} (dont ${nb('visio')} en visio), pouvoirs : ${nb('pouvoir')}, total votants : ${q.total} / ${q.n}, quorum ${q.ok ? 'atteint' : 'non atteint'} (${q.requis} requis)`,
+    c.ouverture ? 'Ouverture de séance : ' + c.ouverture : '', arrivals(c).length ? 'Arrivées en cours de séance : ' + arrivals(c).join(', ') : '',
+    'Facilitateur : ' + (c.facilitateur || '—') + ' ; greffier : ' + (c.greffier || '—'), ''];
   c.odj.filter(p => p.titre).forEach((p, i) => {
-    L.push(`Point ${i + 1} : ${p.titre}${p.porteur ? ' (porteur : ' + p.porteur + ')' : ''}${p.statut === 'reporté' ? ' [reporté]' : ''}`);
+    L.push(`Point ${i + 1} : ${p.titre}${p.porteur ? ' (porteur : ' + p.porteur + ')' : ''}${p.statut === 'reporté' ? ' [reporté au prochain CA]' : ''}`);
     if (p.synthese) L.push('Synthèse : ' + p.synthese); else if (p.notes) L.push('Notes : ' + p.notes);
     const v = p.votes; if (v.pour || v.contre || v.abstention) L.push(`Vote : pour ${v.pour}, contre ${v.contre}, abstention ${v.abstention}`);
     if (p.decision) L.push('Décision : ' + p.decision);
     S.actions.filter(a => a.point === p.id).forEach(a => L.push(`Action : ${a.titre}${a.resp ? ', responsable ' + a.resp : ''}${a.echeance ? ', échéance ' + fmtD(a.echeance) : ''}`));
     L.push('');
   });
-  L.push('Prochain conseil : ' + (next ? next.label + ' le ' + fmtLong(next.date) + (next.heure ? ' à ' + next.heure : '') : 'date à fixer'));
-  return L.join('\n');
+  if (c.prochainCA.trim()) L.push('Points à inscrire au prochain CA :', ...c.prochainCA.split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/^[-•\s]+/, '')), '');
+  L.push('Tableau de suivi des actions ouvertes (action | responsable | échéance | statut) :', ...actOpen().map(actLine), '');
+  L.push('Prochaine séance : ' + (next ? next.label + ' le ' + fmtLong(next.date) + (horaire(next) ? ', ' + horaire(next) : '') + (next.lieu ? ', ' + next.lieu : '') : 'date à fixer'));
+  return L.filter(x => x !== null).join('\n');
 }
 function crTemplate(c) {
-  const q = quorumOf(c), next = caSorted().find(x => x.date && x.date > c.date);
-  const L = [`COMPTE RENDU DU CONSEIL D'ADMINISTRATION ${c.label}`, `${c.date ? fmtLong(c.date) : ''}${c.heure ? ', ' + c.heure : ''}${c.lieu ? ', ' + c.lieu : ''}`, '',
-    'Présents : ' + (namesBy(c, 'present').join(', ') || '—'), 'Représentés (pouvoir) : ' + (namesBy(c, 'pouvoir').join(', ') || '—'), 'Absents : ' + (namesBy(c, 'absent').join(', ') || '—'),
-    `Le quorum est ${q.ok ? 'atteint' : 'non atteint'} : ${q.total} votants présents ou représentés sur ${q.n} (${q.requis} requis).`, ''];
+  const q = quorumOf(c), next = caSorted().find(x => x.date && x.date > c.date), mem = membresTri();
+  const nb = s => mem.filter(m => c.presence[m.id] === s).length;
+  const L = ['SYNDICAT DES ARCHITECTES DES BOUCHES-DU-RHÔNE [SA13]', 'COMPTE-RENDU DE CONSEIL D\'ADMINISTRATION',
+    `Séance N° ${caNum(c) || '—'} – ${c.date ? fmtD(c.date) : ''}${horaire(c) ? ' – ' + horaire(c) : ''}${c.lieu ? ' – ' + c.lieu : ''}`, '',
+    'COMPOSITION ET QUORUM', ...presLine(c),
+    `Présents : ${nb('present') + nb('visio')}${nb('visio') ? ' (dont ' + nb('visio') + ' en visio)' : ''} · Représentés (pouvoirs) : ${nb('pouvoir')} · Total votants : ${q.total} / ${q.n}`,
+    `Quorum (${q.requis}) ${q.ok ? 'atteint' : 'non atteint'}.`];
+  if (c.ouverture) L.push('Début de séance : ' + c.ouverture + '.');
+  if (arrivals(c).length) L.push('Arrivées en cours de séance : ' + arrivals(c).join(', ') + '.');
+  L.push('', `Facilitateur de séance : ${c.facilitateur || '—'} · Greffier : ${c.greffier || '—'}`, '', 'ORDRE DU JOUR', ...c.odj.filter(p => p.titre).map((p, i) => `${i + 1}. ${p.titre}`), '');
   c.odj.filter(p => p.titre).forEach((p, i) => {
-    L.push(`${i + 1}. ${p.titre.toUpperCase()}`);
-    if (p.statut === 'reporté') L.push('Point reporté au prochain conseil.');
+    L.push(`POINT ${i + 1} – ${p.titre.toUpperCase()}`);
+    if (p.statut === 'reporté') L.push('Point reporté au prochain CA.');
     if (p.synthese || p.notes) L.push(p.synthese || p.notes);
-    const v = p.votes; if (v.pour || v.contre || v.abstention) L.push(`Vote : ${v.pour} pour, ${v.contre} contre, ${v.abstention} abstention${v.abstention > 1 ? 's' : ''}.`);
+    const v = p.votes; if (v.pour || v.contre || v.abstention) L.push(`Pour : ${v.pour} · Contre : ${v.contre} · Abstentions : ${v.abstention}`);
     if (p.decision) L.push('Décision : ' + p.decision);
-    const acts = S.actions.filter(a => a.point === p.id);
-    if (acts.length) { L.push('Actions :'); acts.forEach(a => L.push(`- ${a.titre}${a.resp ? ' (' + a.resp + (a.echeance ? ', pour le ' + fmtD(a.echeance) : '') + ')' : ''}`)); }
     L.push('');
   });
-  L.push('Prochain conseil : ' + (next ? next.label + ', ' + fmtLong(next.date) + (next.heure ? ' à ' + next.heure : '') : 'date à fixer') + '.');
-  L.push('', 'Le secrétariat du SA13');
+  if (c.prochainCA.trim()) L.push('POINTS À INSCRIRE AU PROCHAIN CA', ...c.prochainCA.split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/^[-•\s]+/, '')), '');
+  L.push('TABLEAU DE SUIVI DES DÉCISIONS ET ACTIONS', 'Action | Responsable | Échéance | Statut', ...actOpen().map(actLine), 'Ce tableau est lu en ouverture de chaque séance.', '');
+  L.push('PROCHAINE SÉANCE', next ? `${next.label} – ${fmtLong(next.date)}${horaire(next) ? ' – ' + horaire(next) : ''}${next.lieu ? ' – ' + next.lieu : ''}` : 'Date à fixer.', '');
+  L.push(`Rédigé par ${c.greffier || '___'} (greffier) · Validé par le Président`);
   return L.join('\n');
 }
 
 function stepCR(c) {
   return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Compte rendu</div>${c.crEnvoyeLe ? `<span class="badge badge-green">Envoyé le ${esc(fmtD(c.crEnvoyeLe))}</span>` : ''}</div>
     <div class="toolbar">${CAP.sample !== false ? '<button class="btn btn-sm btn-primary" data-aicr><i class="ti ti-sparkles"></i>Rédiger avec l\'IA</button>' : ''}<button class="btn btn-sm" data-regen="cr"><i class="ti ti-template"></i>Modèle sans IA</button></div>
-    <p class="hint">Le compte rendu part des présences, notes, synthèses, votes, décisions et actions saisis en séance. Relisez-le avant de l'envoyer.</p>
+    <p class="hint">${c.crArchive ? 'Compte rendu d\'origine importé. ' : ''}Le compte rendu suit la trame des CR du SA13 : composition et quorum, ordre du jour, points, votes, points du prochain CA, tableau de suivi. Relisez-le avant de l'envoyer.</p>
     <label class="lbl-f">Objet<input class="inp" data-cf="crObjet" value="${esc(crObjet(c))}"></label>
     <label class="lbl-f">Texte<textarea class="inp mail" rows="22" data-cf="cr" placeholder="Cliquez sur « Rédiger avec l'IA » ou « Modèle sans IA » pour partir des notes de séance.">${esc(c.cr)}</textarea></label>
     <p class="hint">${destHint()}</p>
-    ${mailTools('cr', c.crEnvoyeLe)}</div>`;
+    ${mailTools('cr', c.crEnvoyeLe)}
+    <div class="cr-valid ${crEnRetard(c) ? 'late' : ''}"><div><b>Validation du compte rendu</b><br><span class="tl-sub">${c.crValideLe ? 'Validé le ' + esc(fmtD(c.crValideLe)) + '.' : crEnRetard(c) ? 'Pas encore validé, ' + crJours(c) + ' jours après le conseil. Le délai est de ' + CR_DELAI + ' jours.' : 'À valider dans les ' + CR_DELAI + ' jours qui suivent le conseil. Passé ce délai, une alerte s\'affiche sur le tableau de bord.'}</span></div>
+    <button class="btn btn-sm ${c.crValideLe ? '' : 'btn-primary'}" data-crval><i class="ti ti-${c.crValideLe ? 'arrow-back-up' : 'circle-check'}"></i>${c.crValideLe ? 'Annuler la validation' : 'Marquer le CR comme validé'}</button></div></div>`;
 }
 
 const micBtn = () => CAP.dict ? `<button class="btn btn-sm mic ${DICT.on ? 'on' : ''}" data-dict aria-pressed="${DICT.on}"><i class="ti ti-microphone${DICT.on ? '' : ''}"></i>${DICT.on ? 'Arrêter la dictée' : 'Dicter les notes'}</button>` : '';
@@ -1063,6 +1150,7 @@ async function copyText(txt) {
 }
 
 const isoLocal = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00';
+const durOf = (a, b, def) => { const t = x => { const m = String(x || '').match(/(\d{1,2})\s*[h:]\s*(\d{2})?/); return m ? +m[1] * 60 + +(m[2] || 0) : null; }; const d = t(b) - t(a); return t(a) !== null && t(b) !== null && d > 0 ? d : def; };
 const calSummary = label => 'SA13 - ' + String(label).replace(/\bCA\s*#\s*/i, 'CA#');
 const calErr = e => /403|forbidden|permission|writer|access|insufficient|not allowed|denied/i.test(String((e && e.message) || '')) ? 'L\'agenda SA13 n\'accepte pas l\'écriture depuis votre compte Google : demandez un accès « Modifier les événements » sur ce calendrier.' : errMsg(e);
 async function calPush(o) {
@@ -1082,7 +1170,7 @@ async function pushConseil(c) {
   if (!c.date) return;
   st.textContent = 'Mise à jour de l\'agenda SA13…';
   try {
-    const id = await calPush({summary: calSummary(c.label), date: c.date, heure: c.heure, lieu: c.lieu, dur: 150, eventId: c.calEventId});
+    const id = await calPush({summary: calSummary(c.label), date: c.date, heure: c.heure, lieu: c.lieu, dur: durOf(c.heure, c.heureFin, 120), eventId: c.calEventId});
     const cur = S.conseils.find(x => x.id === c.id);
     if (id && cur && cur.calEventId !== id) saveCA({...normCA(cur), calEventId: id}, true);
     st.textContent = c.label + ' est ' + (c.calEventId ? 'mis à jour' : 'ajouté') + ' dans l\'agenda SA13.'; toast('Agenda SA13 mis à jour');
@@ -1123,7 +1211,8 @@ async function syncCal() {
       else { saveCA(normCA({id, label: 'CA #' + m[1], date, heure, lieu, source: 'calendar', calEventId: ev.id, odj: defaultOdj()}), true); nCa++; }
     } else {
       const titre = sum.replace(/^SA13\s*-\s*/i, '');
-      const item = {id, date, heure, titre, lieu, type: /\b(CSP|CTP|commission)\b/i.test(sum) ? 'comm' : 'event', source: 'calendar'};
+      const exA = S.agenda.find(x => x.id === id || x.calEventId === ev.id);
+      const item = {id, date, heure, titre, lieu: lieu || (exA && exA.lieu) || '', type: /\b(CSP|CTP|commission)\b/i.test(sum) ? 'comm' : 'event', source: 'calendar'};
       const ex = S.agenda.find(x => x.id === id || x.calEventId === ev.id);
       if (!ex || ex.date !== item.date || ex.heure !== item.heure || ex.titre !== item.titre || ex.lieu !== item.lieu) { putItem('agenda', {...(ex || {}), ...item, id: ex ? ex.id : id, calEventId: ev.id}); nEv++; }
     }
@@ -1134,19 +1223,19 @@ async function syncCal() {
 function caForm(c) {
   const isNew = !c;
   const max = Math.max(0, ...S.conseils.map(caNum));
-  const base = c || normCA({id: uid(), label: 'CA #' + (max + 1), date: '', heure: '12h00', lieu: SIEGE, source: 'manuel', odj: defaultOdj()});
+  const base = c || normCA({id: uid(), label: 'CA #' + (max + 1), date: '', heure: '12h00', heureFin: '14h00', lieu: SIEGE, source: 'manuel', odj: defaultOdj()});
   openDialog(isNew ? 'Nouveau conseil' : 'Modifier · ' + base.label,
     `<div class="row"><label>Intitulé<input class="inp" id="f-cl" required></label><label>Date<input class="inp" type="date" id="f-cd"></label></div>
-     <div class="row"><label>Heure<input class="inp" id="f-ch" placeholder="12h00"></label><label>Lieu<input class="inp" id="f-cli"></label></div>
+     <div class="row"><label>Début<input class="inp" id="f-ch" placeholder="12h00"></label><label>Fin<input class="inp" id="f-cf" placeholder="14h00"></label></div><label>Lieu<input class="inp" id="f-cli"></label>
      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-cag" checked> ${base.calEventId ? 'Mettre à jour' : 'Inscrire'} ce conseil dans l'agenda SA13</label>`,
     isNew ? 'Créer' : 'Enregistrer', () => {
       const label = $('f-cl').value.trim(); if (!label) return false;
-      const out = {...base, label, date: $('f-cd').value, heure: $('f-ch').value.trim(), lieu: $('f-cli').value.trim()};
+      const out = {...base, label, date: $('f-cd').value, heure: $('f-ch').value.trim(), heureFin: $('f-cf').value.trim(), lieu: $('f-cli').value.trim()};
       const push = $('f-cag').checked && out.date;
       UI.ca = out.id; saveCA(out, true); toast(isNew ? 'Conseil créé' : 'Modifié');
       if (push) pushConseil(out);
     }, isNew ? null : () => { S.conseils = S.conseils.filter(x => x.id !== base.id); UI.ca = null; render(); if (mode === 'db') db.doc('conseils/' + base.id).delete().catch(fail); else saveLocal(); toast('Conseil supprimé'); });
-  $('f-cl').value = base.label; $('f-cd').value = base.date || ''; $('f-ch').value = base.heure || ''; $('f-cli').value = base.lieu || '';
+  $('f-cl').value = base.label; $('f-cd').value = base.date || ''; $('f-ch').value = base.heure || ''; $('f-cf').value = base.heureFin || ''; $('f-cli').value = base.lieu || '';
 }
 
 function conseilClick(t) {
@@ -1163,10 +1252,11 @@ function conseilClick(t) {
   if (pm) { const [i, d] = pm.dataset.pmove.split('|').map(Number), j = i + d; if (j >= 0 && j < c.odj.length) { [c.odj[i], c.odj[j]] = [c.odj[j], c.odj[i]]; saveCA(c, true); } return true; }
   if (t.closest('[data-preprise]')) {
     const prev = caPrev(c); if (!prev) return true;
-    const add = prev.odj.filter(p => p.titre && p.statut !== 'traité' && !/questions diverses|compte rendu pr/i.test(p.titre) && !c.odj.some(x => x.titre === p.titre)).map(p => ({...blankPoint(p.titre), porteur: p.porteur, duree: p.duree}));
+    const add = [...prev.odj.filter(p => p.titre && p.statut !== 'traité' && !ROUTINE.test(p.titre)).map(p => ({...blankPoint(p.titre), porteur: p.porteur, duree: p.duree})),
+      ...String(prev.prochainCA || '').split('\n').map(x => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean).map(t => blankPoint(t))].filter((p, k, arr) => !c.odj.some(x => x.titre === p.titre) && arr.findIndex(y => y.titre === p.titre) === k);
     const qd = c.odj.findIndex(p => /questions diverses/i.test(p.titre));
     c.odj = c.odj.filter(p => p.titre || p.notes);
-    const at = c.odj.findIndex(p => /questions diverses/i.test(p.titre));
+    const at = c.odj.findIndex(p => /prochain CA|questions diverses/i.test(p.titre));
     c.odj.splice(at >= 0 ? at : c.odj.length, 0, ...add); void qd;
     saveCA(c, true); toast(add.length + ' point(s) repris'); return true;
   }
@@ -1180,10 +1270,16 @@ function conseilClick(t) {
     if (!body.trim()) { toast('Le texte est vide'); return true; }
     makeDraft(k, [LISTE_CA], k === 'odj' ? odjObjet(c) : crObjet(c), body); return true;
   }
+  if (t.closest('[data-crval]')) { c.crValideLe = c.crValideLe ? '' : todayISO(); saveCA(c, true); renderCrAlert(); if (c.crValideLe) toast('Compte rendu validé'); return true; }
   const sn = t.closest('[data-sent]');
   if (sn) { const f = sn.dataset.sent === 'odj' ? 'odjEnvoyeLe' : 'crEnvoyeLe'; c[f] = c[f] ? '' : todayISO(); saveCA(c, true); return true; }
   const pr = t.closest('[data-pres]');
-  if (pr) { const id = pr.dataset.pres, nx = {'': 'present', present: 'pouvoir', pouvoir: 'absent', absent: ''}; const v = nx[c.presence[id] || '']; if (v) c.presence[id] = v; else delete c.presence[id]; saveCA(c, true); return true; }
+  if (pr) { const id = pr.dataset.pres, nx = {'': 'present', present: 'visio', visio: 'pouvoir', pouvoir: 'absent', absent: ''}; const v = nx[c.presence[id] || ''];
+    if (v) c.presence[id] = v; else delete c.presence[id];
+    if (c.ouverture && (v === 'present' || v === 'visio') && !c.arrivees[id]) c.arrivees[id] = now().replace(':', 'h');
+    if (!v || v === 'absent' || v === 'pouvoir') delete c.arrivees[id];
+    saveCA(c, true); return true; }
+  if (t.closest('[data-ouvrir]')) { c.ouverture = now().replace(':', 'h'); saveCA(c, true); toast('Séance ouverte à ' + c.ouverture); return true; }
   const go = t.closest('[data-pgo]');
   if (go) { const j = +go.dataset.pgo; if (j >= 0 && j < c.odj.length) { if (DICT.on) CAP.dict.stop().catch(() => {}); c.cur = j; saveCA(c, true); } return true; }
   const i = Math.min(Math.max(+c.cur || 0, 0), Math.max(c.odj.length - 1, 0)), p = c.odj[i];
@@ -1222,9 +1318,17 @@ ${p.notes}`, el, txt => {
   if (t.closest('[data-aicr]')) {
     const el = document.querySelector('[data-cf="cr"]');
     askAI(`Tu es secrétaire général du SA13, le Syndicat des Architectes des Bouches-du-Rhône. Rédige le compte rendu du conseil d'administration à partir des éléments ci-dessous.
-Règles : français, ton sobre et professionnel, texte brut sans Markdown (titres de points en majuscules, listes avec des tirets).
-Reprends tous les présents, pouvoirs, absents et le quorum, chaque point dans l'ordre avec sa synthèse, les votes avec leurs chiffres exacts, les décisions et les actions avec responsable et échéance, puis le prochain conseil.
-N'invente aucun fait, nom ou chiffre. Si un point n'a pas de notes, écris « Pas de notes pour ce point ». Termine par « Le secrétariat du SA13 ».
+Règles : français, ton sobre et professionnel, texte brut sans Markdown (titres en majuscules, listes avec des tirets).
+Suis la trame habituelle des comptes rendus du SA13, dans cet ordre :
+1. En-tête « COMPTE-RENDU DE CONSEIL D'ADMINISTRATION », numéro de séance, date, horaires, lieu.
+2. COMPOSITION ET QUORUM : chaque membre avec sa fonction et son statut, nombre de présents (dont visio), pouvoirs, total votants, quorum ; heure de début et arrivées en cours de séance s'il y en a.
+3. Facilitateur et greffier.
+4. ORDRE DU JOUR numéroté.
+5. Chaque point : « POINT n – TITRE », synthèse rédigée, votes au format « Pour : x · Contre : y · Abstentions : z », décision.
+6. POINTS À INSCRIRE AU PROCHAIN CA.
+7. TABLEAU DE SUIVI DES DÉCISIONS ET ACTIONS (action | responsable | échéance | statut), en ajoutant les actions décidées pendant la séance.
+8. PROCHAINE SÉANCE, puis « Rédigé par … (greffier) · Validé par le Président ».
+N'invente aucun fait, nom ou chiffre. Si un point n'a pas de notes, écris « Pas de notes pour ce point ».
 
 Éléments de séance :
 ${crData(c)}`, el, txt => { const c2 = caCur(); if (!c2) return; c2.cr = txt; saveCA(c2, true); });
@@ -1234,6 +1338,56 @@ ${crData(c)}`, el, txt => { const c2 = caCur(); if (!c2) return; c2.cr = txt; sa
 }
 
 /* ---------- Partenaires : fiche, actions menées, bilan ---------- */
+/* ---------- Action faite : post LinkedIn et e-mail aux adhérents ---------- */
+let adhTo = ''; try { adhTo = localStorage.getItem(LS + '-adh') || ''; } catch (e) {}
+const commTpl = a => ({
+  post: `${a.titre}\n\nLe Syndicat des Architectes des Bouches-du-Rhône (SA13) avance pour ses adhérents et pour l'architecture sur notre territoire.${a.resp ? '\nMerci à ' + a.resp + ' pour ce travail.' : ''}\n\nPlus d'informations : www.sa13.fr\n\n#architecture #Marseille #BouchesDuRhone #SA13`,
+  mail: `Chères adhérentes, chers adhérents,\n\nNous avons le plaisir de vous informer que l'action suivante a été menée à bien par le conseil d'administration du SA13 :\n\n${a.titre}\n\nNous restons à votre disposition pour toute question.\n\nBien cordialement,\nLe Conseil d'administration du SA13`
+});
+function proposeComm(a) {
+  openDialog('Faire savoir · ' + a.titre, `<p class="tl-sub">L'action est terminée. Préparez un post LinkedIn et un e-mail aux adhérents, ou fermez si elle reste interne. Rien n'est publié ni envoyé sans vous.</p>
+    <div class="toolbar">${CAP.sample ? '<button type="button" class="btn btn-sm btn-primary" data-cm="ai"><i class="ti ti-sparkles"></i>Rédiger avec l\'IA</button>' : ''}<button type="button" class="btn btn-sm" data-cm="tpl"><i class="ti ti-template"></i>Modèle</button></div>
+    <label>Précisions pour la rédaction (résultat, chiffres, lien)<input class="inp" id="f-cmx" placeholder="Ex. : 12 participants, prochaine session en mars"></label>
+    <h4>Post LinkedIn</h4><textarea class="inp" rows="7" id="f-cmp"></textarea>
+    <div class="toolbar"><button type="button" class="btn btn-sm" data-cm="copyp"><i class="ti ti-copy"></i>Copier</button><a class="btn btn-sm" id="cm-li" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener"><i class="ti ti-brand-linkedin"></i>Ouvrir LinkedIn pour publier</a></div>
+    <h4>E-mail aux adhérents</h4>
+    <label>Destinataires (liste des adhérents)<input class="inp" id="f-cmt" placeholder="adresse de la liste des adhérents"></label>
+    <label>Objet<input class="inp" id="f-cmo"></label><textarea class="inp" rows="8" id="f-cmm"></textarea>
+    <div class="toolbar"><button type="button" class="btn btn-sm" data-cm="copym"><i class="ti ti-copy"></i>Copier</button><button type="button" class="btn btn-sm" data-cm="draft"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button></div>
+    <p class="hint" id="draft-adh"></p>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-cmc" checked> Ajouter le post et l'e-mail au tableau Communication (Planning)</label>`,
+    'Terminer', () => {
+      if ($('f-cmc').checked && ($('f-cmp').value.trim() || $('f-cmm').value.trim())) {
+        if ($('f-cmp').value.trim()) putItem('comm', {id: uid(), date: todayISO(), action: 'LinkedIn : ' + a.titre, type: 'LinkedIn', statut: 'En validation', texte: $('f-cmp').value, actionId: a.id});
+        if ($('f-cmm').value.trim()) putItem('comm', {id: uid(), date: todayISO(), action: 'E-mail adhérents : ' + a.titre, type: 'Newsletter', statut: 'En validation', texte: $('f-cmm').value, actionId: a.id});
+        toast('Ajouté au tableau Communication');
+      }
+    }, null, true);
+  UI.commAction = a.id;
+  $('f-cmt').value = adhTo; $('f-cmo').value = 'SA13 · ' + a.titre;
+  const t = commTpl(a); $('f-cmp').value = t.post; $('f-cmm').value = t.mail; syncLi();
+}
+const syncLi = () => { const l = $('cm-li'); if (l) l.href = 'https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent($('f-cmp').value); };
+form.addEventListener('input', e => { if (e.target.id === 'f-cmp') syncLi(); if (e.target.id === 'f-cmt') { adhTo = e.target.value.trim(); try { localStorage.setItem(LS + '-adh', adhTo); } catch (x) {} } });
+form.addEventListener('click', e => {
+  const b = e.target.closest('[data-cm]'); if (!b) return;
+  const a = S.actions.find(x => x.id === UI.commAction); if (!a) return;
+  const k = b.dataset.cm;
+  if (k === 'tpl') { const t = commTpl(a); $('f-cmp').value = t.post; $('f-cmm').value = t.mail; syncLi(); }
+  if (k === 'copyp') copyText($('f-cmp').value);
+  if (k === 'copym') copyText($('f-cmm').value);
+  if (k === 'draft') { const to = $('f-cmt').value.split(/[,;\s]+/).filter(x => /@/.test(x)); makeDraft('adh', to, $('f-cmo').value, $('f-cmm').value); }
+  if (k === 'ai') {
+    const ctx = `Action terminée : « ${a.titre} »${a.resp ? ', portée par ' + a.resp : ''}${a.seance ? ', décidée au ' + a.seance : ''}.${$('f-cmx').value.trim() ? ' Précisions : ' + $('f-cmx').value.trim() + '.' : ''}`;
+    const base = `Tu rédiges pour le SA13, le Syndicat des Architectes des Bouches-du-Rhône. ${ctx}
+N'invente aucun chiffre, nom, date ni résultat absent de ces éléments. Français, texte brut sans Markdown.`;
+    askAI(base + `\nÉcris un post LinkedIn de 60 à 120 mots qui valorise cette action auprès des architectes et des partenaires, ton professionnel et chaleureux, termine par 3 ou 4 hashtags pertinents et « www.sa13.fr ». Réponds avec le post seul.`, $('f-cmp'), () => {
+      syncLi();
+      askAI(base + `\nÉcris un court e-mail d'information aux adhérents (80 à 150 mots), qui commence par « Chères adhérentes, chers adhérents, » et se termine par « Le Conseil d'administration du SA13 ». Réponds avec le corps de l'e-mail seul, sans objet.`, $('f-cmm'), () => {});
+    });
+  }
+});
+
 const TYPES_PA = ['Événement', 'Article ou newsletter', 'Publication réseaux', 'Rencontre ou visite', 'Formation', 'Mise en relation', 'Autre'];
 function bilanTemplate(p) {
   const acts = [...(p.actions || [])].sort((a, b) => String(a.date).localeCompare(b.date));
@@ -1241,7 +1395,7 @@ function bilanTemplate(p) {
     `Merci pour votre soutien en tant que partenaire${p.pack ? ' ' + p.pack : ''} du SA13. Voici les actions menées ensemble${p.debut ? ' depuis le ' + fmtD(p.debut) : ''} :`, '',
     ...(acts.length ? acts.map(a => `- ${fmtD(a.date)} · ${a.type} · ${a.titre}${a.notes ? ' : ' + a.notes : ''}`) : ['- (aucune action enregistrée pour l\'instant)']), '',
     p.renouv ? `Votre partenariat arrive à échéance le ${fmtD(p.renouv)}. Nous serions heureux d'échanger avec vous sur son renouvellement.` : 'Nous restons à votre disposition pour préparer la suite de notre partenariat.', '',
-    'Bien cordialement,', 'Le SA13'].join('\n');
+    ...(parrainOf(p) ? [`Votre interlocuteur dédié au SA13 reste ${parrainOf(p)}.`, ''] : []), 'Bien cordialement,', 'Le SA13'].join('\n');
 }
 function paList(p) {
   const acts = [...(p.actions || [])].sort((a, b) => String(b.date).localeCompare(a.date));
@@ -1253,7 +1407,7 @@ function openPartner(id) {
   const p0 = S.partenaires.find(x => x.id === id); if (!p0) return;
   const n = p0.renouv ? daysTo(p0.renouv) : null;
   openDialog(p0.nom, `<div class="toolbar"><span class="badge ${packBadge(p0.pack)}">Pack ${esc(p0.pack || 'à préciser')}</span><span class="badge ${statBadgeP(p0.statut)}">${esc(p0.statut)}</span>${n !== null ? `<span class="badge ${n < 0 ? 'badge-red' : n <= 90 ? 'badge-amber' : 'badge-grey'}">Renouvellement ${esc(fmtD(p0.renouv))}${n < 0 ? ' (dépassé)' : ''}</span>` : ''}</div>
-    <div class="p-info"><div><small>Contact</small>${esc(p0.contact || '—')}${p0.tel ? '<br>' + esc(p0.tel) : ''}</div><div><small>E-mail</small>${esc(p0.email || '—')}</div><div><small>Référent SA13</small>${esc(p0.referent || '—')}</div><div><small>Début</small>${esc(p0.debut ? fmtD(p0.debut) : '—')}</div></div>
+    <div class="p-info"><div><small>Contact</small>${esc(p0.contact || '—')}${p0.tel ? '<br>' + esc(p0.tel) : ''}</div><div><small>E-mail</small>${esc(p0.email || '—')}</div><div><small>Référent au SA13</small>${esc(parrainOf(p0) || 'à désigner')}</div><div><small>Début</small>${esc(p0.debut ? fmtD(p0.debut) : '—')}</div></div>
     ${p0.notes ? `<p class="p-notes"><small>Contreparties du pack</small>${esc(p0.notes)}</p>` : ''}
     <h4>Actions menées (<span id="pa-n">${(p0.actions || []).length}</span>)</h4>
     <div id="pa-list">${paList(p0)}</div>
@@ -1290,7 +1444,7 @@ form.addEventListener('click', e => {
   if (k === 'ai') askAI(`Rédige un e-mail de bilan de partenariat de la part du SA13 (Syndicat des Architectes des Bouches-du-Rhône) à son partenaire « ${p.nom} », pack ${p.pack}.
 But : valoriser les actions menées pour ce partenaire et préparer son renouvellement. Ton chaleureux et professionnel, 150 à 250 mots, en français, texte brut sans Markdown, sans objet.
 Cite chaque action ci-dessous avec sa date. N'invente aucune action, aucun chiffre ni aucune retombée.${p.contact ? ' Le contact s\'appelle ' + p.contact + '.' : ''}${p.renouv ? ' Le renouvellement est prévu le ' + fmtD(p.renouv) + '.' : ''}${p.notes ? ' Contreparties prévues au pack : ' + p.notes + '.' : ''}
-Signe « Le SA13 ».
+${parrainOf(p) ? 'Rappelle que son interlocuteur dédié (référent) au SA13 est ' + parrainOf(p) + '. ' : ''}Signe « Le SA13 ».
 
 Actions menées :
 ${(p.actions || []).map(a => `- ${fmtD(a.date)}, ${a.type} : ${a.titre}${a.notes ? ' (' + a.notes + ')' : ''}`).join('\n') || '- aucune action enregistrée'}`, ta, () => {});
@@ -1312,15 +1466,16 @@ addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 document.addEventListener('click', e => {
   const t = e.target;
   const nav = t.closest('[data-page]'); if (nav) return showPage(nav.dataset.page);
+  const gc = t.closest('[data-gocr]'); if (gc) { UI.ca = gc.dataset.gocr; UI.step = 'cr'; renderConseils(); return showPage('conseils'); }
   const go = t.closest('[data-go]'); if (go) return showPage(go.dataset.go);
   const pa = t.closest('[data-partner]'); if (pa) return openPartner(pa.dataset.partner);
   if (t.closest('dialog')) return;
   if (conseilClick(t)) return;
   const add = t.closest('[data-add]'); if (add) return openForm(add.dataset.add);
   const done = t.closest('[data-done]');
-  if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); toast('Action terminée'); } return; }
+  if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); proposeComm({...a, statut: 'Fait'}); } return; }
   const cyc = t.closest('[data-cycle]');
-  if (cyc) { const a = S.actions.find(x => x.id === cyc.dataset.cycle); const nx = {'À faire': 'En cours', 'En cours': 'Fait', 'Fait': 'À faire'}; if (a) putItem('actions', {...a, statut: nx[a.statut] || 'À faire'}); return; }
+  if (cyc) { const a = S.actions.find(x => x.id === cyc.dataset.cycle); const nx = {'À faire': 'En cours', 'En cours': 'Fait', 'Fait': 'À faire'}; if (a) { const st = nx[a.statut] || 'À faire'; putItem('actions', {...a, statut: st}); if (st === 'Fait') proposeComm({...a, statut: st}); } return; }
   const cp = t.closest('[data-cpoint]');
   if (cp) { const c = S.commissions.find(x => x.id === cp.dataset.cpoint); if (!c) return;
     openDialog('Point mensuel · ' + c.nom, '<label>Date<input class="inp" type="date" id="f-pd" required></label><label>Avancement ou remarques<textarea class="inp" id="f-pt" rows="3" required></textarea></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-pr"> Ce point a été fait en réunion de commission</label>', 'Enregistrer', () => {
