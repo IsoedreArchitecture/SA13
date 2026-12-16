@@ -289,6 +289,20 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .com-open .com-card{border:0;padding:12px 0 0;background:transparent}
 .com-open .com-card:hover{transform:none}
 .odj-row .num.rep,.hint .num.rep{background:light-dark(#090E0E,#F2EDE6);color:light-dark(#fff,#090E0E);width:28px;height:28px;border-radius:50%;font:700 14px/1 var(--disp);place-items:center}
+.pa-list{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.pa-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r)}
+.pa-item>b{min-width:58px}
+.pa-item>span{flex:1;min-width:0}
+.res-item{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:8px}
+.res-item:first-of-type{border-top:0}
+.res-head{display:flex;align-items:center;gap:10px}
+.res-head .icon-btn{margin-left:auto}
+.res-votes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.res-votes label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+#print-area{display:none}
+@media print{body.printing>*:not(#print-area){display:none!important}body.printing #print-area{display:block;color:#000;background:#fff;font:11pt/1.5 Inter,sans-serif}
+#print-area .print-head{display:flex;gap:12px;align-items:center;border-bottom:2px solid #FF6900;padding-bottom:10px;margin-bottom:16px}#print-area .print-head img{width:48px;height:48px}
+#print-area h1{font:700 18pt 'Josefin Sans',sans-serif;text-transform:uppercase;margin:0 0 12px}#print-area pre{white-space:pre-wrap;font:inherit;margin:0}}
 .parrain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .parrain-card{border:1px solid var(--line);border-radius:var(--r);padding:12px}
 .parrain-name{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
@@ -325,6 +339,8 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     <a class="nav-item" data-page="actions" tabindex="0"><i class="ti ti-checkbox"></i><span>Actions</span></a>
     <a class="nav-item" data-page="commissions" tabindex="0"><i class="ti ti-users-group"></i><span>Commissions</span></a>
     <a class="nav-item" data-page="partenariats" tabindex="0"><i class="ti ti-building-store"></i><span>Partenariats</span></a>
+    <a class="nav-item" data-page="adherents" tabindex="0"><i class="ti ti-id-badge-2"></i><span>Adhérents</span></a>
+    <a class="nav-item" data-page="ag" tabindex="0"><i class="ti ti-building-community"></i><span>AG</span></a>
     <a class="nav-item" data-page="planning" tabindex="0"><i class="ti ti-calendar-event"></i><span>Planning</span></a>
     <a class="nav-item" data-page="annuaire" tabindex="0"><i class="ti ti-address-book"></i><span>Annuaire</span></a>
   </nav>
@@ -491,6 +507,37 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     </div>
   </section>
 
+  <!-- ASSEMBLÉES GÉNÉRALES -->
+  <section class="page" id="page-ag">
+    <div class="page-head">
+      <div><h2>Assemblées générales</h2><p>Convocation, résolutions, quorum, bilan moral et procès-verbal.</p></div>
+      <button class="btn btn-primary" id="btn-new-ag"><i class="ti ti-plus"></i>Assemblée</button>
+    </div>
+    <div class="ca-layout">
+      <aside class="card ca-list" id="ag-list" aria-label="Liste des assemblées"></aside>
+      <div id="ag-detail"></div>
+    </div>
+  </section>
+
+  <!-- ADHÉRENTS -->
+  <section class="page" id="page-adherents">
+    <div class="page-head">
+      <div><h2>Adhérents</h2><p>Cotisations, échéances et historique des échanges avec chaque adhérent.</p></div>
+      <div class="toolbar"><button class="btn" id="btn-imp-adh"><i class="ti ti-file-import"></i>Importer</button><button class="btn" id="btn-exp-adh"><i class="ti ti-copy"></i>Copier la liste</button><button class="btn btn-primary" id="btn-new-adh"><i class="ti ti-plus"></i>Adhérent</button></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Adhérents</div><div class="stat-value" id="adh-n">0</div></div>
+      <div class="stat-card"><div class="stat-label">À jour de cotisation</div><div class="stat-value" id="adh-ok">0</div></div>
+      <div class="stat-card stat-danger"><div class="stat-label">À relancer</div><div class="stat-value" id="adh-rel">0</div></div>
+      <div class="stat-card"><div class="stat-label">Échéance sous 30 jours</div><div class="stat-value" id="adh-ech">0</div></div>
+    </div>
+    <div class="com-bar">
+      <div class="seg" role="group" aria-label="Filtre"><button class="btn btn-sm" data-adhf="tous">Tous</button><button class="btn btn-sm" data-adhf="À jour">À jour</button><button class="btn btn-sm" data-adhf="À relancer">À relancer</button><button class="btn btn-sm" data-adhf="Sans cotisation">Sans cotisation</button><button class="btn btn-sm" data-adhf="radies">Anciens</button></div>
+      <input class="inp com-search" id="adh-q" type="search" placeholder="Rechercher un nom, une agence, une ville">
+    </div>
+    <div class="card table-wrap"><table><thead><tr><th>Adhérent</th><th>État</th><th class="hide-sm">Dernière cotisation</th><th>Échéance</th><th class="hide-sm">Dernier échange</th></tr></thead><tbody id="adh-table"></tbody></table></div>
+  </section>
+
   <!-- ANNUAIRE -->
   <section class="page" id="page-annuaire">
     <div class="page-head">
@@ -501,6 +548,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   </section>
 
 </main>
+<div id="print-area" aria-hidden="true"></div>
 
 <dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
 <div class="toast" id="toast"></div>
@@ -553,9 +601,11 @@ const DEFAULTS = {
     ['2026-06-20','Rappel fête 25 juin','Newsletter','À rédiger']
   ].map((c, i) => ({id: 'c' + pad(i + 1), date: c[0], action: c[1], type: c[2], statut: c[3]})),
   commissions: [],
-  conseils: []
+  conseils: [],
+  ag: [],
+  adherents: []
 };
-const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils'];
+const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents'];
 const S = {};
 COLLS.forEach(c => S[c] = DEFAULTS[c].map(x => ({...x})));
 
@@ -568,6 +618,7 @@ const setSync = (cls, txt) => { const el = $('sync'); el.className = 'sync ' + c
 const fail = e => { console.error(e); setSync('err', 'Erreur d\'enregistrement'); toast('Enregistrement refusé : ' + (e && e.message || e)); };
 
 function putItem(c, item) {
+  if (c === 'actions') { if (item.statut === 'Fait' && !item.faitLe) item = {...item, faitLe: todayISO()}; else if (item.statut !== 'Fait' && item.faitLe) item = {...item, faitLe: ''}; }
   const i = S[c].findIndex(x => x.id === item.id);
   if (i >= 0) S[c][i] = item; else S[c].push(item);
   render();
@@ -804,7 +855,7 @@ function comCard(c, t) {
   }
 }
 
-function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); }
+function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); }
 
 /* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
 const respOpts = () => ['', ...membresTri().map(m => m.nom)];
@@ -857,7 +908,7 @@ function field(f, v) {
   return `<label>${esc(f.l)}<input class="inp" id="${id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.req ? 'required' : ''}></label>`;
 }
 function openDialog(title, html, submitLabel, submit, del, wide) {
-  dlg.classList.toggle('wide', !!wide); UI.partner = null; UI.commAction = null;
+  dlg.classList.toggle("wide", !!wide); UI.partner = null; UI.commAction = null; UI.adh = null;
   form.innerHTML = `<h3>${esc(title)}</h3>${html}<div class="foot">${del ? '<button type="button" class="btn btn-danger" id="dlg-del"><i class="ti ti-trash"></i>Supprimer</button>' : ''}
     <button type="button" class="btn" id="dlg-cancel">Annuler</button><button type="submit" class="btn btn-primary">${esc(submitLabel)}</button></div>`;
   onSubmit = submit; onDelete = del;
@@ -997,7 +1048,7 @@ function caDetail(c) {
     <p class="tl-sub">${c.date ? esc(fmtLong(c.date)) : 'Date à fixer'}${c.heure ? ' · ' + esc(c.heure) + (c.heureFin ? ' à ' + esc(c.heureFin) : '') : ''}${c.lieu ? ' · ' + esc(c.lieu) : ''} · ${c.source === 'calendar' ? 'agenda SA13' : 'saisi à la main'}</p></div>
     <button class="btn btn-sm" data-caedit><i class="ti ti-pencil"></i>Modifier</button></div>
     <div class="steps" role="tablist">${steps.map(([k, l, s]) => `<button class="step ${UI.step === k ? 'on' : ''}" data-step="${k}" role="tab" aria-selected="${UI.step === k}">${l}${s ? ` <small>${s}</small>` : ''}</button>`).join('')}</div></div>` +
-    (UI.step === 'seance' ? stepSeance(c) : UI.step === 'cr' ? stepCR(c) : stepODJ(c));
+    (UI.step === 'seance' ? stepSeance(c) : UI.step === 'cr' ? stepCR(c) : stepODJ(c) + suiviActions(c));
 }
 
 const draftHint = k => { const d = UI.draft[k]; if (!d) return ''; return d.ok ? 'Brouillon créé dans Gmail, rien n\'est envoyé.' + (d.url ? ` <a href="${esc(d.url)}" target="_blank" rel="noopener">Ouvrir le brouillon</a>` : '') : esc(d.msg); };
@@ -1019,6 +1070,7 @@ function odjMail(c) {
   return ['Bonjour à toutes et à tous,', '',
     `Le conseil d'administration ${c.label} du SA13 se réunira ${c.date ? 'le ' + fmtLong(c.date) : '(date à fixer)'}${horaire(c) ? ', de ' + horaire(c) : ''}${c.lieu ? ', ' + c.lieu : ''}.`, '',
     'ORDRE DU JOUR', '', 'I. Introduction', ...intro.map(p => line(p, ++n)), '', 'II. Sujets', ...(sujets.length ? sujets.map(p => line(p, ++n)) : ['(à compléter)']), '', 'III. Clôture', ...fin.map(p => line(p, ++n)), '',
+    ...(() => { const ao = actOpen(); return ao.length ? [`ACTIONS À FAIRE (${ao.length}), relues en ouverture de séance`, ...ao.map(a => `- ${a.titre} | ${a.resp || 'responsable à désigner'} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || 'sans échéance')} | ${a.statut}`), ''] : []; })(),
     'Les absences et les retards empêchent le CA de délibérer valablement. Merci d\'être à l\'heure et, en cas d\'empêchement, de donner votre pouvoir à un autre conseiller.', '',
     'Bien cordialement,', 'Le secrétariat du SA13'].join('\n');
 }
@@ -1573,8 +1625,307 @@ Actions menées :
 ${(p.actions || []).map(a => `- ${fmtD(a.date)}, ${a.type} : ${a.titre}${a.notes ? ' (' + a.notes + ')' : ''}`).join('\n') || '- aucune action enregistrée'}`, ta, () => {});
 });
 
+/* ---------- Assemblées générales : convocation, résolutions, quorum, bilan moral, PV ---------- */
+const AGUI = {id: null};
+const blankRes = (titre, texte) => ({id: uid(), titre: titre || '', texte: texte || '', pour: 0, contre: 0, abstention: 0});
+const normAG = a => ({type: 'AGO', titre: '', date: '', heure: '18h30', lieu: SIEGE, odj: '', resolutions: [], adherents: 0, presents: 0, pouvoirs: 0, convocation: '', convocEnvoyeeLe: '', bilanDebut: '', bilanFin: '', bilanMoral: '', pv: '', calEventId: '', ...a, resolutions: (a.resolutions || []).map(r => ({...blankRes(), ...r}))});
+const agSorted = () => [...S.ag].map(normAG).sort((x, y) => (y.date || '9999').localeCompare(x.date || '9999'));
+const agCur = () => { const l = agSorted(); return l.find(a => a.id === AGUI.id) || l.find(a => a.date && a.date >= todayISO()) || l[0] || null; };
+const agLabel = a => (a.type === 'AGE' ? 'Assemblée générale extraordinaire' : 'Assemblée générale ordinaire');
+const agQuorum = a => { const n = +a.adherents || adhAJour(), v = (+a.presents || 0) + (+a.pouvoirs || 0), req = n ? Math.ceil(n / 2) : 0; return {n, v, req, ok: n > 0 && v >= req}; };
+const resAdoptee = r => (r.pour || r.contre || r.abstention) ? (r.pour > r.contre ? 'adoptée' : 'rejetée') : '';
+function saveAG(a, quiet) {
+  const i = S.ag.findIndex(x => x.id === a.id);
+  if (i >= 0) S.ag[i] = a; else S.ag.push(a);
+  if (mode === 'db') db.doc('ag/' + a.id).set(JSON.parse(JSON.stringify(a))).catch(fail); else saveLocal();
+  if (!quiet) renderAG();
+}
+const agDebounce = {};
+const saveAGSoon = a => { const i = S.ag.findIndex(x => x.id === a.id); if (i >= 0) S.ag[i] = a; clearTimeout(agDebounce[a.id]); agDebounce[a.id] = setTimeout(() => saveAG(a, true), 600); };
+
+/* Période du bilan : depuis la dernière AG ordinaire jusqu'à celle-ci */
+function agPeriode(a) {
+  const prevAGO = agSorted().filter(x => x.type === 'AGO' && x.date && a.date && x.date < a.date)[0];
+  const deb = a.bilanDebut || (prevAGO ? prevAGO.date : (a.date ? (+a.date.slice(0, 4) - 1) + a.date.slice(4) : ''));
+  return {deb, fin: a.bilanFin || a.date || todayISO()};
+}
+const caDateOf = label => { const c = S.conseils.find(x => x.label === label); return c ? c.date : ''; };
+const actDate = x => x.faitLe || x.echeance || caDateOf(x.seance) || '';
+const inP = (d, p) => !!d && (!p.deb || d >= p.deb) && (!p.fin || d <= p.fin);
+function bilanData(a) {
+  const p = agPeriode(a);
+  const acts = sorted(S.actions.filter(x => x.statut === 'Fait' && inP(actDate(x), p)), 'echeance');
+  const enCours = S.actions.filter(x => x.statut !== 'Fait');
+  const partAct = S.partenaires.flatMap(x => (x.actions || []).filter(y => inP(y.date, p)).map(y => ({...y, partenaire: x.nom})));
+  const groupes = {}; partAct.forEach(y => { const k = y.groupe || y.id; (groupes[k] = groupes[k] || {...y, partenaires: []}).partenaires.push(y.partenaire); });
+  const cas = caSorted().filter(c => inP(c.date, p));
+  const decisions = cas.flatMap(c => c.odj.filter(x => x.decision).map(x => ({ca: c.label, date: c.date, titre: x.titre, decision: x.decision})));
+  const coms = S.commissions.map(c => ({nom: c.nom, resp: c.responsable, points: (c.points || []).filter(x => inP(x.date, p))})).filter(c => c.points.length);
+  const parts = S.partenaires.filter(x => x.statut === 'Actif');
+  return {p, acts, enCours, evts: Object.values(groupes).sort((x, y) => (x.date || '').localeCompare(y.date || '')), cas, decisions, coms, parts};
+}
+function bilanTexte(a) {
+  const d = bilanData(a), L = [];
+  L.push(`BILAN MORAL DU CONSEIL D'ADMINISTRATION`, `${agLabel(a)} du ${a.date ? fmtLong(a.date) : '___'}`, `Période du ${d.p.deb ? fmtD(d.p.deb) : '___'} au ${d.p.fin ? fmtD(d.p.fin) : '___'}`, '');
+  L.push(`LE CONSEIL D'ADMINISTRATION`, `${d.cas.length} conseils d'administration se sont réunis sur la période.`, '');
+  if (d.decisions.length) L.push('PRINCIPALES DÉCISIONS', ...d.decisions.map(x => `- ${x.ca} (${fmtShort(x.date)}) – ${x.titre} : ${x.decision}`), '');
+  L.push(`ACTIONS MENÉES (${d.acts.length})`, ...(d.acts.length ? d.acts.map(x => `- ${x.titre}${x.resp ? ' (' + x.resp + ')' : ''}`) : ['- Aucune action terminée sur la période.']), '');
+  if (d.evts.length) L.push('ÉVÉNEMENTS ET ACTIONS AVEC NOS PARTENAIRES', ...d.evts.map(x => `- ${fmtShort(x.date)} – ${x.titre} : ${x.partenaires.join(', ')}`), '');
+  if (d.parts.length) L.push(`PARTENAIRES ACTIFS (${d.parts.length})`, d.parts.map(x => x.nom + (x.pack ? ' (' + x.pack + ')' : '')).join(', '), '');
+  if (d.coms.length) L.push('COMMISSIONS', ...d.coms.map(c => `- ${c.nom}${c.resp ? ' (' + c.resp + ')' : ''} : ${c.points[0].texte}`), '');
+  L.push(`CHANTIERS EN COURS (${d.enCours.length})`, ...d.enCours.slice(0, 20).map(x => `- ${x.titre}${x.resp ? ' (' + x.resp + ')' : ''}`), '');
+  L.push('Le Conseil d\'administration du SA13');
+  return L.join('\n');
+}
+function bilanPrompt(a) {
+  return `Tu es secrétaire général du SA13, le Syndicat des Architectes des Bouches-du-Rhône. Rédige le bilan moral du conseil d'administration présenté à l'${agLabel(a).toLowerCase()} du ${a.date ? fmtLong(a.date) : 'prochaine AG'}.
+Règles : français, ton sobre, chaleureux et factuel, texte brut sans Markdown (titres en majuscules, listes avec des tirets), 600 à 900 mots.
+Structure : introduction ; vie du conseil (nombre de CA, principales décisions) ; actions menées regroupées par thème (défense de la profession, partenariats et événements, formation, communication, vie du syndicat) ; partenaires ; commissions ; chantiers en cours et perspectives ; remerciements aux conseillers, à Anaïs, aux partenaires et aux adhérents.
+N'invente aucun fait, nom, chiffre ou date : utilise seulement les éléments ci-dessous. Si une rubrique est vide, n'en parle pas.
+
+Éléments :
+${bilanTexte(a)}`;
+}
+function convocTemplate(a) {
+  const q = a.type === 'AGE' ? 'la moitié de ses membres' : 'le quorum prévu par les statuts';
+  return [`CONVOCATION À L'${agLabel(a).toUpperCase()}`, 'Du Syndicat des Architectes des Bouches-du-Rhône', `${a.date ? fmtLong(a.date) : '___'}${a.heure ? ' – ' + a.heure : ''}`, a.lieu || SIEGE, '',
+    'Ordre du jour :', ...(a.odj ? a.odj.split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/^[-•\s]+/, '')) : ['- ___']), '',
+    `L'${agLabel(a).toLowerCase()} est ouverte à tous les architectes inscrits à l'Ordre dans les Bouches-du-Rhône. Conformément aux statuts du syndicat, seuls les adhérents à jour de leur cotisation pourront participer au vote.`,
+    'Aucun vote par correspondance ne sera accepté.',
+    'Si vous ne pouvez pas être présent·e, merci de donner votre pouvoir à l\'architecte syndiqué·e de votre choix. Chaque syndiqué·e ne peut porter plus de deux pouvoirs.',
+    `Pour délibérer, l'assemblée doit réunir ${q}. Votre présence ou votre pouvoir est donc très important.`, '',
+    ...(a.resolutions.length ? ['Résolutions soumises au vote :', ...a.resolutions.map((r, i) => `RÉSOLUTION ${i + 1} – ${r.titre}${r.texte ? '\n' + r.texte : ''}\nVOTE : POUR – CONTRE – ABSTENTION`), ''] : []),
+    'PROCURATION', `Je soussigné(e), ……………………………… membre du Syndicat des Architectes des Bouches-du-Rhône, donne procuration à ………………………………, membre du Syndicat des Architectes des Bouches-du-Rhône, pour me représenter à l'${agLabel(a).toLowerCase()} du ${a.date ? fmtLong(a.date) : '___'}.`,
+    'À ……………… le ………………', '(signature)', '', 'Le Conseil d\'administration du SA13'].join('\n');
+}
+function pvTemplate(a) {
+  const q = agQuorum(a);
+  return [`PROCÈS-VERBAL DE L'${agLabel(a).toUpperCase()}`, 'Syndicat des Architectes des Bouches-du-Rhône (SA13)', `${a.date ? fmtLong(a.date) : '___'}${a.heure ? ' – ' + a.heure : ''} – ${a.lieu || SIEGE}`, '',
+    'QUORUM', `Adhérents à jour de cotisation : ${q.n || '___'}. Présents : ${a.presents || 0}. Pouvoirs : ${a.pouvoirs || 0}. Votants : ${q.v}.`, `Quorum requis : ${q.req || '___'}. Quorum ${q.ok ? 'atteint' : 'non atteint'}.`, '',
+    'ORDRE DU JOUR', ...(a.odj ? a.odj.split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/^[-•\s]+/, '')) : []), '',
+    ...a.resolutions.flatMap((r, i) => [`RÉSOLUTION ${i + 1} – ${r.titre}`, ...(r.texte ? [r.texte] : []), `Pour : ${r.pour} Contre : ${r.contre} Abstentions : ${r.abstention}${resAdoptee(r) ? ' – Résolution ' + resAdoptee(r) + '.' : ''}`, '']),
+    'L\'ordre du jour étant épuisé, la séance est levée.', '', 'Le Président, Olivier ARMAND · Le Secrétaire général'].join('\n');
+}
+
+function renderAG() {
+  const el = $('ag-detail'); if (!el) return;
+  const list = agSorted(), cur = agCur();
+  $('ag-list').innerHTML = list.length ? list.map(a => `<button class="ca-li ${cur && a.id === cur.id ? 'on' : ''}" data-ag="${esc(a.id)}"><span><b>${esc(a.type)}${a.titre ? ' · ' + esc(a.titre) : ''}</b><small>${a.date ? esc(fmtD(a.date)) : 'Date à fixer'}</small></span>${a.date && a.date < todayISO() ? '<span class="badge badge-grey">Tenue</span>' : '<span class="badge badge-amber">À préparer</span>'}</button>`).join('') : '<p class="empty" style="padding:12px">Aucune assemblée.</p>';
+  const ae = document.activeElement; if (ae && el.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  if (!cur) { el.innerHTML = '<div class="card"><p class="empty">Créez une assemblée générale pour préparer la convocation, les résolutions et le bilan moral.</p></div>'; return; }
+  AGUI.id = cur.id;
+  const q = agQuorum(cur), d = bilanData(cur);
+  el.innerHTML = `<div class="card ca-head"><div class="seance-bar"><div><h2>${esc(agLabel(cur))}</h2>
+      <p class="tl-sub">${cur.titre ? esc(cur.titre) + ' · ' : ''}${cur.date ? esc(fmtLong(cur.date)) : 'Date à fixer'}${cur.heure ? ' · ' + esc(cur.heure) : ''} · ${esc(cur.lieu || SIEGE)}</p></div>
+      <div class="toolbar"><button class="btn btn-sm" data-agedit><i class="ti ti-pencil"></i>Modifier</button></div></div>
+      <label class="lbl-f">Ordre du jour (un point par ligne)<textarea class="inp" rows="4" data-agf="odj">${esc(cur.odj)}</textarea></label></div>
+
+    <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-gavel"></i>Résolutions</div><button class="btn btn-sm" data-agres-add><i class="ti ti-plus"></i>Résolution</button></div>
+      ${cur.resolutions.map((r, i) => `<div class="res-item"><div class="res-head"><b>Résolution ${i + 1}</b>${resAdoptee(r) ? `<span class="badge ${resAdoptee(r) === 'adoptée' ? 'badge-green' : 'badge-red'}">${resAdoptee(r)}</span>` : ''}<button class="icon-btn del" data-agres-del="${i}" aria-label="Supprimer la résolution ${i + 1}"><i class="ti ti-trash"></i></button></div>
+        <input class="inp" data-agr="${i}|titre" value="${esc(r.titre)}" placeholder="Intitulé de la résolution" aria-label="Intitulé de la résolution ${i + 1}">
+        <textarea class="inp" rows="3" data-agr="${i}|texte" placeholder="Texte de la résolution" aria-label="Texte de la résolution ${i + 1}">${esc(r.texte)}</textarea>
+        <div class="res-votes">${['pour', 'contre', 'abstention'].map(k => `<label>${k === 'abstention' ? 'Abstentions' : k[0].toUpperCase() + k.slice(1)}<input class="inp" type="number" min="0" data-agr="${i}|${k}" value="${esc(r[k])}"></label>`).join('')}</div></div>`).join('') || empty('Aucune résolution.')}</div>
+
+    <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Émargement et quorum</div><span class="badge ${q.ok ? 'badge-green' : 'badge-amber'}">${q.n ? 'Quorum ' + (q.ok ? 'atteint' : 'non atteint') + ' · ' + q.v + ' / ' + q.req : 'À renseigner'}</span></div>
+      <div class="res-votes"><label>Adhérents à jour<input class="inp" type="number" min="0" data-agf="adherents" value="${esc(cur.adherents)}"></label><label>Présents<input class="inp" type="number" min="0" data-agf="presents" value="${esc(cur.presents)}"></label><label>Pouvoirs<input class="inp" type="number" min="0" data-agf="pouvoirs" value="${esc(cur.pouvoirs)}"></label></div>
+      <p class="hint">Quorum : la moitié des adhérents à jour, pouvoirs compris. Deux pouvoirs au plus par adhérent.</p></div>
+
+    <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-mail"></i>Convocation</div>${cur.convocEnvoyeeLe ? `<span class="badge badge-green">Envoyée le ${esc(fmtD(cur.convocEnvoyeeLe))}</span>` : ''}</div>
+      <div class="toolbar"><button class="btn btn-sm" data-agdoc="convocation|tpl"><i class="ti ti-template"></i>Générer la convocation</button></div>
+      <textarea class="inp mail" rows="12" data-agf="convocation" placeholder="Générez la convocation : ordre du jour, conditions de vote, quorum, résolutions et procuration.">${esc(cur.convocation)}</textarea>
+      <label class="lbl-f">Destinataires (liste des adhérents)<input class="inp" data-agto value="${esc(adhTo)}" placeholder="adresse de la liste des adhérents"></label>
+      <div class="toolbar"><button class="btn btn-sm" data-agdoc="convocation|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm btn-primary" data-agdoc="convocation|draft"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button><button class="btn btn-sm" data-agdoc="convocation|print"><i class="ti ti-printer"></i>Imprimer / PDF</button><button class="btn btn-sm" data-agsent><i class="ti ti-${cur.convocEnvoyeeLe ? 'arrow-back-up' : 'check'}"></i>${cur.convocEnvoyeeLe ? 'Annuler « envoyée »' : 'Marquer comme envoyée'}</button></div>
+      <p class="hint" id="draft-agconv">${draftHint('agconv')}</p></div>
+
+    <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-report"></i>Bilan moral</div><span class="tl-sub">${d.acts.length} actions menées · ${d.evts.length} actions partenaires · ${d.cas.length} CA</span></div>
+      <div class="res-votes"><label>Du<input class="inp" type="date" data-agf="bilanDebut" value="${esc(d.p.deb)}"></label><label>Au<input class="inp" type="date" data-agf="bilanFin" value="${esc(d.p.fin)}"></label></div>
+      <details class="points"><summary>Liste des ${d.acts.length} actions menées sur la période</summary><ul>${d.acts.map(x => `<li><b>${esc(fmtShort(actDate(x)))}</b> · ${esc(x.titre)}${x.resp ? ' <span class="tl-sub">(' + esc(x.resp) + ')</span>' : ''}</li>`).join('') || '<li>Aucune action terminée sur la période.</li>'}</ul></details>
+      <div class="toolbar">${CAP.sample !== false ? '<button class="btn btn-sm btn-primary" data-agdoc="bilanMoral|ai"><i class="ti ti-sparkles"></i>Synthétiser avec l\'IA</button>' : ''}<button class="btn btn-sm" data-agdoc="bilanMoral|tpl"><i class="ti ti-template"></i>Bilan sans IA</button></div>
+      <textarea class="inp mail" rows="16" data-agf="bilanMoral" placeholder="Le bilan moral reprend les CA, les décisions, les actions menées, les événements partenaires et les commissions de la période.">${esc(cur.bilanMoral)}</textarea>
+      <div class="toolbar"><button class="btn btn-sm" data-agdoc="bilanMoral|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-agdoc="bilanMoral|draft"><i class="ti ti-mail-forward"></i>Brouillon Gmail aux adhérents</button><button class="btn btn-sm" data-agdoc="bilanMoral|print"><i class="ti ti-printer"></i>Imprimer / PDF</button><button class="btn btn-sm" data-agdoc="actions|print"><i class="ti ti-list-check"></i>Publier la liste des actions</button></div>
+      <p class="hint" id="draft-agbilan">${draftHint('agbilan')}</p></div>
+
+    <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Procès-verbal</div></div>
+      <div class="toolbar"><button class="btn btn-sm" data-agdoc="pv|tpl"><i class="ti ti-template"></i>Générer le PV</button></div>
+      <textarea class="inp mail" rows="12" data-agf="pv" placeholder="Le PV reprend le quorum et le résultat de chaque résolution.">${esc(cur.pv)}</textarea>
+      <div class="toolbar"><button class="btn btn-sm" data-agdoc="pv|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-agdoc="pv|draft"><i class="ti ti-mail-forward"></i>Brouillon Gmail aux adhérents</button><button class="btn btn-sm" data-agdoc="pv|print"><i class="ti ti-printer"></i>Imprimer / PDF</button></div>
+      <p class="hint" id="draft-agpv">${draftHint('agpv')}</p></div>`;
+}
+function printDoc(titre, txt) {
+  const pa = $('print-area');
+  pa.innerHTML = `<div class="print-head"><img src="${document.querySelector('.logo') ? document.querySelector('.logo').src : ''}" alt=""><div><b>SA13</b><br>Syndicat des Architectes des Bouches-du-Rhône</div></div><h1>${esc(titre)}</h1><pre>${esc(txt)}</pre>`;
+  document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 50);
+}
+function actionsListeTexte(a) {
+  const d = bilanData(a);
+  return [`Actions menées du ${d.p.deb ? fmtD(d.p.deb) : '___'} au ${d.p.fin ? fmtD(d.p.fin) : '___'}`, '', ...d.acts.map(x => `- ${fmtShort(actDate(x))} · ${x.titre}${x.resp ? ' (' + x.resp + ')' : ''}`),
+    ...(d.evts.length ? ['', 'Avec nos partenaires', ...d.evts.map(x => `- ${fmtShort(x.date)} · ${x.titre} : ${x.partenaires.join(', ')}`)] : [])].join('\n');
+}
+function agForm(id) {
+  const a = id ? normAG(S.ag.find(x => x.id === id)) : normAG({id: uid()});
+  openDialog(id ? 'Modifier l\'assemblée' : 'Nouvelle assemblée générale', `<div class="row"><label>Type<select class="inp" id="f-agt"><option value="AGO">AG ordinaire</option><option value="AGE">AG extraordinaire</option></select></label><label>Intitulé<input class="inp" id="f-agti" value="${esc(a.titre)}" placeholder="Ex. : AG annuelle 2027"></label></div>
+    <div class="row"><label>Date<input class="inp" type="date" id="f-agd" value="${esc(a.date)}" required></label><label>Heure<input class="inp" id="f-agh" value="${esc(a.heure)}" placeholder="18h30"></label></div>
+    <label>Lieu<input class="inp" id="f-agl" value="${esc(a.lieu)}"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-agcal" checked> Inscrire ou mettre à jour dans l'agenda SA13</label>`, id ? 'Enregistrer' : 'Créer', () => {
+    a.type = $('f-agt').value; a.titre = $('f-agti').value.trim(); a.date = $('f-agd').value; a.heure = $('f-agh').value.trim(); a.lieu = $('f-agl').value.trim() || SIEGE;
+    if (!a.date) { $('f-agd').focus(); return false; }
+    AGUI.id = a.id; saveAG(a);
+    if ($('f-agcal').checked) pushAG(a);
+  }, id ? () => { S.ag = S.ag.filter(x => x.id !== id); if (mode === 'db') db.doc('ag/' + id).delete().catch(fail); else saveLocal(); AGUI.id = null; renderAG(); } : null);
+  $('f-agt').value = a.type;
+}
+async function pushAG(a) {
+  try { const id = await calPush({summary: 'SA13 - ' + a.type + (a.titre ? ' ' + a.titre : ''), date: a.date, heure: a.heure, lieu: a.lieu, dur: 150, eventId: a.calEventId});
+    if (id && id !== a.calEventId) saveAG({...a, calEventId: id}, true); toast('Agenda SA13 mis à jour'); }
+  catch (e) { toast('Agenda SA13 non modifié'); }
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('#btn-new-ag')) return agForm(null);
+  const li = t.closest('[data-ag]'); if (li) { AGUI.id = li.dataset.ag; return renderAG(); }
+  if (!t.closest('#ag-detail')) return;
+  const a = agCur(); if (!a) return;
+  if (t.closest('[data-agedit]')) return agForm(a.id);
+  if (t.closest('[data-agres-add]')) { a.resolutions.push(blankRes()); return saveAG(a); }
+  const rd = t.closest('[data-agres-del]'); if (rd) { a.resolutions.splice(+rd.dataset.agresDel, 1); return saveAG(a); }
+  if (t.closest('[data-agsent]')) { a.convocEnvoyeeLe = a.convocEnvoyeeLe ? '' : todayISO(); return saveAG(a); }
+  const b = t.closest('[data-agdoc]'); if (!b) return;
+  const [f, k] = b.dataset.agdoc.split('|');
+  const titres = {convocation: 'Convocation – ' + agLabel(a), bilanMoral: 'Bilan moral – ' + agLabel(a), pv: 'Procès-verbal – ' + agLabel(a), actions: 'Actions menées par le SA13'};
+  if (f === 'actions') return printDoc(titres.actions, actionsListeTexte(a));
+  const ta = document.querySelector(`[data-agf="${f}"]`);
+  const gen = () => f === 'convocation' ? convocTemplate(a) : f === 'pv' ? pvTemplate(a) : bilanTexte(a);
+  if (k === 'tpl') { a[f] = gen(); return saveAG(a); }
+  if (k === 'ai') return askAI(bilanPrompt(a), ta, txt => { const a2 = agCur(); if (a2) { a2.bilanMoral = txt; saveAG(a2); } });
+  const txt = (ta && ta.value.trim()) || gen();
+  if (k === 'copy') return copyText(txt);
+  if (k === 'print') return printDoc(titres[f], txt);
+  if (k === 'draft') { const key = {convocation: 'agconv', bilanMoral: 'agbilan', pv: 'agpv'}[f]; return makeDraft(key, adhTo ? adhTo.split(/[,;\s]+/).filter(Boolean) : [], 'SA13 · ' + titres[f] + (a.date ? ' du ' + fmtD(a.date) : ''), txt); }
+});
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.closest || !el.closest('#ag-detail')) return;
+  const a = agCur(); if (!a) return;
+  if (el.dataset.agto !== undefined) { adhTo = el.value.trim(); try { localStorage.setItem(LS + '-adh', adhTo); } catch (x) {} return; }
+  if (el.dataset.agf) { const k = el.dataset.agf; a[k] = el.type === 'number' ? (+el.value || 0) : el.value; saveAGSoon(a); return; }
+  if (el.dataset.agr) { const [i, k] = el.dataset.agr.split('|'); const r = a.resolutions[+i]; if (!r) return; r[k] = el.type === 'number' ? (+el.value || 0) : el.value; saveAGSoon(a); }
+});
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('#ag-detail')) setTimeout(() => { const ae = document.activeElement; if (!ae || !$('ag-detail').contains(ae)) renderAG(); }, 650); });
+
+/* ---------- Adhérents : liste, cotisations, échéances, historique ---------- */
+const ADUI = {q: '', f: 'tous'};
+const anneeCour = () => +todayISO().slice(0, 4);
+const normAdh = a => ({nom: '', prenom: '', agence: '', email: '', tel: '', ville: '', depuis: '', echeance: '', notes: '', cotisations: [], historique: [], radie: false, ...a});
+const adhNom = a => [a.prenom, a.nom].filter(Boolean).join(' ') || a.agence || 'Sans nom';
+const derniereCot = a => [...(a.cotisations || [])].sort((x, y) => (y.annee - x.annee) || (y.date || '').localeCompare(x.date || ''))[0];
+const adhEcheance = a => a.echeance || (derniereCot(a) ? derniereCot(a).annee + '-12-31' : '');
+const adhEtat = a => {
+  if (a.radie) return 'Radié';
+  if ((a.cotisations || []).some(c => +c.annee === anneeCour())) return 'À jour';
+  const e = adhEcheance(a); if (!e) return 'Sans cotisation';
+  return e < todayISO() ? 'À relancer' : 'À jour';
+};
+const adhBadge = s => s === 'À jour' ? 'badge-green' : s === 'À relancer' ? 'badge-red' : s === 'Radié' ? 'badge-grey' : 'badge-amber';
+const adhAJour = () => S.adherents.map(normAdh).filter(a => adhEtat(a) === 'À jour').length;
+function saveAdh(a) { putItem('adherents', a); }
+function renderAdherents() {
+  if (!$('adh-table')) return;
+  const all = S.adherents.map(normAdh).sort((x, y) => adhNom(x).localeCompare(adhNom(y)));
+  const t = todayISO(), d30 = (() => { const d = parseD(t); d.setDate(d.getDate() + 30); return isoLocal(d).slice(0, 10); })();
+  const etat = a => adhEtat(a);
+  $('adh-n').textContent = all.filter(a => !a.radie).length;
+  $('adh-ok').textContent = all.filter(a => etat(a) === 'À jour').length;
+  $('adh-rel').textContent = all.filter(a => etat(a) === 'À relancer').length;
+  $('adh-ech').textContent = all.filter(a => { const e = adhEcheance(a); return !a.radie && e && e >= t && e <= d30; }).length;
+  document.querySelectorAll('[data-adhf]').forEach(b => b.classList.toggle('on', b.dataset.adhf === ADUI.f));
+  const q = ADUI.q.toLowerCase();
+  const list = all.filter(a => (ADUI.f === 'tous' ? !a.radie : ADUI.f === 'radies' ? a.radie : etat(a) === ADUI.f) && (!q || [adhNom(a), a.agence, a.email, a.ville].join(' ').toLowerCase().includes(q)));
+  $('adh-table').innerHTML = list.map(a => { const c = derniereCot(a), h = [...(a.historique || [])].sort((x, y) => (y.date || '').localeCompare(x.date || ''))[0], e = adhEcheance(a), s = etat(a);
+    return `<tr><td><button class="link-btn" data-adh="${esc(a.id)}">${esc(adhNom(a))}</button>${a.agence ? `<div class="tl-sub">${esc(a.agence)}</div>` : ''}</td>
+      <td><span class="badge ${adhBadge(s)}">${s}</span></td>
+      <td class="hide-sm">${c ? esc(c.annee) + (c.montant ? ' · ' + esc(c.montant) + ' €' : '') : '—'}</td>
+      <td style="color:${e && e < t && !a.radie ? 'var(--red)' : 'inherit'}">${e ? esc(fmtD(e)) : '—'}</td>
+      <td class="hide-sm com-last" title="${h ? esc(h.texte) : ''}">${h ? esc(fmtShort(h.date)) + ' · ' + esc(h.type) + (h.texte ? ' – ' + esc(h.texte) : '') : '—'}</td></tr>`; }).join('')
+    || `<tr><td colspan="5"><p class="empty">${all.length ? 'Aucun adhérent ne correspond.' : 'Aucun adhérent. Ajoutez-les un par un ou importez votre liste depuis un tableur.'}</p></td></tr>`;
+}
+const TYPES_H = ['Cotisation', 'Relance', 'Échange', 'Événement', 'Formation', 'Autre'];
+function openAdh(id) {
+  const a = normAdh(id ? S.adherents.find(x => x.id === id) : {id: uid(), depuis: todayISO()});
+  const isNew = !id;
+  const draw = () => {
+    const s = adhEtat(a);
+    form.querySelector('#adh-body').innerHTML = `<div class="toolbar"><span class="badge ${adhBadge(s)}">${s}</span><span class="tl-sub">Échéance : ${adhEcheance(a) ? esc(fmtD(adhEcheance(a))) : '—'}</span></div>
+      <h4>Cotisations</h4>
+      <div class="pa-list">${[...a.cotisations].sort((x, y) => y.annee - x.annee).map(c => `<div class="pa-item"><b>${esc(c.annee)}</b><span>${c.montant ? esc(c.montant) + ' €' : ''}${c.mode ? ' · ' + esc(c.mode) : ''}${c.date ? ' · payée le ' + esc(fmtD(c.date)) : ''}</span><button type="button" class="icon-btn del" data-adhcdel="${esc(c.id)}" aria-label="Supprimer"><i class="ti ti-x"></i></button></div>`).join('') || '<p class="tl-sub">Aucune cotisation enregistrée.</p>'}</div>
+      <div class="pa-add"><div class="row"><label>Année<input class="inp" type="number" id="f-ca" value="${anneeCour()}"></label><label>Montant (€)<input class="inp" type="number" min="0" id="f-cm"></label><label>Payée le<input class="inp" type="date" id="f-cd" value="${todayISO()}"></label><label>Mode<select class="inp" id="f-cmo"><option>Virement</option><option>Chèque</option><option>CB</option><option>Espèces</option><option>Autre</option></select></label></div>
+      <button type="button" class="btn btn-sm" data-adhcadd><i class="ti ti-plus"></i>Enregistrer la cotisation</button></div>
+      <h4>Historique</h4>
+      <div class="pa-list">${[...a.historique].sort((x, y) => (y.date || '').localeCompare(x.date || '')).map(h => `<div class="pa-item"><b>${esc(fmtShort(h.date))}</b><span><span class="badge badge-grey">${esc(h.type)}</span> ${esc(h.texte)}</span><button type="button" class="icon-btn del" data-adhhdel="${esc(h.id)}" aria-label="Supprimer"><i class="ti ti-x"></i></button></div>`).join('') || '<p class="tl-sub">Aucun échange noté.</p>'}</div>
+      <div class="pa-add"><div class="row"><label>Date<input class="inp" type="date" id="f-hd" value="${todayISO()}"></label><label>Type<select class="inp" id="f-ht">${TYPES_H.map(x => `<option>${x}</option>`).join('')}</select></label></div>
+      <label>Note<input class="inp" id="f-hx" placeholder="Ex. : relance par mail, présent à l'AG, inscrit au petit-déjeuner IA"></label>
+      <button type="button" class="btn btn-sm" data-adhhadd><i class="ti ti-plus"></i>Ajouter à l'historique</button></div>
+      <h4>Relance</h4>
+      <div class="toolbar"><button type="button" class="btn btn-sm" data-adhrel ${a.email ? '' : 'disabled'}><i class="ti ti-mail-forward"></i>Brouillon Gmail de relance</button></div><p class="hint" id="draft-adhrel">${a.email ? 'Le brouillon est créé dans Gmail, rien n\'est envoyé.' : 'Ajoutez un e-mail pour préparer une relance.'}</p>`;
+  };
+  openDialog(isNew ? 'Nouvel adhérent' : adhNom(a), `<div class="row"><label>Prénom<input class="inp" id="f-ap" value="${esc(a.prenom)}"></label><label>Nom<input class="inp" id="f-an" value="${esc(a.nom)}" required></label></div>
+    <div class="row"><label>Agence<input class="inp" id="f-aa" value="${esc(a.agence)}"></label><label>Ville<input class="inp" id="f-av" value="${esc(a.ville)}"></label></div>
+    <div class="row"><label>E-mail<input class="inp" type="email" id="f-ae" value="${esc(a.email)}"></label><label>Téléphone<input class="inp" id="f-at" value="${esc(a.tel)}"></label></div>
+    <div class="row"><label>Adhérent depuis<input class="inp" type="date" id="f-ad" value="${esc(a.depuis)}"></label><label>Échéance (si différente du 31/12)<input class="inp" type="date" id="f-aech" value="${esc(a.echeance)}"></label></div>
+    <label>Notes<textarea class="inp" rows="2" id="f-ano">${esc(a.notes)}</textarea></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-arad" ${a.radie ? 'checked' : ''}> Ne fait plus partie des adhérents</label>
+    <div id="adh-body"></div>`, 'Enregistrer', () => {
+    const rd = k => $('f-' + k).value.trim();
+    Object.assign(a, {prenom: rd('ap'), nom: rd('an'), agence: rd('aa'), ville: rd('av'), email: rd('ae'), tel: rd('at'), depuis: $('f-ad').value, echeance: $('f-aech').value, notes: rd('ano'), radie: $('f-arad').checked});
+    if (!a.nom && !a.agence) { $('f-an').focus(); return false; }
+    saveAdh(a); toast('Adhérent enregistré');
+  }, isNew ? null : () => delItem('adherents', a.id), true);
+  draw();
+  UI.adh = {a, draw};
+}
+form.addEventListener('click', e => {
+  if (!UI.adh || !form.querySelector('#adh-body')) return;
+  const {a, draw} = UI.adh, t = e.target;
+  if (t.closest('[data-adhcadd]')) { const an = +$('f-ca').value; if (!an) return; a.cotisations = [...a.cotisations.filter(c => +c.annee !== an), {id: uid(), annee: an, montant: +$('f-cm').value || 0, date: $('f-cd').value, mode: $('f-cmo').value}];
+    a.historique = [...a.historique, {id: uid(), date: $('f-cd').value || todayISO(), type: 'Cotisation', texte: 'Cotisation ' + an + ($('f-cm').value ? ' : ' + $('f-cm').value + ' €' : '')}];
+    if (S.adherents.some(x => x.id === a.id)) saveAdh(a); draw(); return; }
+  const cd = t.closest('[data-adhcdel]'); if (cd) { a.cotisations = a.cotisations.filter(c => c.id !== cd.dataset.adhcdel); if (S.adherents.some(x => x.id === a.id)) saveAdh(a); draw(); return; }
+  if (t.closest('[data-adhhadd]')) { const x = $('f-hx').value.trim(); if (!x) { $('f-hx').focus(); return; } a.historique = [...a.historique, {id: uid(), date: $('f-hd').value || todayISO(), type: $('f-ht').value, texte: x}]; if (S.adherents.some(y => y.id === a.id)) saveAdh(a); draw(); return; }
+  const hd = t.closest('[data-adhhdel]'); if (hd) { a.historique = a.historique.filter(h => h.id !== hd.dataset.adhhdel); if (S.adherents.some(x => x.id === a.id)) saveAdh(a); draw(); return; }
+  if (t.closest('[data-adhrel]')) { const an = anneeCour();
+    makeDraft('adhrel', [a.email], `SA13 · Votre adhésion ${an}`, [`Bonjour ${a.prenom || adhNom(a)},`, '', `Votre adhésion au SA13 arrive à échéance${adhEcheance(a) ? ' le ' + fmtD(adhEcheance(a)) : ''}. Pour continuer à bénéficier des services du syndicat et participer aux votes de nos assemblées, pensez à renouveler votre cotisation ${an}.`, '', 'Nous restons à votre disposition pour toute question.', '', 'Bien cordialement,', 'Le SA13'].join('\n'));
+    a.historique = [...a.historique, {id: uid(), date: todayISO(), type: 'Relance', texte: 'Brouillon de relance préparé'}]; if (S.adherents.some(x => x.id === a.id)) saveAdh(a); }
+});
+function importAdh() {
+  openDialog('Importer des adhérents', `<p class="hint">Copiez les lignes depuis Excel ou un tableur, avec dans l'ordre : Nom, Prénom, E-mail, Agence, Ville, Année de la dernière cotisation, Montant. Les colonnes manquantes peuvent rester vides. Un adhérent déjà présent (même e-mail ou même nom) est complété, jamais dupliqué.</p>
+    <textarea class="inp" rows="12" id="f-imp" placeholder="DUPONT	Marie	marie@agence.fr	Atelier D	Marseille	2026	180"></textarea>`, 'Importer', () => {
+    const lines = $('f-imp').value.split('\n').map(l => l.split(/\t|;/).map(x => x.trim())).filter(c => c[0]);
+    let n = 0, m = 0;
+    lines.forEach(([nom, prenom, email, agence, ville, annee, montant]) => {
+      if (/^nom$/i.test(nom)) return;
+      const ex = S.adherents.find(x => (email && x.email && x.email.toLowerCase() === email.toLowerCase()) || (x.nom || '').toLowerCase() === nom.toLowerCase() && (x.prenom || '').toLowerCase() === (prenom || '').toLowerCase());
+      const a = normAdh(ex || {id: uid()});
+      Object.assign(a, {nom: a.nom || nom, prenom: a.prenom || prenom || '', email: a.email || email || '', agence: a.agence || agence || '', ville: a.ville || ville || ''});
+      if (+annee && !a.cotisations.some(c => +c.annee === +annee)) a.cotisations = [...a.cotisations, {id: uid(), annee: +annee, montant: +montant || 0, date: '', mode: ''}];
+      putItem('adherents', a); ex ? m++ : n++;
+    });
+    toast(`${n} adhérent${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''}, ${m} complété${m > 1 ? 's' : ''}`);
+  }, null, true);
+}
+function exportAdh() {
+  const rows = S.adherents.map(normAdh).filter(a => !a.radie).map(a => [a.nom, a.prenom, a.email, a.agence, a.ville, (derniereCot(a) || {}).annee || '', adhEtat(a), adhEcheance(a)].join('\t'));
+  copyText(['Nom\tPrénom\tE-mail\tAgence\tVille\tDernière cotisation\tÉtat\tÉchéance', ...rows].join('\n'));
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  const ad = t.closest('[data-adh]'); if (ad) return openAdh(ad.dataset.adh);
+  if (t.closest('#btn-new-adh')) return openAdh(null);
+  if (t.closest('#btn-imp-adh')) return importAdh();
+  if (t.closest('#btn-exp-adh')) return exportAdh();
+  const f = t.closest('[data-adhf]'); if (f) { ADUI.f = f.dataset.adhf; renderAdherents(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'adh-q') { ADUI.q = e.target.value.trim(); renderAdherents(); } });
+
 /* ---------- Navigation ---------- */
-const TITLES = {dashboard: 'Accueil', conseils: 'Conseils', partenariats: 'Partenariats', actions: 'Actions', commissions: 'Commissions', annuaire: 'Annuaire', planning: 'Planning'};
+const TITLES = {dashboard: 'Accueil', conseils: 'Conseils', partenariats: 'Partenariats', actions: 'Actions', commissions: 'Commissions', annuaire: 'Annuaire', planning: 'Planning', ag: 'Assemblées générales', adherents: 'Adhérents'};
 function showPage(id) {
   if (id === 'seance') id = 'conseils';
   if (!TITLES[id]) id = 'dashboard';
