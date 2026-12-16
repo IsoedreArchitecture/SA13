@@ -607,7 +607,7 @@ function renderDashboard() {
   $('pipeline-mini').innerHTML = STATUTS_P.map(s => {
     const items = S.partenaires.filter(p => p.statut === s);
     return `<div class="pipeline-col"><div class="pipeline-col-header" style="${colStyle(s)}">${s} (${items.length})</div>` +
-      items.map(p => `<div class="pipeline-card" data-partner="${esc(p.id)}"><div class="pipeline-card-name">${esc(p.nom)}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${esc(p.pack)}</span></div></div>`).join('') + '</div>';
+      items.map(p => `<div class="pipeline-card" data-partner="${esc(p.id)}"><div class="pipeline-card-name">${esc(p.nom)}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${esc(p.pack || 'à préciser')}</span></div></div>`).join('') + '</div>';
   }).join('');
 }
 const colStyle = s => ({'Prospect': 'background:var(--t-grey);color:var(--ink)', 'En instruction': 'background:var(--t-amber);color:var(--amber)', 'Attente CSP': 'background:var(--t-orange);color:var(--orange-ink)', 'Actif': 'background:var(--t-green);color:var(--green)'}[s]);
@@ -618,14 +618,14 @@ function renderPartenariats() {
   $('pipeline-full').innerHTML = STATUTS_P.map(s => {
     const items = S.partenaires.filter(p => p.statut === s);
     return `<div class="pipeline-col"><div class="pipeline-col-header" style="${colStyle(s)}">${s} <strong>${items.length}</strong></div>` +
-      items.map(p => `<div class="pipeline-card" data-partner="${esc(p.id)}"><div class="pipeline-card-name">${esc(p.nom)}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${esc(p.pack)}</span> · ${(p.actions || []).length} action${(p.actions || []).length > 1 ? 's' : ''}</div></div>`).join('') + '</div>';
+      items.map(p => `<div class="pipeline-card" data-partner="${esc(p.id)}"><div class="pipeline-card-name">${esc(p.nom)}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${esc(p.pack || 'à préciser')}</span> · ${(p.actions || []).length} action${(p.actions || []).length > 1 ? 's' : ''}</div></div>`).join('') + '</div>';
   }).join('');
   $('partenariats-table').innerHTML = [...S.partenaires].sort((a, b) => STATUTS_P.indexOf(b.statut) - STATUTS_P.indexOf(a.statut) || a.nom.localeCompare(b.nom)).map(p => {
     const n = p.renouv ? daysTo(p.renouv) : null;
     const col = n === null ? 'var(--text-muted)' : n < 0 ? 'var(--red)' : n <= 90 ? 'var(--amber)' : 'var(--text-muted)';
     const na = (p.actions || []).length, last = [...(p.actions || [])].sort((x, y) => String(y.date).localeCompare(x.date))[0];
     return `<tr class="click" data-partner="${esc(p.id)}">
-    <td style="font-weight:500">${esc(p.nom)}</td><td><span class="badge ${packBadge(p.pack)}">${esc(p.pack)}</span></td>
+    <td style="font-weight:500">${esc(p.nom)}</td><td><span class="badge ${packBadge(p.pack)}">${esc(p.pack || 'à préciser')}</span></td>
     <td><span class="badge ${statBadgeP(p.statut)}">${esc(p.statut)}</span></td>
     <td class="hide-sm">${esc(p.referent)}</td><td>${na ? '<b>' + na + '</b> <span class="tl-sub">· ' + esc(fmtShort(last.date)) + '</span>' : '<span class="tl-sub">aucune</span>'}</td><td style="color:${col}">${p.renouv ? esc(fmtD(p.renouv)) + (n < 0 ? ' (dépassé)' : '') : '—'}</td></tr>`;
   }).join('') || '<tr><td colspan="6">' + empty('Aucun partenaire.') + '</td></tr>';
@@ -714,17 +714,18 @@ const FORMS = {
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'statut', l: 'Statut', type: 'select', opts: ['À faire', 'En cours', 'Fait']},
     {k: 'seance', l: 'Séance'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', seance: ''})},
   partenaires: {title: 'Partenaire', fields: () => [
-    {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze']},
+    {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze', ['', 'À préciser']]},
     {k: 'pole', l: 'Pôle', type: 'select', opts: ['Pôle 1', 'Pôle 2', 'Pôle 3', 'Pôle 4', 'Pôle 5']},
     {k: 'statut', l: 'Statut', type: 'select', opts: STATUTS_P}, {k: 'referent', l: 'Référent SA13 (initiales)'},
-    {k: 'contact', l: 'Contact chez le partenaire'}, {k: 'email', l: 'E-mail du contact', type: 'email'},
+    {k: 'contact', l: 'Contact chez le partenaire'}, {k: 'email', l: 'E-mail du contact', type: 'email'}, {k: 'tel', l: 'Téléphone du contact', type: 'tel'},
     {k: 'debut', l: 'Début du partenariat', type: 'date'}, {k: 'renouv', l: 'Renouvellement', type: 'date'},
     {k: 'notes', l: 'Contreparties prévues au pack', type: 'textarea'}],
     blank: () => ({nom: '', pack: 'Argent', pole: 'Pôle 3', statut: 'Prospect', referent: '', contact: '', email: '', debut: '', renouv: '', notes: '', actions: []})},
   agenda: {title: 'Événement', fields: () => [
     {k: 'titre', l: 'Intitulé', req: 1}, {k: 'date', l: 'Date', type: 'date', req: 1}, {k: 'heure', l: 'Heure (ex. 12h00)'},
-    {k: 'lieu', l: 'Lieu / détail'}, {k: 'type', l: 'Type', type: 'select', opts: [['ca', 'Conseil d\'administration'], ['comm', 'Commission'], ['event', 'Événement']]}],
-    blank: () => ({titre: '', date: todayISO(), heure: '', lieu: '', type: 'ca'})},
+    {k: 'lieu', l: 'Lieu / détail'}, {k: 'type', l: 'Type', type: 'select', opts: [['comm', 'Commission'], ['event', 'Événement'], ['ca', 'Conseil d\'administration']]},
+    {k: 'agendaSA13', l: 'Inscrire ou mettre à jour dans l\'agenda SA13', type: 'checkbox'}],
+    blank: () => ({titre: '', date: todayISO(), heure: '', lieu: '', type: 'event', agendaSA13: true})},
   comm: {title: 'Publication', fields: () => [
     {k: 'action', l: 'Sujet', req: 1}, {k: 'date', l: 'Date', type: 'date', req: 1},
     {k: 'type', l: 'Support', type: 'select', opts: ['Newsletter', 'LinkedIn', 'Instagram', 'Document', 'Site web', 'Courrier']},
@@ -782,8 +783,10 @@ function openForm(c, id, preset, after) {
     const v = readFields(fields);
     if (c === 'membres' && !v.initiales) v.initiales = v.nom.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
     const out = {...base, ...v, id: base.id || uid()};
+    if (c === 'agenda' && item && item.agendaSA13 === undefined && !v.agendaSA13) out.agendaSA13 = false;
     putItem(c, out);
     toast(item ? 'Modifié' : 'Ajouté');
+    if (c === 'agenda' && out.agendaSA13 && out.date) pushAgenda(out);
     if (after) after(out);
   }, item ? () => { delItem(c, id); toast('Supprimé'); } : null);
 }
@@ -793,6 +796,8 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 /* ---------- Conseils : ordre du jour, séance, compte rendu ---------- */
 const CAL_ID = 'syndicatdesarchitectes13@gmail.com';
+const LISTE_CA = 'sa13@framalistes.org';
+const SIEGE = '130 avenue du Prado, Marseille';
 const UI = {ca: null, step: 'odj', draft: {}};
 try { UI.ca = localStorage.getItem(LS + '-ca'); UI.step = localStorage.getItem(LS + '-step') || 'odj'; } catch (e) {}
 const CAP = {mcp: null, sample: null, dict: null};
@@ -871,7 +876,7 @@ const mailTools = (k, sent) => `<div class="toolbar" style="margin-top:10px">
   <button class="btn btn-sm btn-primary" data-draft="${k}"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button>
   <button class="btn btn-sm" data-sent="${k}"><i class="ti ti-${sent ? 'arrow-back-up' : 'check'}"></i>${sent ? 'Annuler « envoyé »' : 'Marquer comme envoyé'}</button></div>
   <p class="hint" id="draft-${k}">${draftHint(k)}</p>`;
-const destHint = () => { const n = membresTri().filter(m => m.email).length; return n ? n + ' destinataire(s) : les membres du CA qui ont un e-mail dans l\'annuaire.' : 'Aucun e-mail dans l\'annuaire : le brouillon sera créé sans destinataire. Ajoutez les adresses dans Annuaire.'; };
+const destHint = () => 'Destinataire : ' + LISTE_CA + ', la liste de diffusion de tous les conseillers.';
 
 function odjMail(c) {
   const pts = c.odj.filter(p => p.titre);
@@ -1057,6 +1062,39 @@ async function copyText(txt) {
   catch (e) { openDialog('Texte à copier', '<textarea class="inp" rows="14" readonly id="f-cp"></textarea>', 'Fermer', () => {}); $('f-cp').value = txt; $('f-cp').select(); }
 }
 
+const isoLocal = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00';
+const calSummary = label => 'SA13 - ' + String(label).replace(/\bCA\s*#\s*/i, 'CA#');
+const calErr = e => /403|forbidden|permission|writer|access|insufficient|not allowed|denied/i.test(String((e && e.message) || '')) ? 'L\'agenda SA13 n\'accepte pas l\'écriture depuis votre compte Google : demandez un accès « Modifier les événements » sur ce calendrier.' : errMsg(e);
+async function calPush(o) {
+  if (!CAP.mcp) throw {message: 'agenda Google non accessible depuis cette page'};
+  const h = String(o.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{2})?/);
+  const body = {calendarId: CAL_ID, summary: o.summary};
+  if (o.lieu) body.location = o.lieu;
+  if (h) { const d = new Date(o.date + 'T' + pad(+h[1]) + ':' + (h[2] || '00') + ':00'); body.startTime = isoLocal(d); body.endTime = isoLocal(new Date(d.getTime() + o.dur * 60000)); }
+  else { const e = parseD(o.date); e.setDate(e.getDate() + 1); body.allDay = true; body.startTime = o.date + 'T00:00:00'; body.endTime = isoLocal(e).slice(0, 10) + 'T00:00:00'; }
+  if (o.eventId) { await CAP.mcp.callTool('Google Calendar', 'update_event', {...body, eventId: o.eventId}); return o.eventId; }
+  const r = await CAP.mcp.callTool('Google Calendar', 'create_event', body);
+  const p = (r && r.payload) || {};
+  return p.id || (p.event && p.event.id) || '';
+}
+async function pushConseil(c) {
+  const st = $('cal-status');
+  if (!c.date) return;
+  st.textContent = 'Mise à jour de l\'agenda SA13…';
+  try {
+    const id = await calPush({summary: calSummary(c.label), date: c.date, heure: c.heure, lieu: c.lieu, dur: 150, eventId: c.calEventId});
+    const cur = S.conseils.find(x => x.id === c.id);
+    if (id && cur && cur.calEventId !== id) saveCA({...normCA(cur), calEventId: id}, true);
+    st.textContent = c.label + ' est ' + (c.calEventId ? 'mis à jour' : 'ajouté') + ' dans l\'agenda SA13.'; toast('Agenda SA13 mis à jour');
+  } catch (e) { st.textContent = calErr(e); toast('Agenda SA13 non modifié'); }
+}
+async function pushAgenda(a) {
+  try {
+    const id = await calPush({summary: 'SA13 - ' + a.titre, date: a.date, heure: a.heure, lieu: a.lieu, dur: a.type === 'ca' ? 150 : 60, eventId: a.calEventId || (String(a.id).startsWith('cal-') ? a.id.slice(4) : '')});
+    if (id && id !== a.calEventId) putItem('agenda', {...a, calEventId: id});
+    toast('Agenda SA13 mis à jour');
+  } catch (e) { toast(calErr(e)); }
+}
 const evDate = ev => String((ev.start && (ev.start.dateTime || ev.start.date)) || '').slice(0, 10);
 const evHeure = ev => ev.start && ev.start.dateTime ? ev.start.dateTime.slice(11, 16).replace(':', 'h') : '';
 async function syncCal() {
@@ -1086,8 +1124,8 @@ async function syncCal() {
     } else {
       const titre = sum.replace(/^SA13\s*-\s*/i, '');
       const item = {id, date, heure, titre, lieu, type: /\b(CSP|CTP|commission)\b/i.test(sum) ? 'comm' : 'event', source: 'calendar'};
-      const ex = S.agenda.find(x => x.id === id);
-      if (!ex || ex.date !== item.date || ex.heure !== item.heure || ex.titre !== item.titre || ex.lieu !== item.lieu) { putItem('agenda', {...(ex || {}), ...item}); nEv++; }
+      const ex = S.agenda.find(x => x.id === id || x.calEventId === ev.id);
+      if (!ex || ex.date !== item.date || ex.heure !== item.heure || ex.titre !== item.titre || ex.lieu !== item.lieu) { putItem('agenda', {...(ex || {}), ...item, id: ex ? ex.id : id, calEventId: ev.id}); nEv++; }
     }
   }
   st.textContent = `Agenda SA13 lu (${events.length} événements) : ${nCa} conseil${nCa > 1 ? 's' : ''} et ${nEv} autre${nEv > 1 ? 's' : ''} date${nEv > 1 ? 's' : ''} ajouté${nCa + nEv > 1 ? 's' : ''} ou mis à jour, le ${new Date().toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}.`;
@@ -1096,15 +1134,17 @@ async function syncCal() {
 function caForm(c) {
   const isNew = !c;
   const max = Math.max(0, ...S.conseils.map(caNum));
-  const base = c || normCA({id: uid(), label: 'CA #' + (max + 1), date: '', heure: '12h00', lieu: '', source: 'manuel', odj: defaultOdj()});
+  const base = c || normCA({id: uid(), label: 'CA #' + (max + 1), date: '', heure: '12h00', lieu: SIEGE, source: 'manuel', odj: defaultOdj()});
   openDialog(isNew ? 'Nouveau conseil' : 'Modifier · ' + base.label,
     `<div class="row"><label>Intitulé<input class="inp" id="f-cl" required></label><label>Date<input class="inp" type="date" id="f-cd"></label></div>
      <div class="row"><label>Heure<input class="inp" id="f-ch" placeholder="12h00"></label><label>Lieu<input class="inp" id="f-cli"></label></div>
-     ${base.source === 'calendar' ? '<p class="hint">Ce conseil vient de l\'agenda SA13 : une synchronisation remettra la date et l\'heure de l\'agenda.</p>' : ''}`,
+     <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-cag" checked> ${base.calEventId ? 'Mettre à jour' : 'Inscrire'} ce conseil dans l'agenda SA13</label>`,
     isNew ? 'Créer' : 'Enregistrer', () => {
       const label = $('f-cl').value.trim(); if (!label) return false;
       const out = {...base, label, date: $('f-cd').value, heure: $('f-ch').value.trim(), lieu: $('f-cli').value.trim()};
+      const push = $('f-cag').checked && out.date;
       UI.ca = out.id; saveCA(out, true); toast(isNew ? 'Conseil créé' : 'Modifié');
+      if (push) pushConseil(out);
     }, isNew ? null : () => { S.conseils = S.conseils.filter(x => x.id !== base.id); UI.ca = null; render(); if (mode === 'db') db.doc('conseils/' + base.id).delete().catch(fail); else saveLocal(); toast('Conseil supprimé'); });
   $('f-cl').value = base.label; $('f-cd').value = base.date || ''; $('f-ch').value = base.heure || ''; $('f-cli').value = base.lieu || '';
 }
@@ -1138,7 +1178,7 @@ function conseilClick(t) {
   if (dr) {
     const k = dr.dataset.draft, body = k === 'odj' ? (c.odjTexte || odjMail(c)) : c.cr;
     if (!body.trim()) { toast('Le texte est vide'); return true; }
-    makeDraft(k, membresTri().filter(m => m.email).map(m => m.email), k === 'odj' ? odjObjet(c) : crObjet(c), body); return true;
+    makeDraft(k, [LISTE_CA], k === 'odj' ? odjObjet(c) : crObjet(c), body); return true;
   }
   const sn = t.closest('[data-sent]');
   if (sn) { const f = sn.dataset.sent === 'odj' ? 'odjEnvoyeLe' : 'crEnvoyeLe'; c[f] = c[f] ? '' : todayISO(); saveCA(c, true); return true; }
@@ -1198,7 +1238,7 @@ const TYPES_PA = ['Événement', 'Article ou newsletter', 'Publication réseaux'
 function bilanTemplate(p) {
   const acts = [...(p.actions || [])].sort((a, b) => String(a.date).localeCompare(b.date));
   return [`Bonjour${p.contact ? ' ' + p.contact : ''},`, '',
-    `Merci pour votre soutien en tant que partenaire ${p.pack} du SA13. Voici les actions menées ensemble${p.debut ? ' depuis le ' + fmtD(p.debut) : ''} :`, '',
+    `Merci pour votre soutien en tant que partenaire${p.pack ? ' ' + p.pack : ''} du SA13. Voici les actions menées ensemble${p.debut ? ' depuis le ' + fmtD(p.debut) : ''} :`, '',
     ...(acts.length ? acts.map(a => `- ${fmtD(a.date)} · ${a.type} · ${a.titre}${a.notes ? ' : ' + a.notes : ''}`) : ['- (aucune action enregistrée pour l\'instant)']), '',
     p.renouv ? `Votre partenariat arrive à échéance le ${fmtD(p.renouv)}. Nous serions heureux d'échanger avec vous sur son renouvellement.` : 'Nous restons à votre disposition pour préparer la suite de notre partenariat.', '',
     'Bien cordialement,', 'Le SA13'].join('\n');
@@ -1212,8 +1252,8 @@ function paList(p) {
 function openPartner(id) {
   const p0 = S.partenaires.find(x => x.id === id); if (!p0) return;
   const n = p0.renouv ? daysTo(p0.renouv) : null;
-  openDialog(p0.nom, `<div class="toolbar"><span class="badge ${packBadge(p0.pack)}">Pack ${esc(p0.pack)}</span><span class="badge ${statBadgeP(p0.statut)}">${esc(p0.statut)}</span>${n !== null ? `<span class="badge ${n < 0 ? 'badge-red' : n <= 90 ? 'badge-amber' : 'badge-grey'}">Renouvellement ${esc(fmtD(p0.renouv))}${n < 0 ? ' (dépassé)' : ''}</span>` : ''}</div>
-    <div class="p-info"><div><small>Contact</small>${esc(p0.contact || '—')}</div><div><small>E-mail</small>${esc(p0.email || '—')}</div><div><small>Référent SA13</small>${esc(p0.referent || '—')}</div><div><small>Début</small>${esc(p0.debut ? fmtD(p0.debut) : '—')}</div></div>
+  openDialog(p0.nom, `<div class="toolbar"><span class="badge ${packBadge(p0.pack)}">Pack ${esc(p0.pack || 'à préciser')}</span><span class="badge ${statBadgeP(p0.statut)}">${esc(p0.statut)}</span>${n !== null ? `<span class="badge ${n < 0 ? 'badge-red' : n <= 90 ? 'badge-amber' : 'badge-grey'}">Renouvellement ${esc(fmtD(p0.renouv))}${n < 0 ? ' (dépassé)' : ''}</span>` : ''}</div>
+    <div class="p-info"><div><small>Contact</small>${esc(p0.contact || '—')}${p0.tel ? '<br>' + esc(p0.tel) : ''}</div><div><small>E-mail</small>${esc(p0.email || '—')}</div><div><small>Référent SA13</small>${esc(p0.referent || '—')}</div><div><small>Début</small>${esc(p0.debut ? fmtD(p0.debut) : '—')}</div></div>
     ${p0.notes ? `<p class="p-notes"><small>Contreparties du pack</small>${esc(p0.notes)}</p>` : ''}
     <h4>Actions menées (<span id="pa-n">${(p0.actions || []).length}</span>)</h4>
     <div id="pa-list">${paList(p0)}</div>
