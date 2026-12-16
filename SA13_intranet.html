@@ -273,6 +273,21 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .bk-item{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;border-radius:var(--r);cursor:pointer}
 .bk-item:hover{background:light-dark(#F3EFEA,#1A2020)}
 .bk-item span:nth-child(2){flex:1;min-width:0}
+.com-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;gap:0}
+.seg .btn{border-radius:0;margin-left:-1px}
+.seg .btn:first-child{border-radius:var(--r) 0 0 var(--r);margin-left:0}
+.seg .btn:last-child{border-radius:0 var(--r) var(--r) 0}
+.seg .btn.on{background:#090E0E;color:#fff;border-color:#090E0E}
+.com-search{flex:1;min-width:200px;max-width:340px;min-height:36px}
+.com-table td{vertical-align:middle}
+.com-table .com-last{max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.link-btn{background:none;border:0;padding:6px 0;min-height:36px;font:inherit;font-weight:600;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-align:left}
+.link-btn:hover{color:light-dark(#B84A00,#FF8A3D)}
+.com-table tr.open td{border-bottom:0}
+.com-open>td{padding:0 12px 16px!important;background:light-dark(#FAF8F5,#121818)}
+.com-open .com-card{border:0;padding:12px 0 0;background:transparent}
+.com-open .com-card:hover{transform:none}
 .parrain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .parrain-card{border:1px solid var(--line);border-radius:var(--r);padding:12px}
 .parrain-name{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
@@ -409,6 +424,12 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <div><h2>Commissions</h2><p>Chaque commission fait un point d'avancement par mois.</p></div>
       <button class="btn btn-primary" data-add="commissions"><i class="ti ti-plus"></i>Commission</button>
     </div>
+    <div class="com-bar">
+      <div class="seg" role="group" aria-label="Affichage"><button class="btn btn-sm" data-comview="liste"><i class="ti ti-list"></i>Vue d'ensemble</button><button class="btn btn-sm" data-comview="cartes"><i class="ti ti-layout-grid"></i>Fiches</button></div>
+      <div class="seg" role="group" aria-label="Filtre"><button class="btn btn-sm" data-comfilt="toutes">Toutes</button><button class="btn btn-sm" data-comfilt="afaire">Point du mois à faire</button></div>
+      <input class="inp com-search" id="com-q" type="search" placeholder="Rechercher une commission, un membre">
+    </div>
+    <div id="com-list"></div>
     <div class="com-grid" id="com-grid"></div>
   </section>
 
@@ -716,10 +737,41 @@ function renderPlanning() {
 const moisISO = () => todayISO().slice(0, 7);
 const moisNom = () => new Date().toLocaleDateString('fr-FR', {month: 'long'});
 const pointDuMois = c => (c.points || []).some(p => (p.date || '').slice(0, 7) === moisISO());
+const COMV = {view: '', filt: 'toutes', q: '', open: ''};
+try { COMV.view = localStorage.getItem(LS + '-comview') || ''; } catch (e) {}
+document.addEventListener('input', e => { if (e.target.id === 'com-q') { COMV.q = e.target.value.trim(); renderCommissions(); } });
+function comRow(c, t) {
+  const done = pointDuMois(c), reu = [...(c.reunions || [])].sort(), next = reu.find(d => d >= t), last = (c.points || [])[0];
+  const lateE = c.echeance && c.echeance < t, nb = (c.membres || []).length, txt = last ? last.texte : (c.avancement || '');
+  return `<tr class="${COMV.open === c.id ? 'open' : ''}"><td><button class="link-btn" data-comopen="${esc(c.id)}" aria-expanded="${COMV.open === c.id}"><i class="ti ti-chevron-${COMV.open === c.id ? 'down' : 'right'}"></i>${esc(c.nom)}</button></td>
+    <td class="hide-sm">${esc(c.responsable || '—')}</td><td class="hide-sm">${nb}</td>
+    <td>${next ? esc(fmtShort(next)) : '—'}</td><td class="hide-sm" style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</td>
+    <td><span class="badge ${done ? 'badge-green' : 'badge-red'}">${done ? 'Fait' : 'À faire'}</span></td>
+    <td class="hide-sm com-last" title="${esc(txt)}">${esc(txt || '—')}</td>
+    <td><button class="btn btn-sm" data-cpoint="${esc(c.id)}" title="Faire le point"><i class="ti ti-message-2"></i><span class="hide-sm">Point</span></button></td></tr>`;
+}
 function renderCommissions() {
   const t = todayISO();
-  const list = [...S.commissions].sort((a, b) => (pointDuMois(a) - pointDuMois(b)) || String(a.nom).localeCompare(b.nom));
-  $('com-grid').innerHTML = list.map(c => {
+  const all = [...S.commissions].sort((a, b) => (pointDuMois(a) - pointDuMois(b)) || String(a.nom).localeCompare(b.nom));
+  const view = COMV.view || (all.length > 6 ? 'liste' : 'cartes');
+  const q = COMV.q.toLowerCase();
+  const list = all.filter(c => (COMV.filt !== 'afaire' || !pointDuMois(c)) && (!q || [c.nom, c.responsable, ...(c.membres || [])].join(' ').toLowerCase().includes(q)));
+  document.querySelectorAll('[data-comview]').forEach(b => b.classList.toggle('on', b.dataset.comview === view));
+  document.querySelectorAll('[data-comfilt]').forEach(b => b.classList.toggle('on', b.dataset.comfilt === COMV.filt));
+  const aFaire = all.filter(c => !pointDuMois(c)).length;
+  const fb = document.querySelector('[data-comfilt="afaire"]'); if (fb) fb.textContent = 'Point du mois à faire (' + aFaire + ')';
+  if (view === 'liste') {
+    $('com-grid').innerHTML = '';
+    $('com-list').innerHTML = list.length ? `<div class="card table-wrap"><table class="com-table"><thead><tr><th>Commission</th><th class="hide-sm">Responsable</th><th class="hide-sm">Membres</th><th>Réunion</th><th class="hide-sm">Échéance</th><th>Point ${moisNom()}</th><th class="hide-sm">Dernier point</th><th></th></tr></thead><tbody>
+      ${list.map(c => comRow(c, t) + (COMV.open === c.id ? `<tr class="com-open"><td colspan="8">${comCard(c, t)}</td></tr>` : '')).join('')}</tbody></table></div>`
+      : '<div class="card"><p class="empty">' + (all.length ? 'Aucune commission ne correspond.' : 'Aucune commission. Ajoutez-en une avec son responsable et ses membres.') + '</p></div>';
+    return;
+  }
+  $('com-list').innerHTML = '';
+  $('com-grid').innerHTML = list.map(c => comCard(c, t)).join('') || '<div class="card"><p class="empty">' + (all.length ? 'Aucune commission ne correspond.' : 'Aucune commission. Ajoutez-en une avec son responsable et ses membres.') + '</p></div>';
+}
+function comCard(c, t) {
+  {
     const done = pointDuMois(c);
     const reu = [...(c.reunions || [])].sort();
     const next = reu.find(d => d >= t);
@@ -746,7 +798,7 @@ function renderCommissions() {
         <button class="btn btn-sm" data-edit="commissions" data-id="${esc(c.id)}"><i class="ti ti-pencil"></i>Modifier</button>
       </div>
     </article>`;
-  }).join('') || '<div class="card"><p class="empty">Aucune commission. Ajoutez-en une avec son responsable et ses membres.</p></div>';
+  }
 }
 
 function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); }
@@ -1501,6 +1553,9 @@ document.addEventListener('click', e => {
   if (t.closest('dialog')) return;
   if (conseilClick(t)) return;
   if (t.closest('[data-bulkpa]')) return openBulkPA();
+  const cv = t.closest('[data-comview]'); if (cv) { COMV.view = cv.dataset.comview; try { localStorage.setItem(LS + '-comview', COMV.view); } catch (e) {} return renderCommissions(); }
+  const cf = t.closest('[data-comfilt]'); if (cf) { COMV.filt = cf.dataset.comfilt; return renderCommissions(); }
+  const co = t.closest('[data-comopen]'); if (co) { COMV.open = COMV.open === co.dataset.comopen ? '' : co.dataset.comopen; return renderCommissions(); }
   const add = t.closest('[data-add]'); if (add) return openForm(add.dataset.add);
   const done = t.closest('[data-done]');
   if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); proposeComm({...a, statut: 'Fait'}); } return; }
