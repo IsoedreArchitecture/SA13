@@ -1428,8 +1428,8 @@ async function syncCal() {
     const heure = evHeure(ev), lieu = String(ev.location || ''), id = 'cal-' + ev.id;
     const m = sum.match(/\bCA\s*#?\s*(\d+)/i);
     if (m) {
-      const ex = S.conseils.find(c => c.id === id || c.calEventId === ev.id);
-      if (ex) { if (ex.date !== date || ex.heure !== heure || (lieu && ex.lieu !== lieu)) { saveCA({...normCA(ex), date, heure, lieu: lieu || ex.lieu}, true); nCa++; } }
+      const ex = S.conseils.find(c => c.id === id || c.calEventId === ev.id || (caNum(c) === +m[1] && (!c.date || c.date === date)));
+      if (ex) { if (ex.date !== date || ex.heure !== heure || (lieu && ex.lieu !== lieu) || ex.calEventId !== ev.id) { saveCA({...normCA(ex), date, heure, lieu: lieu || ex.lieu, calEventId: ev.id}, true); nCa++; } }
       else { saveCA(normCA({id, label: 'CA #' + m[1], date, heure, lieu, source: 'calendar', calEventId: ev.id, odj: defaultOdj()}), true); nCa++; }
     } else {
       const titre = sum.replace(/^SA13\s*-\s*/i, '');
