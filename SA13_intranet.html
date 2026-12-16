@@ -312,6 +312,12 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .av-colbar{display:block;width:100%;max-width:28px;min-height:2px;background:light-dark(#FF6900,#FF8A3D);border-radius:3px 3px 0 0}
 .av-v{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}.av-m{font-size:11px;color:var(--muted)}
 @media(max-width:800px){.av-grid{grid-template-columns:minmax(0,1fr)}.av-row{grid-template-columns:110px minmax(0,1fr) 48px}}
+.synd-f{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+.synd-sum{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.synd-sum>div{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;display:flex;flex-direction:column;min-width:120px}
+.synd-sum b{font:700 22px/1.1 var(--disp)}.synd-sum span{font-size:12px;color:var(--muted)}
+.synd-sum>div:first-child{border-color:light-dark(#FF6900,#FF8A3D)}
+#act-synd{margin-bottom:16px}
 .res-item{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:8px}
 .res-item:first-of-type{border-top:0}
 .res-head{display:flex;align-items:center;gap:10px}
@@ -438,11 +444,13 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
           <option value="">Tous les statuts</option>
           <option value="open">Non terminées</option>
           <option>À faire</option><option>En cours</option><option>Fait</option>
+          <option value="synd">Actions syndicales</option>
         </select>
         <button class="btn btn-primary" data-add="actions"><i class="ti ti-plus"></i>Action</button>
       </div>
     </div>
     <div class="card act-viz" id="act-viz"></div>
+    <div class="card" id="act-synd"></div>
     <div class="card">
       <div class="scroll">
       <table>
@@ -779,15 +787,40 @@ function renderActViz() {
       <div><h4 class="av-h">Actions terminées, 12 derniers mois</h4><div class="av-cols" role="img" aria-label="Actions terminées par mois">${mois.map(m => `<div class="av-col" title="${m.l} : ${m.v}"><span class="av-v">${m.v || ''}</span><span class="av-colbar" style="height:${m.v * 100 / mmax}%"></span><span class="av-m">${m.l}</span></div>`).join('')}</div></div>
     </div>`;
 }
+
+const fmtH = h => { const m = Math.round((+h || 0) * 60); return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) : ''); };
+const SYND = {deb: '', fin: '', taux: ''};
+try { SYND.taux = localStorage.getItem('sa13-intranet-v2-taux') || ''; } catch (e) {}
+function syndRows() { return sorted(S.actions.filter(a => a.syndicale && (!SYND.deb || (actDate(a) || '9999') >= SYND.deb) && (!SYND.fin || (actDate(a) || '0000') <= SYND.fin)), 'echeance'); }
+function renderSynd() {
+  const el = $('act-synd'); if (!el) return;
+  const all = S.actions.filter(a => a.syndicale);
+  const rows = syndRows(), tot = rows.reduce((t, a) => t + (+a.heures || 0), 0), taux = +SYND.taux || 0;
+  const byR = {}; rows.forEach(a => { const r = a.resp || 'Sans responsable'; byR[r] = (byR[r] || 0) + (+a.heures || 0); });
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-clock-dollar"></i>Temps syndical à refacturer à l'UNSFA</div><span class="tl-sub">${all.length} action${all.length > 1 ? 's' : ''} syndicale${all.length > 1 ? 's' : ''}</span></div>
+    ${all.length ? `<div class="res-votes synd-f"><label>Du<input class="inp" type="date" id="sy-deb" value="${esc(SYND.deb)}"></label><label>Au<input class="inp" type="date" id="sy-fin" value="${esc(SYND.fin)}"></label><label>Taux horaire (€, facultatif)<input class="inp" type="number" min="0" step="1" id="sy-taux" value="${esc(SYND.taux)}"></label></div>
+    <div class="synd-sum"><div><b>${fmtH(tot)}</b><span>sur ${rows.length} action${rows.length > 1 ? 's' : ''}</span></div>${taux ? `<div><b>${(tot * taux).toLocaleString('fr-FR', {maximumFractionDigits: 0})} €</b><span>à ${taux} €/h</span></div>` : ''}${Object.entries(byR).sort((x, y) => y[1] - x[1]).map(([r, h]) => `<div><b>${fmtH(h)}</b><span>${esc(r)}</span></div>`).join('')}</div>
+    ${rows.some(a => !a.heures) ? `<p class="hint">${rows.filter(a => !a.heures).length} action(s) syndicale(s) sans temps saisi : ouvrez-les pour l'estimer.</p>` : ''}
+    <div class="toolbar"><button class="btn btn-sm" data-synd="copy"><i class="ti ti-copy"></i>Copier le relevé</button><button class="btn btn-sm" data-synd="print"><i class="ti ti-printer"></i>Imprimer / PDF</button></div>`
+    : '<p class="empty">Cochez « Action syndicale » dans une action pour suivre le temps passé et préparer la refacturation à l\'UNSFA.</p>'}`;
+}
+function syndTexte() {
+  const rows = syndRows(), tot = rows.reduce((t, a) => t + (+a.heures || 0), 0), taux = +SYND.taux || 0;
+  return [`Relevé du temps passé sur les actions syndicales${SYND.deb || SYND.fin ? ` du ${SYND.deb ? fmtD(SYND.deb) : '…'} au ${SYND.fin ? fmtD(SYND.fin) : '…'}` : ''}`, '',
+    'Date | Action | Conseiller | Temps | Détail', ...rows.map(a => `${actDate(a) ? fmtD(actDate(a)) : '—'} | ${a.titre} | ${a.resp || '—'} | ${fmtH(a.heures)} | ${a.tempsNote || ''}`), '',
+    `Total : ${fmtH(tot)}${taux ? ` × ${taux} €/h = ${(tot * taux).toLocaleString('fr-FR', {maximumFractionDigits: 2})} €` : ''}`].join('\n');
+}
+document.addEventListener('input', e => { const id = e.target.id; if (id === 'sy-deb' || id === 'sy-fin' || id === 'sy-taux') { SYND[id.slice(3)] = e.target.value; if (id === 'sy-taux') try { localStorage.setItem('sa13-intranet-v2-taux', e.target.value); } catch (x) {} clearTimeout(SYND.t); SYND.t = setTimeout(() => { const f = document.activeElement && document.activeElement.id; renderSynd(); if (f && $(f)) { $(f).focus(); } }, 500); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-synd]'); if (!b) return; if (b.dataset.synd === 'copy') copyText(syndTexte()); else printDoc('Temps syndical – refacturation UNSFA', syndTexte()); });
 function renderActions() {
-  renderActViz();
+  renderActViz(); renderSynd();
   const sel = $('filter-resp'), cur = sel.value;
   const resp = [...new Set(S.actions.map(a => a.resp).filter(Boolean))].sort();
   sel.innerHTML = '<option value="">Tous les responsables</option>' + resp.map(r => `<option ${r === cur ? 'selected' : ''}>${esc(r)}</option>`).join('');
   const fs = $('filter-status').value;
-  const rows = sorted(S.actions, 'echeance').filter(a => (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : a.statut === fs)));
+  const rows = sorted(S.actions, 'echeance').filter(a => (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : fs === 'synd' ? a.syndicale : a.statut === fs)));
   $('actions-table').innerHTML = rows.map(a => `<tr class="click" data-edit="actions" data-id="${esc(a.id)}">
-    <td style="font-weight:500">${esc(a.titre)}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
+    <td style="font-weight:500">${esc(a.titre)}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
     <td class="hide-sm" style="color:var(--text-muted)">${esc(a.seance)}</td><td>${esc(a.resp)}</td>
     <td style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'};white-space:nowrap">${esc(fmtD(a.echeance))}</td>
     <td><button class="badge ${statBadgeA(a.statut)}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button></td></tr>`).join('')
@@ -894,7 +927,8 @@ const FORMS = {
   actions: {title: 'Action', fields: () => [
     {k: 'titre', l: 'Intitulé', req: 1}, {k: 'resp', l: 'Responsable', type: 'select', opts: respOpts()},
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceTxt', l: 'Échéance en clair (si pas de date)'}, {k: 'statut', l: 'Statut', type: 'select', opts: ['À faire', 'En cours', 'Fait']},
-    {k: 'seance', l: 'Séance'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', seance: ''})},
+    {k: 'seance', l: 'Séance'}, {k: 'syndicale', l: 'Action syndicale (temps refacturable à l\'UNSFA)', type: 'checkbox'},
+    {k: 'heures', l: 'Temps passé, en heures (action syndicale)', type: 'number', step: '0.25'}, {k: 'tempsNote', l: 'Détail du temps (dates, réunions, déplacements)'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', seance: '', syndicale: false, heures: 0, tempsNote: ''})},
   partenaires: {title: 'Partenaire', fields: () => [
     {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze', ['', 'À préciser']]},
     {k: 'pole', l: 'Pôle', type: 'select', opts: ['Pôle 1', 'Pôle 2', 'Pôle 3', 'Pôle 4', 'Pôle 5']},
@@ -936,7 +970,7 @@ function field(f, v) {
   }
   if (f.type === 'multi') { const sel = Array.isArray(v) ? v : []; const all = [...new Set([...f.opts, ...sel])]; return `<div><label>${esc(f.l)}</label><div class="multi" id="${id}">${all.map(o => `<label><input type="checkbox" value="${esc(o)}" ${sel.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>`; }
   if (f.type === 'textarea') return `<label>${esc(f.l)}<textarea class="inp" id="${id}" rows="3">${esc(v)}</textarea></label>`;
-  return `<label>${esc(f.l)}<input class="inp" id="${id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.req ? 'required' : ''}></label>`;
+  return `<label>${esc(f.l)}<input class="inp" id="${id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.req ? 'required' : ''} ${f.step ? 'step="' + f.step + '" min="0"' : ''}></label>`;
 }
 function openDialog(title, html, submitLabel, submit, del, wide) {
   dlg.classList.toggle("wide", !!wide); UI.partner = null; UI.commAction = null; UI.adh = null;
