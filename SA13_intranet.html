@@ -293,6 +293,25 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .pa-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r)}
 .pa-item>b{min-width:58px}
 .pa-item>span{flex:1;min-width:0}
+.act-viz{margin-bottom:16px}
+.av-bar{display:flex;height:18px;border-radius:var(--r);overflow:hidden;background:light-dark(#EEE9E3,#1C2323);gap:2px}
+.av-seg{display:block;min-width:4px}
+.av-f{background:light-dark(#2E7D4F,#4CAF7A)}.av-c{background:light-dark(#E39A1B,#F0B44C)}.av-a{background:light-dark(#B9B2A8,#5A6363)}
+.av-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 4px;font-size:13px;color:var(--muted)}
+.av-legend b{color:var(--ink,inherit);margin-left:4px}
+.av-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.av-late{color:var(--red)}.av-late b{color:var(--red)}
+.av-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:14px}
+.av-h{font:700 13px/1.2 var(--disp);text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:0 0 10px}
+.av-row{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:10px;align-items:center;min-height:26px;font-size:13px}
+.av-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-track{display:block}.av-mini{display:flex;height:12px;border-radius:3px;overflow:hidden;gap:1px}
+.av-num{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}.av-l{color:var(--red)}
+.av-cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:160px;align-items:end}
+.av-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.av-colbar{display:block;width:100%;max-width:28px;min-height:2px;background:light-dark(#FF6900,#FF8A3D);border-radius:3px 3px 0 0}
+.av-v{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}.av-m{font-size:11px;color:var(--muted)}
+@media(max-width:800px){.av-grid{grid-template-columns:minmax(0,1fr)}.av-row{grid-template-columns:110px minmax(0,1fr) 48px}}
 .res-item{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:8px}
 .res-item:first-of-type{border-top:0}
 .res-head{display:flex;align-items:center;gap:10px}
@@ -340,7 +359,6 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     <a class="nav-item" data-page="commissions" tabindex="0"><i class="ti ti-users-group"></i><span>Commissions</span></a>
     <a class="nav-item" data-page="partenariats" tabindex="0"><i class="ti ti-building-store"></i><span>Partenariats</span></a>
     <a class="nav-item" data-page="adherents" tabindex="0"><i class="ti ti-id-badge-2"></i><span>Adhérents</span></a>
-    <a class="nav-item" data-page="ag" tabindex="0"><i class="ti ti-building-community"></i><span>AG</span></a>
     <a class="nav-item" data-page="planning" tabindex="0"><i class="ti ti-calendar-event"></i><span>Planning</span></a>
     <a class="nav-item" data-page="annuaire" tabindex="0"><i class="ti ti-address-book"></i><span>Annuaire</span></a>
   </nav>
@@ -397,10 +415,10 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <!-- CONSEILS -->
   <section class="page" id="page-conseils">
     <div class="page-head">
-      <div><h2>Conseils</h2><p>Ordre du jour, séance et compte rendu de chaque conseil.</p></div>
+      <div><h2>Conseils et AG</h2><p>Ordre du jour, séance et compte rendu de chaque conseil ; convocation, résolutions, bilan moral et PV des assemblées générales.</p></div>
       <div class="toolbar">
         <button class="btn" id="btn-cal"><i class="ti ti-calendar-down"></i>Synchroniser l'agenda SA13</button>
-        <button class="btn btn-primary" id="btn-new-ca"><i class="ti ti-plus"></i>Conseil</button>
+        <button class="btn btn-primary" id="btn-new-ca"><i class="ti ti-plus"></i>Réunion</button>
       </div>
     </div>
     <p class="hint" id="cal-status" style="margin:-8px 0 14px">Les CA de l'agenda partagé SA13 sont importés ici ; les autres dates vont dans Planning.</p>
@@ -424,6 +442,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
         <button class="btn btn-primary" data-add="actions"><i class="ti ti-plus"></i>Action</button>
       </div>
     </div>
+    <div class="card act-viz" id="act-viz"></div>
     <div class="card">
       <div class="scroll">
       <table>
@@ -504,18 +523,6 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
         </table>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ASSEMBLÉES GÉNÉRALES -->
-  <section class="page" id="page-ag">
-    <div class="page-head">
-      <div><h2>Assemblées générales</h2><p>Convocation, résolutions, quorum, bilan moral et procès-verbal.</p></div>
-      <button class="btn btn-primary" id="btn-new-ag"><i class="ti ti-plus"></i>Assemblée</button>
-    </div>
-    <div class="ca-layout">
-      <aside class="card ca-list" id="ag-list" aria-label="Liste des assemblées"></aside>
-      <div id="ag-detail"></div>
     </div>
   </section>
 
@@ -749,7 +756,31 @@ function renderPartenariats() {
   }).join('') || '<tr><td colspan="6">' + empty('Aucun partenaire.') + '</td></tr>';
 }
 
+
+function renderActViz() {
+  const el = $('act-viz'); if (!el) return;
+  const A = S.actions, n = A.length;
+  if (!n) { el.innerHTML = empty('Aucune action pour l\'instant.'); return; }
+  const fait = A.filter(a => a.statut === 'Fait').length, enc = A.filter(a => a.statut === 'En cours').length, afa = n - fait - enc, late = A.filter(isLate).length;
+  const pc = x => Math.round(x * 100 / n);
+  const seg = (k, v, l) => v ? `<span class="av-seg av-${k}" style="flex:${v}" title="${l} : ${v}"></span>` : '';
+  const resp = {}; A.forEach(a => { const r = a.resp || 'Sans responsable'; const o = resp[r] = resp[r] || {f: 0, c: 0, a: 0, l: 0}; if (a.statut === 'Fait') o.f++; else if (a.statut === 'En cours') o.c++; else o.a++; if (isLate(a)) o.l++; });
+  const rows = Object.entries(resp).sort((x, y) => (y[1].c + y[1].a) - (x[1].c + x[1].a) || x[0].localeCompare(y[0]));
+  const max = Math.max(...rows.map(([, o]) => o.f + o.c + o.a));
+  const mois = []; const d0 = new Date(); d0.setDate(1);
+  for (let i = 11; i >= 0; i--) { const d = new Date(d0.getFullYear(), d0.getMonth() - i, 1); mois.push({k: d.getFullYear() + '-' + pad(d.getMonth() + 1), l: d.toLocaleDateString('fr-FR', {month: 'short'}).replace('.', ''), v: 0}); }
+  A.filter(a => a.statut === 'Fait').forEach(a => { const d = (a.faitLe || a.echeance || caDateOf(a.seance) || '').slice(0, 7); const m = mois.find(x => x.k === d); if (m) m.v++; });
+  const mmax = Math.max(1, ...mois.map(m => m.v));
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-chart-bar"></i>Avancement</div><span class="tl-sub">${pc(fait)} % des actions terminées</span></div>
+    <div class="av-bar" role="img" aria-label="${fait} faites, ${enc} en cours, ${afa} à faire sur ${n} actions">${seg('f', fait, 'Fait')}${seg('c', enc, 'En cours')}${seg('a', afa, 'À faire')}</div>
+    <div class="av-legend"><span><i class="av-dot av-f"></i>Fait <b>${fait}</b></span><span><i class="av-dot av-c"></i>En cours <b>${enc}</b></span><span><i class="av-dot av-a"></i>À faire <b>${afa}</b></span>${late ? `<span class="av-late"><i class="ti ti-alert-triangle"></i>En retard <b>${late}</b></span>` : ''}</div>
+    <div class="av-grid">
+      <div><h4 class="av-h">Par responsable</h4>${rows.map(([r, o]) => `<div class="av-row"><span class="av-name" title="${esc(r)}">${esc(r)}</span><span class="av-track"><span class="av-mini" style="width:${(o.f + o.c + o.a) * 100 / max}%">${seg('f', o.f, 'Fait')}${seg('c', o.c, 'En cours')}${seg('a', o.a, 'À faire')}</span></span><span class="av-num">${o.f}/${o.f + o.c + o.a}${o.l ? ` <b class="av-l" title="en retard">${o.l}</b>` : ''}</span></div>`).join('')}</div>
+      <div><h4 class="av-h">Actions terminées, 12 derniers mois</h4><div class="av-cols" role="img" aria-label="Actions terminées par mois">${mois.map(m => `<div class="av-col" title="${m.l} : ${m.v}"><span class="av-v">${m.v || ''}</span><span class="av-colbar" style="height:${m.v * 100 / mmax}%"></span><span class="av-m">${m.l}</span></div>`).join('')}</div></div>
+    </div>`;
+}
 function renderActions() {
+  renderActViz();
   const sel = $('filter-resp'), cur = sel.value;
   const resp = [...new Set(S.actions.map(a => a.resp).filter(Boolean))].sort();
   sel.innerHTML = '<option value="">Tous les responsables</option>' + resp.map(r => `<option ${r === cur ? 'selected' : ''}>${esc(r)}</option>`).join('');
@@ -951,7 +982,9 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 const CAL_ID = 'syndicatdesarchitectes13@gmail.com';
 const LISTE_CA = 'sa13@framalistes.org';
 const SIEGE = '130 avenue du Prado, Marseille';
-const UI = {ca: null, step: 'odj', draft: {}};
+const UI = {ca: null, step: 'odj', draft: {}, kind: 'ca'};
+try { UI.kind = localStorage.getItem('sa13-intranet-v2-kind') || 'ca'; } catch (e) {}
+const setKind = k => { UI.kind = k; try { localStorage.setItem('sa13-intranet-v2-kind', k); } catch (e) {} };
 try { UI.ca = localStorage.getItem(LS + '-ca'); UI.step = localStorage.getItem(LS + '-step') || 'odj'; } catch (e) {}
 const CAP = {mcp: null, sample: null, dict: null};
 const DICT = {on: false, target: null};
@@ -1033,11 +1066,18 @@ function autoReprise(c) {
 function renderConseils() {
   const t = todayISO(), list = caSorted(), cur = caCur();
   const up = list.filter(c => !c.date || c.date >= t), past = list.filter(c => c.date && c.date < t).reverse();
-  const li = c => `<button class="ca-li ${cur && c.id === cur.id ? 'on' : ''}" data-ca="${esc(c.id)}"><span><b>${esc(c.label)}</b><small>${c.date ? esc(fmtD(c.date)) : 'Date à fixer'}${c.heure ? ' · ' + esc(c.heure) : ''}</small></span>${caBadge(c)}</button>`;
-  $('ca-list').innerHTML = ((up.length ? '<div class="ca-sep">À venir</div>' + up.map(li).join('') : '<div class="ca-sep">À venir</div><p class="empty" style="padding:4px 12px 10px">Aucun conseil à venir.</p>') +
-    (past.length ? '<div class="ca-sep">Passés</div>' + past.map(li).join('') : ''));
+  const isAG = UI.kind === 'ag' && S.ag.length;
+  const agItems = [...S.ag].map(normAG).map(a => ({...a, _ag: true, label: a.type + (a.titre && a.titre !== a.type ? ' · ' + a.titre : '')}));
+  const agLi = a => `<button class="ca-li ${isAG && agCur() && agCur().id === a.id ? 'on' : ''}" data-ag="${esc(a.id)}"><span><b>${esc(a.label)}</b><small>${a.date ? esc(fmtD(a.date)) : 'Date à fixer'}${a.heure ? ' · ' + esc(a.heure) : ''}</small></span>${a.date && a.date < t ? (a.pv ? '<span class="badge badge-green">PV rédigé</span>' : '<span class="badge badge-grey">Tenue</span>') : (a.convocEnvoyeeLe ? '<span class="badge badge-green">Convocation envoyée</span>' : '<span class="badge badge-amber">Convocation à envoyer</span>')}</button>`;
+  const byDate = (x, y) => (x.date || '9999').localeCompare(y.date || '9999');
+  const up2 = [...up, ...agItems.filter(a => !a.date || a.date >= t)].sort(byDate), past2 = [...past, ...agItems.filter(a => a.date && a.date < t)].sort(byDate).reverse();
+  const li0 = c => `<button class="ca-li ${!isAG && cur && c.id === cur.id ? 'on' : ''}" data-ca="${esc(c.id)}"><span><b>${esc(c.label)}</b><small>${c.date ? esc(fmtD(c.date)) : 'Date à fixer'}${c.heure ? ' · ' + esc(c.heure) : ''}</small></span>${caBadge(c)}</button>`;
+  const li = c => c._ag ? agLi(c) : li0(c);
+  $('ca-list').innerHTML = ((up2.length ? '<div class="ca-sep">À venir</div>' + up2.map(li).join('') : '<div class="ca-sep">À venir</div><p class="empty" style="padding:4px 12px 10px">Aucune réunion à venir.</p>') +
+    (past2.length ? '<div class="ca-sep">Passées</div>' + past2.map(li).join('') : ''));
   const det = $('ca-detail'), ae = document.activeElement;
   if (ae && det.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  if (isAG) { if (!$('ag-detail')) det.innerHTML = '<div id="ag-detail"></div>'; renderAG(); return; }
   if (cur && autoReprise(cur)) return;
   det.innerHTML = cur ? caDetail(cur) : '<div class="card"><p class="empty">Aucun conseil. Synchronisez l\'agenda SA13 ou créez un conseil.</p></div>';
 }
@@ -1372,23 +1412,34 @@ function caForm(c) {
   const isNew = !c;
   const max = Math.max(0, ...S.conseils.map(caNum));
   const base = c || normCA({id: uid(), label: 'CA #' + (max + 1), date: '', heure: '12h00', heureFin: '14h00', lieu: SIEGE, source: 'manuel', odj: defaultOdj()});
-  openDialog(isNew ? 'Nouveau conseil' : 'Modifier · ' + base.label,
-    `<div class="row"><label>Intitulé<input class="inp" id="f-cl" required></label><label>Date<input class="inp" type="date" id="f-cd"></label></div>
+  openDialog(isNew ? 'Nouvelle réunion' : 'Modifier · ' + base.label,
+    `${isNew ? '<label>Type de réunion<select class="inp" id="f-ctype"><option value="CA">Conseil d\'administration (CA)</option><option value="AGO">Assemblée générale ordinaire (AG)</option><option value="AGE">Assemblée générale extraordinaire (AGE)</option></select></label>' : ''}<div class="row"><label>Intitulé<input class="inp" id="f-cl" required></label><label>Date<input class="inp" type="date" id="f-cd"></label></div>
      <div class="row"><label>Début<input class="inp" id="f-ch" placeholder="12h00"></label><label>Fin<input class="inp" id="f-cf" placeholder="14h00"></label></div><label>Lieu<input class="inp" id="f-cli"></label>
      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-cag" checked> ${base.calEventId ? 'Mettre à jour' : 'Inscrire'} ce conseil dans l'agenda SA13</label>`,
     isNew ? 'Créer' : 'Enregistrer', () => {
       const label = $('f-cl').value.trim(); if (!label) return false;
+      const ty = isNew ? $('f-ctype').value : 'CA';
+      if (ty !== 'CA') {
+        if (!$('f-cd').value) { $('f-cd').focus(); return false; }
+        const a = normAG({id: uid(), type: ty, titre: label, date: $('f-cd').value, heure: $('f-ch').value.trim(), lieu: $('f-cli').value.trim() || SIEGE});
+        AGUI.id = a.id; setKind('ag'); saveAG(a); toast((ty === 'AGE' ? 'AGE' : 'AG') + ' créée');
+        if ($('f-cag').checked) pushAG(a);
+        return;
+      }
       const out = {...base, label, date: $('f-cd').value, heure: $('f-ch').value.trim(), heureFin: $('f-cf').value.trim(), lieu: $('f-cli').value.trim()};
       const push = $('f-cag').checked && out.date;
-      UI.ca = out.id; saveCA(out, true); toast(isNew ? 'Conseil créé' : 'Modifié');
+      setKind('ca'); UI.ca = out.id; saveCA(out, true); toast(isNew ? 'Conseil créé' : 'Modifié');
       if (push) pushConseil(out);
     }, isNew ? null : () => { S.conseils = S.conseils.filter(x => x.id !== base.id); UI.ca = null; render(); if (mode === 'db') db.doc('conseils/' + base.id).delete().catch(fail); else saveLocal(); toast('Conseil supprimé'); });
+  if (isNew) $('f-ctype').onchange = e => { const v = e.target.value, y = new Date().getFullYear() + (new Date().getMonth() > 8 ? 1 : 0);
+    $('f-cl').value = v === 'CA' ? base.label : v === 'AGO' ? 'AG annuelle ' + y : 'AGE';
+    $('f-ch').value = v === 'CA' ? '12h00' : '18h30'; $('f-cf').value = v === 'CA' ? '14h00' : '21h00'; };
   $('f-cl').value = base.label; $('f-cd').value = base.date || ''; $('f-ch').value = base.heure || ''; $('f-cf').value = base.heureFin || ''; $('f-cli').value = base.lieu || '';
 }
 
 function conseilClick(t) {
   const caB = t.closest('[data-ca]');
-  if (caB) { UI.ca = caB.dataset.ca; try { localStorage.setItem(LS + '-ca', UI.ca); } catch (e) {} UI.draft = {}; showPage('conseils'); renderConseils(); return true; }
+  if (caB) { setKind('ca'); UI.ca = caB.dataset.ca; try { localStorage.setItem(LS + '-ca', UI.ca); } catch (e) {} UI.draft = {}; showPage('conseils'); renderConseils(); return true; }
   const c = caCur(); if (!c) return false;
   const stp = t.closest('[data-step]');
   if (stp) { UI.step = stp.dataset.step; try { localStorage.setItem(LS + '-step', UI.step); } catch (e) {} renderConseils(); return true; }
@@ -1638,7 +1689,7 @@ function saveAG(a, quiet) {
   const i = S.ag.findIndex(x => x.id === a.id);
   if (i >= 0) S.ag[i] = a; else S.ag.push(a);
   if (mode === 'db') db.doc('ag/' + a.id).set(JSON.parse(JSON.stringify(a))).catch(fail); else saveLocal();
-  if (!quiet) renderAG();
+  if (!quiet) { if (UI.kind === 'ag') renderConseils(); else renderAG(); }
 }
 const agDebounce = {};
 const saveAGSoon = a => { const i = S.ag.findIndex(x => x.id === a.id); if (i >= 0) S.ag[i] = a; clearTimeout(agDebounce[a.id]); agDebounce[a.id] = setTimeout(() => saveAG(a, true), 600); };
@@ -1710,7 +1761,7 @@ function pvTemplate(a) {
 function renderAG() {
   const el = $('ag-detail'); if (!el) return;
   const list = agSorted(), cur = agCur();
-  $('ag-list').innerHTML = list.length ? list.map(a => `<button class="ca-li ${cur && a.id === cur.id ? 'on' : ''}" data-ag="${esc(a.id)}"><span><b>${esc(a.type)}${a.titre ? ' · ' + esc(a.titre) : ''}</b><small>${a.date ? esc(fmtD(a.date)) : 'Date à fixer'}</small></span>${a.date && a.date < todayISO() ? '<span class="badge badge-grey">Tenue</span>' : '<span class="badge badge-amber">À préparer</span>'}</button>`).join('') : '<p class="empty" style="padding:12px">Aucune assemblée.</p>';
+  if ($('ag-list')) $('ag-list').innerHTML = list.length ? list.map(a => `<button class="ca-li ${cur && a.id === cur.id ? 'on' : ''}" data-ag="${esc(a.id)}"><span><b>${esc(a.type)}${a.titre ? ' · ' + esc(a.titre) : ''}</b><small>${a.date ? esc(fmtD(a.date)) : 'Date à fixer'}</small></span>${a.date && a.date < todayISO() ? '<span class="badge badge-grey">Tenue</span>' : '<span class="badge badge-amber">À préparer</span>'}</button>`).join('') : '<p class="empty" style="padding:12px">Aucune assemblée.</p>';
   const ae = document.activeElement; if (ae && el.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   if (!cur) { el.innerHTML = '<div class="card"><p class="empty">Créez une assemblée générale pour préparer la convocation, les résolutions et le bilan moral.</p></div>'; return; }
   AGUI.id = cur.id;
@@ -1769,9 +1820,9 @@ function agForm(id) {
     <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-agcal" checked> Inscrire ou mettre à jour dans l'agenda SA13</label>`, id ? 'Enregistrer' : 'Créer', () => {
     a.type = $('f-agt').value; a.titre = $('f-agti').value.trim(); a.date = $('f-agd').value; a.heure = $('f-agh').value.trim(); a.lieu = $('f-agl').value.trim() || SIEGE;
     if (!a.date) { $('f-agd').focus(); return false; }
-    AGUI.id = a.id; saveAG(a);
+    AGUI.id = a.id; setKind('ag'); saveAG(a); renderConseils();
     if ($('f-agcal').checked) pushAG(a);
-  }, id ? () => { S.ag = S.ag.filter(x => x.id !== id); if (mode === 'db') db.doc('ag/' + id).delete().catch(fail); else saveLocal(); AGUI.id = null; renderAG(); } : null);
+  }, id ? () => { S.ag = S.ag.filter(x => x.id !== id); if (mode === 'db') db.doc('ag/' + id).delete().catch(fail); else saveLocal(); AGUI.id = null; setKind('ca'); renderConseils(); } : null);
   $('f-agt').value = a.type;
 }
 async function pushAG(a) {
@@ -1781,8 +1832,7 @@ async function pushAG(a) {
 }
 document.addEventListener('click', e => {
   const t = e.target;
-  if (t.closest('#btn-new-ag')) return agForm(null);
-  const li = t.closest('[data-ag]'); if (li) { AGUI.id = li.dataset.ag; return renderAG(); }
+  const li = t.closest('[data-ag]'); if (li) { AGUI.id = li.dataset.ag; setKind('ag'); return renderConseils(); }
   if (!t.closest('#ag-detail')) return;
   const a = agCur(); if (!a) return;
   if (t.closest('[data-agedit]')) return agForm(a.id);
@@ -1925,9 +1975,10 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { if (e.target.id === 'adh-q') { ADUI.q = e.target.value.trim(); renderAdherents(); } });
 
 /* ---------- Navigation ---------- */
-const TITLES = {dashboard: 'Accueil', conseils: 'Conseils', partenariats: 'Partenariats', actions: 'Actions', commissions: 'Commissions', annuaire: 'Annuaire', planning: 'Planning', ag: 'Assemblées générales', adherents: 'Adhérents'};
+const TITLES = {dashboard: 'Accueil', conseils: 'Conseils', partenariats: 'Partenariats', actions: 'Actions', commissions: 'Commissions', annuaire: 'Annuaire', planning: 'Planning', adherents: 'Adhérents'};
 function showPage(id) {
   if (id === 'seance') id = 'conseils';
+  if (id === 'ag') { id = 'conseils'; UI.kind = 'ag'; renderConseils(); }
   if (!TITLES[id]) id = 'dashboard';
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + id));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === id));
