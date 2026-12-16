@@ -288,6 +288,7 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .com-open>td{padding:0 12px 16px!important;background:light-dark(#FAF8F5,#121818)}
 .com-open .com-card{border:0;padding:12px 0 0;background:transparent}
 .com-open .com-card:hover{transform:none}
+.odj-row .num.rep,.hint .num.rep{background:light-dark(#090E0E,#F2EDE6);color:light-dark(#fff,#090E0E);width:28px;height:28px;border-radius:50%;font:700 14px/1 var(--disp);place-items:center}
 .parrain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .parrain-card{border:1px solid var(--line);border-radius:var(--r);padding:12px}
 .parrain-name{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
@@ -520,11 +521,11 @@ const now = () => new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minut
 const DEFAULTS = {
   membres: [
     ['Olivier ARMAND','OA','Président'],['Audrey BECCARIA','AB','Vice-Présidente'],['Éric CHEVALIER','EC','Vice-Président'],
-    ['Clément FORVIEUX','CF','Secrétaire général'],['Antoine LALLEMENT','AL','Secrétaire adjoint'],['Odile GRANDE','OG','Trésorière'],
-    ['Flavia MAURY','FM','Trésorière adjointe'],['André BATTESTI','AB','Conseiller'],['Philippe BERBERSARKISSIAN','PB','Conseiller'],
-    ['Pierre COULET','PC','Conseiller'],['Louiza FERGANI','LF','Conseillère'],['Marc MONIER','MM','Conseiller'],
+    ['Clément FORVIEUX','CF','Secrétaire général'],['Antoine LALLEMENT','AL','Vice-Président'],['Odile GRANDE','OG','Trésorière'],
+    ['André BATTESTI','AB','Conseiller'],['Philippe BERBERSARKISSIAN','PB','Conseiller'],
+    ['Pierre COULET','PC','Conseiller'],['Louiza FERGANI','LF','Secrétaire adjointe'],['Marc MONIER','MM','Conseiller'],
     ['Simon PARRILLA','SP','Conseiller'],['Kevin ROCCARO','KR','Conseiller'],['Anaïs','AN','Assistante (non-votant)']
-  ].map((m, i) => ({id: 'm' + pad(i + 1), nom: m[0], initiales: m[1], role: m[2], votant: i < 14, email: '', tel: '', ordre: i + 1})),
+  ].map((m, i) => ({id: 'm' + pad(i + 1), nom: m[0], initiales: m[1], role: m[2], votant: m[0] !== 'Anaïs', email: '', tel: '', ordre: i + 1})),
   partenaires: [
     ['Je veux une cuisine','Or','Pôle 3','En instruction','CF',''],['Bacacier','Or','Pôle 3','Actif','OA','2026-10-01'],
     ['Sika','Argent','Pôle 3','Actif','EC','2026-12-01'],['Parexlanko','Argent','Pôle 3','Actif','AB',''],
@@ -739,6 +740,8 @@ const moisNom = () => new Date().toLocaleDateString('fr-FR', {month: 'long'});
 const pointDuMois = c => (c.points || []).some(p => (p.date || '').slice(0, 7) === moisISO());
 const COMV = {view: '', filt: 'toutes', q: '', open: ''};
 try { COMV.view = localStorage.getItem(LS + '-comview') || ''; } catch (e) {}
+document.addEventListener('change', e => { const sel = e.target.closest && e.target.closest('[data-crmodele]'); if (!sel) return;
+  crModeles().forEach(m => { const on = m.id === sel.value; if (!!m.crModele !== on) saveCA({...m, crModele: on}, true); }); toast('Modèle de CR enregistré'); });
 document.addEventListener('input', e => { if (e.target.id === 'com-q') { COMV.q = e.target.value.trim(); renderCommissions(); } });
 function comRow(c, t) {
   const done = pointDuMois(c), reu = [...(c.reunions || [])].sort(), next = reu.find(d => d >= t), last = (c.points || [])[0];
@@ -959,6 +962,23 @@ function caBadge(c) {
   return c.odjEnvoyeLe ? '<span class="badge badge-green">ODJ envoyé</span>' : '<span class="badge badge-amber">ODJ à envoyer</span>';
 }
 
+const normT = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[-•\s]+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const aReporter = prev => [...prev.odj.filter(p => p.titre && p.statut === 'reporté' && !ROUTINE.test(p.titre)).map(p => ({titre: p.titre, porteur: p.porteur || '', duree: p.duree || 10})),
+  ...String(prev.prochainCA || '').split('\n').map(x => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean).map(t => ({titre: t, porteur: '', duree: 10}))];
+function autoReprise(c) {
+  if (!c || c.odjEnvoyeLe || (c.date && c.date < todayISO())) return false;
+  const prev = caPrev(c); if (!prev) return false;
+  const deja = new Set([...c.odj.map(p => normT(p.titre)), ...(c.reprises || [])]);
+  const add = [];
+  aReporter(prev).forEach(it => { const k = normT(it.titre); if (k && !deja.has(k)) { deja.add(k); add.push({...blankPoint(it.titre), porteur: it.porteur, duree: it.duree, origine: prev.label}); } });
+  if (!add.length) return false;
+  c.reprises = [...(c.reprises || []), ...add.map(p => normT(p.titre))];
+  c.odj = c.odj.filter(p => p.titre || p.notes);
+  const at = c.odj.findIndex(p => /prochain CA|questions diverses/i.test(p.titre));
+  c.odj.splice(at >= 0 ? at : c.odj.length, 0, ...add);
+  saveCA(c, true); toast(`${add.length} point${add.length > 1 ? 's' : ''} du ${prev.label} ajouté${add.length > 1 ? 's' : ''} à l'ordre du jour`);
+  return true;
+}
 function renderConseils() {
   const t = todayISO(), list = caSorted(), cur = caCur();
   const up = list.filter(c => !c.date || c.date >= t), past = list.filter(c => c.date && c.date < t).reverse();
@@ -967,6 +987,7 @@ function renderConseils() {
     (past.length ? '<div class="ca-sep">Passés</div>' + past.map(li).join('') : ''));
   const det = $('ca-detail'), ae = document.activeElement;
   if (ae && det.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  if (cur && autoReprise(cur)) return;
   det.innerHTML = cur ? caDetail(cur) : '<div class="card"><p class="empty">Aucun conseil. Synchronisez l\'agenda SA13 ou créez un conseil.</p></div>';
 }
 
@@ -1008,7 +1029,7 @@ function stepODJ(c) {
   const tot = c.odj.reduce((s, p) => s + (+p.duree || 0), 0);
   const prev = caPrev(c);
   const rep = prev ? [...prev.odj.filter(p => p.titre && p.statut !== 'traité' && !ROUTINE.test(p.titre)).map(p => p.titre), ...String(prev.prochainCA || '').split('\n').map(x => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean)].filter((t, k, arr) => !c.odj.some(x => x.titre === t) && arr.indexOf(t) === k) : [];
-  const rows = c.odj.map((p, i) => `<div class="odj-row"><span class="num">${i + 1}</span>
+  const rows = c.odj.map((p, i) => `<div class="odj-row"><span class="num ${p.origine ? 'rep' : ''}" ${p.origine ? `title="Inscrit au ${esc(p.origine)}"` : ''}>${i + 1}</span>
     <input class="inp" data-pf="titre" data-i="${i}" value="${esc(p.titre)}" placeholder="Intitulé du point" aria-label="Intitulé du point ${i + 1}">
     <input class="inp" data-pf="porteur" data-i="${i}" value="${esc(p.porteur)}" list="dl-membres" placeholder="Porteur" aria-label="Porteur du point ${i + 1}">
     <input class="inp" type="number" min="0" step="5" data-pf="duree" data-i="${i}" value="${esc(p.duree)}" aria-label="Durée du point ${i + 1} en minutes">
@@ -1016,6 +1037,7 @@ function stepODJ(c) {
   return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-list-numbers"></i>Points à traiter</div><span class="tl-sub">${c.odj.length} points · ${tot} min</span></div>
     <div class="odj-row odj-headrow"><span></span><span>Intitulé</span><span>Porteur</span><span>Min</span><span></span></div>
     ${rows || empty('Aucun point pour l\'instant.')}
+    ${c.odj.some(p => p.origine) ? `<p class="hint"><span class="num rep" style="display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px"></span>Points inscrits automatiquement depuis le ${esc(c.odj.find(p => p.origine).origine)} : points à inscrire au prochain CA et points reportés.</p>` : ''}
     <datalist id="dl-membres">${membresTri().map(m => `<option value="${esc(m.nom)}">`).join('')}</datalist>
     <div class="toolbar" style="margin-top:12px"><button class="btn btn-sm" data-padd><i class="ti ti-plus"></i>Point</button>
     ${rep.length ? `<button class="btn btn-sm" data-preprise><i class="ti ti-arrow-back-up"></i>Reprendre ${rep.length} point${rep.length > 1 ? 's' : ''} reporté${rep.length > 1 ? 's' : ''} ou prévu${rep.length > 1 ? 's' : ''} au ${esc(prev.label)}</button>` : ''}</div></div>
@@ -1101,36 +1123,51 @@ function crData(c) {
   L.push('Prochaine séance : ' + (next ? next.label + ' le ' + fmtLong(next.date) + (horaire(next) ? ', ' + horaire(next) : '') + (next.lieu ? ', ' + next.lieu : '') : 'date à fixer'));
   return L.filter(x => x !== null).join('\n');
 }
+const crModeles = () => caSorted().filter(c => c.crArchive && (c.cr || '').trim().length > 300).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+const crModele = () => { const l = crModeles(); return l.find(c => c.crModele) || l[0] || null; };
+const BOX = (on) => on ? '☒' : '☐';
+const premierPrenom = n => String(n || '').split(' ')[0];
 function crTemplate(c) {
   const q = quorumOf(c), next = caSorted().find(x => x.date && x.date > c.date), mem = membresTri();
   const nb = s => mem.filter(m => c.presence[m.id] === s).length;
+  const st = m => c.presence[m.id] || '';
   const L = ['SYNDICAT DES ARCHITECTES DES BOUCHES-DU-RHÔNE [SA13]', 'COMPTE-RENDU DE CONSEIL D\'ADMINISTRATION',
-    `Séance N° ${caNum(c) || '—'} – ${c.date ? fmtD(c.date) : ''}${horaire(c) ? ' – ' + horaire(c) : ''}${c.lieu ? ' – ' + c.lieu : ''}`, '',
-    'COMPOSITION ET QUORUM', ...presLine(c),
-    `Présents : ${nb('present') + nb('visio')}${nb('visio') ? ' (dont ' + nb('visio') + ' en visio)' : ''} · Représentés (pouvoirs) : ${nb('pouvoir')} · Total votants : ${q.total} / ${q.n}`,
-    `Quorum (${q.requis}) ${q.ok ? 'atteint' : 'non atteint'}.`];
-  if (c.ouverture) L.push('Début de séance : ' + c.ouverture + '.');
-  if (arrivals(c).length) L.push('Arrivées en cours de séance : ' + arrivals(c).join(', ') + '.');
-  L.push('', `Facilitateur de séance : ${c.facilitateur || '—'} · Greffier : ${c.greffier || '—'}`, '', 'ORDRE DU JOUR', ...c.odj.filter(p => p.titre).map((p, i) => `${i + 1}. ${p.titre}`), '');
-  c.odj.filter(p => p.titre).forEach((p, i) => {
-    L.push(`POINT ${i + 1} – ${p.titre.toUpperCase()}`);
+    `Séance N° ${caNum(c) || '—'} – ${c.date ? fmtD(c.date) : '___'}${horaire(c) ? ' – ' + horaire(c) : ''}`, c.lieu || SIEGE, '',
+    'Note à l\'attention des conseillers-ères', 'Les absences et les retards empêchent le CA de délibérer valablement et bloquent ses décisions.', 'Vous êtes invité-e à être présent-e à l\'heure.', '',
+    'Composition et quorum', 'Nom / Fonction | Présent(e) | Absent(e) | Pouvoir donné à',
+    ...mem.map(m => `${m.nom} – ${m.role}${st(m) === 'visio' ? ' (visio)' : ''} | ${BOX(st(m) === 'present' || st(m) === 'visio')} | ${BOX(st(m) === 'absent' || st(m) === 'pouvoir')} | ${st(m) === 'pouvoir' ? '___' : ''}`),
+    `Présents : ${nb('present') + nb('visio')}${nb('visio') ? ' (dont ' + nb('visio') + ' en visio)' : ''} | Représentés (pouvoirs) : ${nb('pouvoir')} | Total votants : ${q.total} / ${q.n} | Quorum (${q.requis}) ${q.ok ? 'atteint' : 'non atteint'}`];
+  if (c.ouverture) { const deb = mem.filter(m => (st(m) === 'present' || st(m) === 'visio') && !c.arrivees[m.id]).map(m => premierPrenom(m.nom)); L.push(`${c.ouverture} : début de séance${deb.length ? ' et présence de ' + deb.join(', ') : ''}.`); }
+  mem.filter(m => c.arrivees[m.id]).forEach(m => L.push(`Arrivée de ${premierPrenom(m.nom)} à ${c.arrivees[m.id]}`));
+  const pts = c.odj.filter(p => p.titre);
+  L.push('', 'Ordre du jour', ...pts.map((p, i) => `${i + 1}. ${p.titre}`), '',
+    'Désignation du facilitateur et du greffier', `Facilitateur de séance : ${c.facilitateur || '___'}`, `Greffier : ${c.greffier || '___'}`, '');
+  const vote = v => (v.pour || v.contre || v.abstention) ? `Pour : ${v.pour} Contre : ${v.contre} Abstentions : ${v.abstention}` : '';
+  pts.forEach((p, i) => {
+    if (/facilitateur/i.test(p.titre)) return;
+    L.push(`Point ${i + 1} - ${p.titre}`);
     if (p.statut === 'reporté') L.push('Point reporté au prochain CA.');
-    if (p.synthese || p.notes) L.push(p.synthese || p.notes);
-    const v = p.votes; if (v.pour || v.contre || v.abstention) L.push(`Pour : ${v.pour} · Contre : ${v.contre} · Abstentions : ${v.abstention}`);
+    else L.push(p.synthese || p.notes || '___');
     if (p.decision) L.push('Décision : ' + p.decision);
+    const v = vote(p.votes); if (v) L.push(v);
     L.push('');
   });
-  if (c.prochainCA.trim()) L.push('POINTS À INSCRIRE AU PROCHAIN CA', ...c.prochainCA.split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/^[-•\s]+/, '')), '');
-  L.push('TABLEAU DE SUIVI DES DÉCISIONS ET ACTIONS', 'Action | Responsable | Échéance | Statut', ...actOpen().map(actLine), 'Ce tableau est lu en ouverture de chaque séance.', '');
-  L.push('PROCHAINE SÉANCE', next ? `${next.label} – ${fmtLong(next.date)}${horaire(next) ? ' – ' + horaire(next) : ''}${next.lieu ? ' – ' + next.lieu : ''}` : 'Date à fixer.', '');
-  L.push(`Rédigé par ${c.greffier || '___'} (greffier) · Validé par le Président`);
+  const rep = pts.filter(p => p.statut === 'reporté');
+  if (rep.length) L.push('Points reportés au prochain CA', ...rep.map(p => '- ' + p.titre), '');
+  if (c.prochainCA.trim()) L.push(`Points à mettre au prochain CA${next ? ' du ' + fmtLong(next.date) : ''}`, ...c.prochainCA.split('\n').filter(x => x.trim()).map(x => '• ' + x.replace(/^[-•\s]+/, '')), '');
+  const box3 = s => `${BOX(s === 'À faire')} À faire ${BOX(s === 'En cours')} En cours ${BOX(s === 'Fait')} Fait`;
+  L.push('Tableau de suivi des décisions et actions', 'Ce tableau est lu en ouverture de chaque séance. Anaïs le met à jour avant chaque CA.', 'N° | Décision / Action | Responsable | Échéance | Statut',
+    ...actOpen().map((a, i) => `${i + 1} | ${a.titre} | ${a.resp || '___'} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || '___')} | ${box3(a.statut)}`), '');
+  L.push('Prochaine séance', next ? `Date : ${fmtD(next.date)}${next.heure ? ' – ' + next.heure : ''} – ${next.lieu || SIEGE}` : 'Date : à fixer', '');
+  L.push(`Rédigé par ${c.greffier || '___'} (greffier)`, 'Date : ___/___/____', `Validé par le Président${(() => { const pr = mem.find(m => /^président$/i.test(m.role || '')); return pr ? ', ' + pr.nom : ''; })()}`, 'Date : ___/___/____');
   return L.join('\n');
 }
 
 function stepCR(c) {
   return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Compte rendu</div>${c.crEnvoyeLe ? `<span class="badge badge-green">Envoyé le ${esc(fmtD(c.crEnvoyeLe))}</span>` : ''}</div>
     <div class="toolbar">${CAP.sample !== false ? '<button class="btn btn-sm btn-primary" data-aicr><i class="ti ti-sparkles"></i>Rédiger avec l\'IA</button>' : ''}<button class="btn btn-sm" data-regen="cr"><i class="ti ti-template"></i>Modèle sans IA</button></div>
-    <p class="hint">${c.crArchive ? 'Compte rendu d\'origine importé. ' : ''}Le compte rendu suit la trame des CR du SA13 : composition et quorum, ordre du jour, points, votes, points du prochain CA, tableau de suivi. Relisez-le avant de l'envoyer.</p>
+    <p class="hint">${c.crArchive ? 'Compte rendu d\'origine importé. ' : ''}Avec ou sans IA, le compte rendu reprend la trame des CR du SA13. Relisez-le avant de l'envoyer.</p>
+    ${crModeles().length ? `<label class="lbl-f">CR modèle pour l'IA<select class="inp" data-crmodele>${crModeles().map(m => `<option value="${esc(m.id)}" ${crModele() && crModele().id === m.id ? 'selected' : ''}>${esc(m.label)} du ${esc(fmtD(m.date))}</option>`).join('')}</select></label>` : ''}
     <label class="lbl-f">Objet<input class="inp" data-cf="crObjet" value="${esc(crObjet(c))}"></label>
     <label class="lbl-f">Texte<textarea class="inp mail" rows="22" data-cf="cr" placeholder="Cliquez sur « Rédiger avec l'IA » ou « Modèle sans IA » pour partir des notes de séance.">${esc(c.cr)}</textarea></label>
     <p class="hint">${destHint()}</p>
@@ -1388,7 +1425,12 @@ Suis la trame habituelle des comptes rendus du SA13, dans cet ordre :
 7. TABLEAU DE SUIVI DES DÉCISIONS ET ACTIONS (action | responsable | échéance | statut), en ajoutant les actions décidées pendant la séance.
 8. PROCHAINE SÉANCE, puis « Rédigé par … (greffier) · Validé par le Président ».
 N'invente aucun fait, nom ou chiffre. Si un point n'a pas de notes, écris « Pas de notes pour ce point ».
-
+${(() => { const m = crModele(); return m ? `
+Voici un compte rendu réel du SA13 (${m.label}) qui sert de modèle. Reprends sa structure, ses intitulés, sa mise en forme (cases ☒/☐, « Pour : x Contre : y Abstentions : z », tableau de suivi numéroté) et son ton. N'en reprends aucun contenu : seuls les éléments de séance ci-dessous comptent.
+--- DÉBUT DU MODÈLE ---
+${m.cr.slice(0, 9000)}
+--- FIN DU MODÈLE ---
+` : ''; })()}
 Éléments de séance :
 ${crData(c)}`, el, txt => { const c2 = caCur(); if (!c2) return; c2.cr = txt; saveCA(c2, true); });
     return true;
