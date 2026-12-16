@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SA13 — Intranet CA</title>
+<meta name="claude:search" content="Intranet de gestion du conseil d'administration d'un syndicat d'architectes : tableau de bord, feuille de présence avec quorum, ordre du jour et vote en séance, suivi des actions, pipeline des partenariats, annuaire et planning. Outil de type back-office avec barre latérale bleu marine et accents orange, données partagées entre les membres.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -184,36 +185,67 @@ tr:hover td{background:var(--grey-light)}
   .nav-item{justify-content:center;padding:12px}.stat-grid{grid-template-columns:repeat(2,1fr)}
   .annuaire-grid,.presence-grid{grid-template-columns:repeat(2,1fr)}
 }
+
+.sidebar-logo svg{width:48px;height:48px;display:block;margin:0 auto 8px}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-danger{color:var(--red);border-color:#F09595}
+.btn:focus-visible,.nav-item:focus-visible,.vote-btn:focus-visible,.presence-item:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.click{cursor:pointer}
+.empty{font-size:13px;color:var(--text-muted);padding:12px 0}
+.sync{font-size:11px;padding:3px 8px;border-radius:20px;background:var(--grey-light);color:var(--grey)}
+.sync.ok{background:var(--green-light);color:var(--green)}
+.sync.err{background:var(--red-light);color:var(--red)}
+.odj-item{cursor:pointer}
+.odj-item .odj-del{border:none;background:none;color:var(--text-hint);cursor:pointer;font-size:14px}
+.odj-item .odj-del:hover{color:var(--red)}
+.action-check{background:var(--surface)}
+.action-check:not(.done) i{visibility:hidden}
+.contact-meta{font-size:11px;color:var(--text-hint);margin-top:2px;word-break:break-all}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+select.inp,input.inp,textarea.inp{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--grey-border);border-radius:var(--radius);background:var(--surface);color:var(--text);width:100%}
+.toolbar select.inp{width:auto;font-size:12px;padding:4px 8px}
+dialog{margin:auto;border:none;border-radius:var(--radius-lg);padding:0;width:min(480px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(26,43,74,.45)}
+dialog form{padding:20px;display:flex;flex-direction:column;gap:12px}
+dialog h3{font-size:15px;font-weight:600}
+dialog label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:500;color:var(--text-muted)}
+dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+dialog .foot .btn-danger{margin-right:auto}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+td .row-act{opacity:.35}tr:hover td .row-act{opacity:1}
+@media(max-width:600px){.content{padding:12px}.grid-2,.grid-3{grid-template-columns:minmax(0,1fr)}.annuaire-grid,.presence-grid{grid-template-columns:minmax(0,1fr)}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}table{font-size:12px}.hide-sm{display:none}.topbar{padding:0 12px}.badge-date{display:none}}
+.presence-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.presence-item{min-width:0;padding:8px 10px}.grid-2>*{min-width:0}.vote-btn,.presence-item{font:inherit;color:inherit;width:100%}.action-check{padding:0}.nav-item{text-decoration:none}
 </style>
 </head>
 <body>
 <div class="layout">
 
-<!-- SIDEBAR -->
 <div class="sidebar">
   <div class="sidebar-logo">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Seal_of_the_Architects_Registration_Board.svg/200px-Seal_of_the_Architects_Registration_Board.svg.png" alt="SA13" onerror="this.style.display='none'">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#E8580A"/><circle cx="24" cy="24" r="19" fill="none" stroke="#fff" stroke-opacity=".5"/><text x="24" y="29" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700" fill="#fff">SA13</text></svg>
     <div class="sidebar-name"><strong>SA13</strong>Syndicat des Architectes<br>Bouches-du-Rhône</div>
   </div>
-  <nav>
+  <nav id="nav">
     <div class="nav-section">Principal</div>
-    <div class="nav-item active" onclick="showPage('dashboard')"><i class="ti ti-layout-dashboard"></i><span>Tableau de bord</span></div>
-    <div class="nav-item" onclick="showPage('seance')"><i class="ti ti-users"></i><span>Séance en cours</span></div>
+    <a class="nav-item" data-page="dashboard" tabindex="0"><i class="ti ti-layout-dashboard"></i><span>Tableau de bord</span></a>
+    <a class="nav-item" data-page="seance" tabindex="0"><i class="ti ti-users"></i><span>Séance en cours</span></a>
     <div class="nav-section">Gestion</div>
-    <div class="nav-item" onclick="showPage('partenariats')"><i class="ti ti-building-store"></i><span>Partenariats</span></div>
-    <div class="nav-item" onclick="showPage('actions')"><i class="ti ti-checkbox"></i><span>Décisions & actions</span></div>
+    <a class="nav-item" data-page="partenariats" tabindex="0"><i class="ti ti-building-store"></i><span>Partenariats</span></a>
+    <a class="nav-item" data-page="actions" tabindex="0"><i class="ti ti-checkbox"></i><span>Décisions & actions</span></a>
     <div class="nav-section">Réseau</div>
-    <div class="nav-item" onclick="showPage('annuaire')"><i class="ti ti-address-book"></i><span>Annuaire CA</span></div>
-    <div class="nav-item" onclick="showPage('planning')"><i class="ti ti-calendar-event"></i><span>Planning</span></div>
+    <a class="nav-item" data-page="annuaire" tabindex="0"><i class="ti ti-address-book"></i><span>Annuaire CA</span></a>
+    <a class="nav-item" data-page="planning" tabindex="0"><i class="ti ti-calendar-event"></i><span>Planning</span></a>
   </nav>
-  <div class="sidebar-footer">v1.0 — Juin 2026</div>
+  <div class="sidebar-footer">v2.0 — Déc. 2026</div>
 </div>
 
-<!-- MAIN -->
 <div class="main">
   <div class="topbar">
     <div class="topbar-title" id="topbar-title">Tableau de bord</div>
     <div class="topbar-right">
+      <span class="sync" id="sync">Connexion…</span>
       <span class="badge-date" id="today-date"></span>
       <div class="avatar" title="Clément FORVIEUX">CF</div>
     </div>
@@ -221,72 +253,78 @@ tr:hover td{background:var(--grey-light)}
 
   <div class="content">
 
-    <!-- ══ PAGE : DASHBOARD ══ -->
-    <div class="page active" id="page-dashboard">
+    <!-- DASHBOARD -->
+    <div class="page" id="page-dashboard">
       <div class="stat-grid">
         <div class="stat-card stat-ok">
-          <div class="stat-label"><i class="ti ti-calendar" style="font-size:14px" aria-hidden="true"></i>Prochain CA</div>
-          <div class="stat-value" style="font-size:18px;margin-top:4px">13 mai 2026</div>
-          <div class="stat-sub">Dans 9 jours — 12h00, Prado</div>
+          <div class="stat-label"><i class="ti ti-calendar" style="font-size:14px"></i>Prochain CA</div>
+          <div class="stat-value" style="font-size:18px;margin-top:4px" id="st-ca">—</div>
+          <div class="stat-sub" id="st-ca-sub">Aucun CA planifié</div>
         </div>
-        <div class="stat-card" id="stat-adherents">
-          <div class="stat-label"><i class="ti ti-users" style="font-size:14px" aria-hidden="true"></i>Adhérents</div>
+        <div class="stat-card">
+          <div class="stat-label"><i class="ti ti-users" style="font-size:14px"></i>Adhérents</div>
           <div class="stat-value">~100</div>
-          <div class="stat-sub">13 conseillers au CA</div>
+          <div class="stat-sub" id="st-ca-count">—</div>
         </div>
         <div class="stat-card stat-warn">
-          <div class="stat-label"><i class="ti ti-checkbox" style="font-size:14px" aria-hidden="true"></i>Actions en cours</div>
-          <div class="stat-value" id="stat-actions-count">8</div>
-          <div class="stat-sub" id="stat-actions-late">3 en retard</div>
+          <div class="stat-label"><i class="ti ti-checkbox" style="font-size:14px"></i>Actions en cours</div>
+          <div class="stat-value" id="st-act">0</div>
+          <div class="stat-sub" id="st-late">0 en retard</div>
         </div>
         <div class="stat-card stat-ok">
-          <div class="stat-label"><i class="ti ti-building-store" style="font-size:14px" aria-hidden="true"></i>Partenariats actifs</div>
-          <div class="stat-value">7</div>
-          <div class="stat-sub">2 renouvellements à venir</div>
+          <div class="stat-label"><i class="ti ti-building-store" style="font-size:14px"></i>Partenariats actifs</div>
+          <div class="stat-value" id="st-part">0</div>
+          <div class="stat-sub" id="st-renouv">—</div>
         </div>
       </div>
-
       <div class="grid-2">
-        <!-- Prochaines échéances -->
         <div class="card">
           <div class="card-header">
             <div class="card-title"><i class="ti ti-clock-exclamation"></i>Actions en attente</div>
-            <span class="badge badge-amber">8 en cours</span>
+            <button class="btn btn-sm" data-go="actions">Tout voir</button>
           </div>
           <div id="actions-preview"></div>
         </div>
-
-        <!-- Prochain CA -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title"><i class="ti ti-calendar-event"></i>Agenda — 30 jours</div>
+            <div class="card-title"><i class="ti ti-calendar-event"></i>Agenda à venir</div>
+            <button class="btn btn-sm" data-add="agenda"><i class="ti ti-plus"></i>Événement</button>
           </div>
           <div class="timeline" id="agenda-timeline"></div>
         </div>
       </div>
-
-      <!-- Partenariats pipeline résumé -->
       <div class="card">
         <div class="card-header">
           <div class="card-title"><i class="ti ti-building-store"></i>Pipeline partenariats</div>
-          <button class="btn" onclick="showPage('partenariats')"><i class="ti ti-arrow-right"></i>Voir tout</button>
+          <button class="btn" data-go="partenariats"><i class="ti ti-arrow-right"></i>Voir tout</button>
         </div>
         <div class="pipeline" id="pipeline-mini"></div>
       </div>
     </div>
 
-    <!-- ══ PAGE : SÉANCE EN COURS ══ -->
+    <!-- SÉANCE -->
     <div class="page" id="page-seance">
+      <div class="card" style="padding:14px 20px">
+        <div class="section-header" style="margin:0;flex-wrap:wrap;gap:10px">
+          <div>
+            <div class="section-title" id="seance-label">Séance</div>
+            <div class="section-sub" id="seance-date"></div>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-sm" id="btn-copy-pv"><i class="ti ti-copy"></i>Copier le relevé</button>
+            <button class="btn btn-sm" id="btn-edit-seance"><i class="ti ti-pencil"></i>Modifier</button>
+            <button class="btn btn-sm btn-primary" id="btn-new-seance"><i class="ti ti-plus"></i>Nouvelle séance</button>
+          </div>
+        </div>
+      </div>
       <div class="grid-2" style="align-items:start">
-
-        <!-- Présences -->
         <div class="card">
-          <div class="card-header">
+          <div class="card-header" style="flex-wrap:wrap;gap:6px">
             <div class="card-title"><i class="ti ti-users"></i>Feuille de présence</div>
-            <div style="display:flex;gap:6px">
-              <span class="badge badge-green" id="badge-presents">0 présents</span>
-              <span class="badge badge-red" id="badge-absents">0 absents</span>
-              <span class="badge badge-amber" id="badge-pouvoirs">0 pouvoirs</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <span class="badge badge-green" id="badge-presents">0 présent</span>
+              <span class="badge badge-amber" id="badge-pouvoirs">0 pouvoir</span>
+              <span class="badge badge-red" id="badge-absents">0 absent</span>
             </div>
           </div>
           <div class="presence-grid" id="presence-grid"></div>
@@ -296,482 +334,580 @@ tr:hover td{background:var(--grey-light)}
               <span id="quorum-status" style="font-weight:600"></span>
             </div>
             <div class="quorum-bar-bg"><div class="quorum-bar-fill" id="quorum-bar" style="width:0%"></div></div>
-            <div class="quorum-labels">
-              <span>0</span>
-              <span id="quorum-label">Requis : —</span>
-              <span>15</span>
-            </div>
+            <div class="quorum-labels"><span>0</span><span id="quorum-label">Requis : —</span><span id="quorum-max">—</span></div>
           </div>
-          <div style="display:flex;gap:6px;margin-top:8px;font-size:11px;color:var(--text-muted)">
+          <div style="display:flex;gap:6px;margin-top:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap">
             <span style="background:var(--green-light);padding:3px 8px;border-radius:20px;color:var(--green)">Clic = présent</span>
             <span style="background:var(--amber-light);padding:3px 8px;border-radius:20px;color:var(--amber)">2e clic = pouvoir</span>
             <span style="background:var(--red-light);padding:3px 8px;border-radius:20px;color:var(--red)">3e clic = absent</span>
           </div>
         </div>
 
-        <!-- Ordre du jour + Vote -->
         <div style="display:flex;flex-direction:column;gap:16px">
-          <div class="card">
+          <div class="card" style="margin:0">
             <div class="card-header">
               <div class="card-title"><i class="ti ti-list-numbers"></i>Ordre du jour</div>
-              <button class="btn" onclick="addOdjItem()"><i class="ti ti-plus"></i>Point</button>
+              <button class="btn btn-sm" id="btn-add-odj"><i class="ti ti-plus"></i>Point</button>
             </div>
-            <ul class="odj-list" id="odj-list">
-              <li class="odj-item active"><input class="odj-input" placeholder="Validation du CR précédent" value="Validation du CR précédent"></li>
-              <li class="odj-item"><input class="odj-input" placeholder="Point à saisir..."></li>
-              <li class="odj-item"><input class="odj-input" placeholder="Point à saisir..."></li>
-              <li class="odj-item"><input class="odj-input" placeholder="Questions diverses"></li>
-            </ul>
+            <ul class="odj-list" id="odj-list"></ul>
+            <div style="font-size:11px;color:var(--text-hint);margin-top:6px">Cliquez sur un numéro pour soumettre ce point au vote.</div>
           </div>
-
-          <div class="card">
+          <div class="card" style="margin:0">
             <div class="card-header">
               <div class="card-title"><i class="ti ti-checklist"></i>Vote rapide</div>
-              <span style="font-size:11px;color:var(--text-muted)" id="vote-point-label">Aucun point sélectionné</span>
+              <span style="font-size:11px;color:var(--text-muted);text-align:right" id="vote-point-label">Aucun point sélectionné</span>
             </div>
             <div class="vote-grid">
-              <div class="vote-btn" id="vote-pour" onclick="vote('pour')">
-                <div class="vote-count" id="vc-pour">0</div>
-                <div class="vote-label">Pour</div>
-              </div>
-              <div class="vote-btn" id="vote-contre" onclick="vote('contre')">
-                <div class="vote-count" id="vc-contre">0</div>
-                <div class="vote-label">Contre</div>
-              </div>
-              <div class="vote-btn" id="vote-abstention" onclick="vote('abstention')">
-                <div class="vote-count" id="vc-abstention">0</div>
-                <div class="vote-label">Abstention</div>
-              </div>
+              <button class="vote-btn" id="vote-pour" data-vote="pour"><div class="vote-count" id="vc-pour">0</div><div class="vote-label">Pour</div></button>
+              <button class="vote-btn" id="vote-contre" data-vote="contre"><div class="vote-count" id="vc-contre">0</div><div class="vote-label">Contre</div></button>
+              <button class="vote-btn" id="vote-abstention" data-vote="abstention"><div class="vote-count" id="vc-abstention">0</div><div class="vote-label">Abstention</div></button>
             </div>
             <div style="margin-top:10px;display:flex;gap:8px">
-              <button class="btn btn-primary" style="flex:1" onclick="saveVote()"><i class="ti ti-device-floppy"></i>Enregistrer</button>
-              <button class="btn" onclick="resetVote()"><i class="ti ti-refresh"></i>Reset</button>
+              <button class="btn btn-primary" style="flex:1;justify-content:center" id="btn-save-vote"><i class="ti ti-device-floppy"></i>Enregistrer le vote</button>
+              <button class="btn" id="btn-reset-vote"><i class="ti ti-refresh"></i>Reset</button>
             </div>
           </div>
         </div>
       </div>
-
-      <!-- Décisions prises en séance -->
       <div class="card">
         <div class="card-header">
           <div class="card-title"><i class="ti ti-notes"></i>Décisions & actions de la séance</div>
-          <button class="btn btn-primary" onclick="addAction()"><i class="ti ti-plus"></i>Ajouter</button>
+          <div class="toolbar">
+            <button class="btn btn-sm" id="btn-add-decision"><i class="ti ti-gavel"></i>Décision</button>
+            <button class="btn btn-sm btn-primary" id="btn-add-seance-action"><i class="ti ti-plus"></i>Action</button>
+          </div>
         </div>
         <div id="seance-actions"></div>
       </div>
     </div>
 
-    <!-- ══ PAGE : PARTENARIATS ══ -->
+    <!-- PARTENARIATS -->
     <div class="page" id="page-partenariats">
-      <div class="stat-grid" style="grid-template-columns:repeat(5,1fr)">
-        <div class="stat-card"><div class="stat-label">Prospects</div><div class="stat-value" id="ps-prospect">0</div></div>
-        <div class="stat-card stat-warn"><div class="stat-label">En instruction</div><div class="stat-value" id="ps-instruction">0</div></div>
-        <div class="stat-card"><div class="stat-label">Attente CSP</div><div class="stat-value" id="ps-csp">0</div></div>
-        <div class="stat-card stat-ok"><div class="stat-label">Actifs</div><div class="stat-value" id="ps-actif">0</div></div>
-        <div class="stat-card stat-danger"><div class="stat-label">Renouvellements</div><div class="stat-value" id="ps-renouv">0</div></div>
+      <div class="stat-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+        <div class="stat-card"><div class="stat-label">Prospects</div><div class="stat-value" id="ps-Prospect">0</div></div>
+        <div class="stat-card stat-warn"><div class="stat-label">En instruction</div><div class="stat-value" id="ps-En instruction">0</div></div>
+        <div class="stat-card"><div class="stat-label">Attente CSP</div><div class="stat-value" id="ps-Attente CSP">0</div></div>
+        <div class="stat-card stat-ok"><div class="stat-label">Actifs</div><div class="stat-value" id="ps-Actif">0</div></div>
+        <div class="stat-card stat-danger"><div class="stat-label">Renouv. &lt; 90 j</div><div class="stat-value" id="ps-renouv">0</div></div>
       </div>
       <div class="card">
         <div class="card-header">
           <div class="card-title"><i class="ti ti-building-store"></i>Pipeline complet</div>
+          <button class="btn btn-primary btn-sm" data-add="partenaires"><i class="ti ti-plus"></i>Partenaire</button>
         </div>
         <div class="pipeline" id="pipeline-full"></div>
       </div>
-      <div class="card" style="margin-top:16px">
+      <div class="card">
         <div class="card-header"><div class="card-title"><i class="ti ti-list-details"></i>Tous les dossiers</div></div>
+        <div style="overflow-x:auto">
         <table>
-          <thead><tr><th>Entreprise</th><th>Pack</th><th>Pôle</th><th>Statut</th><th>Référent</th><th>Renouvellement</th></tr></thead>
+          <thead><tr><th>Entreprise</th><th>Pack</th><th class="hide-sm">Pôle</th><th>Statut</th><th class="hide-sm">Référent</th><th>Renouvellement</th></tr></thead>
           <tbody id="partenariats-table"></tbody>
         </table>
+        </div>
       </div>
     </div>
 
-    <!-- ══ PAGE : DÉCISIONS & ACTIONS ══ -->
+    <!-- ACTIONS -->
     <div class="page" id="page-actions">
       <div class="card">
-        <div class="card-header">
-          <div class="card-title"><i class="ti ti-checkbox"></i>Toutes les actions en cours</div>
-          <div style="display:flex;gap:6px">
-            <select id="filter-resp" onchange="renderActions()" style="font-size:12px;padding:4px 8px;border:1px solid var(--grey-border);border-radius:var(--radius);background:var(--surface)">
-              <option value="">Tous les responsables</option>
-            </select>
-            <select id="filter-status" onchange="renderActions()" style="font-size:12px;padding:4px 8px;border:1px solid var(--grey-border);border-radius:var(--radius);background:var(--surface)">
+        <div class="card-header" style="flex-wrap:wrap;gap:8px">
+          <div class="card-title"><i class="ti ti-checkbox"></i>Décisions & actions</div>
+          <div class="toolbar">
+            <select id="filter-resp" class="inp"><option value="">Tous les responsables</option></select>
+            <select id="filter-status" class="inp">
               <option value="">Tous les statuts</option>
-              <option value="À faire">À faire</option>
-              <option value="En cours">En cours</option>
-              <option value="Fait">Fait</option>
+              <option value="open">Non terminées</option>
+              <option>À faire</option><option>En cours</option><option>Fait</option>
             </select>
+            <button class="btn btn-primary btn-sm" data-add="actions"><i class="ti ti-plus"></i>Action</button>
           </div>
         </div>
+        <div style="overflow-x:auto">
         <table>
-          <thead><tr><th>Action</th><th>Séance</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead>
+          <thead><tr><th>Action</th><th class="hide-sm">Séance</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead>
           <tbody id="actions-table"></tbody>
         </table>
+        </div>
+        <div style="font-size:11px;color:var(--text-hint);margin-top:8px">Cliquez sur un statut pour le faire avancer, sur une ligne pour la modifier.</div>
       </div>
     </div>
 
-    <!-- ══ PAGE : ANNUAIRE ══ -->
+    <!-- ANNUAIRE -->
     <div class="page" id="page-annuaire">
       <div class="card">
         <div class="card-header">
           <div class="card-title"><i class="ti ti-address-book"></i>Conseil d'administration SA13 — 2026/2028</div>
-          <span class="badge badge-navy">13 conseillers élus</span>
+          <div class="toolbar">
+            <span class="badge badge-navy" id="badge-conseillers">—</span>
+            <button class="btn btn-sm" data-add="membres"><i class="ti ti-plus"></i>Membre</button>
+          </div>
         </div>
         <div class="annuaire-grid" id="annuaire-grid"></div>
       </div>
     </div>
 
-    <!-- ══ PAGE : PLANNING ══ -->
+    <!-- PLANNING -->
     <div class="page" id="page-planning">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <div class="card-title"><i class="ti ti-calendar-event"></i>Événements — Juin/Juillet 2026</div>
+            <div class="card-title"><i class="ti ti-calendar-event"></i>Événements</div>
+            <button class="btn btn-sm btn-primary" data-add="agenda"><i class="ti ti-plus"></i>Événement</button>
           </div>
           <div class="timeline" id="planning-timeline"></div>
         </div>
         <div class="card">
           <div class="card-header">
             <div class="card-title"><i class="ti ti-send"></i>Planning communication</div>
+            <button class="btn btn-sm btn-primary" data-add="comm"><i class="ti ti-plus"></i>Publication</button>
           </div>
+          <div style="overflow-x:auto">
           <table>
-            <thead><tr><th>Date</th><th>Action</th><th>Type</th><th>Statut</th></tr></thead>
+            <thead><tr><th>Date</th><th>Action</th><th class="hide-sm">Type</th><th>Statut</th></tr></thead>
             <tbody id="comm-table"></tbody>
           </table>
+          </div>
         </div>
       </div>
     </div>
 
-  </div><!-- /content -->
-</div><!-- /main -->
-</div><!-- /layout -->
+  </div>
+</div>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
+<div class="toast" id="toast"></div>
 
 <script>
-const MEMBRES = [
-  {nom:"Olivier ARMAND",initiales:"OA",role:"Président"},
-  {nom:"Audrey BECCARIA",initiales:"AB",role:"Vice-Présidente"},
-  {nom:"Éric CHEVALIER",initiales:"EC",role:"Vice-Président"},
-  {nom:"Clément FORVIEUX",initiales:"CF",role:"Secrétaire général"},
-  {nom:"Antoine LALLEMENT",initiales:"AL",role:"Secrétaire adjoint"},
-  {nom:"Odile GRANDE",initiales:"OG",role:"Trésorière"},
-  {nom:"Flavia MAURY",initiales:"FM",role:"Trésorière adjointe"},
-  {nom:"André BATTESTI",initiales:"AB2",role:"Conseiller"},
-  {nom:"Philippe BERBERSARKISSIAN",initiales:"PB",role:"Conseiller"},
-  {nom:"Pierre COULET",initiales:"PC",role:"Conseiller"},
-  {nom:"Louiza FERGANI",initiales:"LF",role:"Conseillère"},
-  {nom:"Marc MONIER",initiales:"MM",role:"Conseiller"},
-  {nom:"Simon PARRILLA",initiales:"SP",role:"Conseiller"},
-  {nom:"Kevin ROCCARO",initiales:"KR",role:"Conseiller"},
-  {nom:"Anaïs",initiales:"AN",role:"Assistante (non-votant)"}
-];
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const parseD = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const fmtD = s => { const d = parseD(s); return d ? d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short', year: 'numeric'}) : '—'; };
+const fmtShort = s => { const d = parseD(s); return d ? d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) : '—'; };
+const daysTo = s => Math.round((parseD(s) - parseD(todayISO())) / 864e5);
+const now = () => new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
 
-const PARTENARIATS = [
-  {nom:"Je veux une cuisine",pack:"Or",pole:"Pôle 3",statut:"En instruction",referent:"CF",renouv:"—"},
-  {nom:"Bacacier",pack:"Or",pole:"Pôle 3",statut:"Actif",referent:"OA",renouv:"Oct. 2026"},
-  {nom:"Sika",pack:"Argent",pole:"Pôle 3",statut:"Actif",referent:"EC",renouv:"Déc. 2026"},
-  {nom:"Parexlanko",pack:"Argent",pole:"Pôle 3",statut:"Actif",referent:"AB",role:"Conseiller"},
-  {nom:"Wicona",pack:"Or",pole:"Pôle 3",statut:"Actif",referent:"PC",renouv:"Sept. 2026"},
-  {nom:"Epsilon+",pack:"Bronze",pole:"Pôle 3",statut:"Actif",referent:"MM",renouv:"Nov. 2026"},
-  {nom:"Prospect A",pack:"Argent",pole:"Pôle 2",statut:"Prospect",referent:"LF",renouv:"—"},
-  {nom:"Prospect B",pack:"Bronze",pole:"Pôle 4",statut:"Prospect",referent:"SP",renouv:"—"},
-  {nom:"Dossier C",pack:"Or",pole:"Pôle 3",statut:"Attente CSP",referent:"CF",renouv:"—"},
-];
+/* ---------- Données de départ (utilisées seulement si rien n'est encore enregistré) ---------- */
+const DEFAULTS = {
+  membres: [
+    ['Olivier ARMAND','OA','Président'],['Audrey BECCARIA','AB','Vice-Présidente'],['Éric CHEVALIER','EC','Vice-Président'],
+    ['Clément FORVIEUX','CF','Secrétaire général'],['Antoine LALLEMENT','AL','Secrétaire adjoint'],['Odile GRANDE','OG','Trésorière'],
+    ['Flavia MAURY','FM','Trésorière adjointe'],['André BATTESTI','AB','Conseiller'],['Philippe BERBERSARKISSIAN','PB','Conseiller'],
+    ['Pierre COULET','PC','Conseiller'],['Louiza FERGANI','LF','Conseillère'],['Marc MONIER','MM','Conseiller'],
+    ['Simon PARRILLA','SP','Conseiller'],['Kevin ROCCARO','KR','Conseiller'],['Anaïs','AN','Assistante (non-votant)']
+  ].map((m, i) => ({id: 'm' + pad(i + 1), nom: m[0], initiales: m[1], role: m[2], votant: i < 14, email: '', tel: '', ordre: i + 1})),
+  partenaires: [
+    ['Je veux une cuisine','Or','Pôle 3','En instruction','CF',''],['Bacacier','Or','Pôle 3','Actif','OA','2026-10-01'],
+    ['Sika','Argent','Pôle 3','Actif','EC','2026-12-01'],['Parexlanko','Argent','Pôle 3','Actif','AB',''],
+    ['Wicona','Or','Pôle 3','Actif','PC','2026-09-01'],['Epsilon+','Bronze','Pôle 3','Actif','MM','2026-11-01'],
+    ['Prospect A','Argent','Pôle 2','Prospect','LF',''],['Prospect B','Bronze','Pôle 4','Prospect','SP',''],
+    ['Dossier C','Or','Pôle 3','Attente CSP','CF','']
+  ].map((p, i) => ({id: 'p' + pad(i + 1), nom: p[0], pack: p[1], pole: p[2], statut: p[3], referent: p[4], renouv: p[5]})),
+  actions: [
+    ['Mettre à jour la plaquette partenaires','Anaïs','2026-05-10','En cours'],
+    ['Rédiger document présentation SA13 pour prestation serment','Clément FORVIEUX','2026-05-13','À faire'],
+    ['Envoyer save-the-date fête 25 juin','Anaïs','2026-05-07','Fait'],
+    ['Courrier CNOA – Marseille en Grand','Olivier ARMAND','2026-05-20','À faire'],
+    ['Estimation coûts soirée 25 juin','Odile GRANDE','2026-05-13','En cours'],
+    ['Commission cotisations UNSFA','Philippe BERBERSARKISSIAN','2026-05-20','À faire'],
+    ['Convention partenariat Je veux une cuisine','Anaïs','2026-05-09','À faire'],
+    ['Tableur adhérents ouverts à collaboration','Marc MONIER','2026-06-01','À faire']
+  ].map((a, i) => ({id: 'a' + pad(i + 1), titre: a[0], seance: 'CA #09', resp: a[1], echeance: a[2], statut: a[3]})),
+  agenda: [
+    ['2026-05-13','10h00','Commission CSP','','comm'],['2026-05-13','12h00','CA #10','130 av. du Prado','ca'],
+    ['2026-05-21','','Prestation de serment à l\'Ordre','Olivier prend la parole','event'],['2026-06-25','','Fête SA13','Soirée professionnelle + musique','event']
+  ].map((e, i) => ({id: 'e' + pad(i + 1), date: e[0], heure: e[1], titre: e[2], lieu: e[3], type: e[4]})),
+  comm: [
+    ['2026-05-07','Save-the-date fête 25 juin','Newsletter','Publié'],['2026-05-13','Présentation SA13 — serment Ordre','Document','À rédiger'],
+    ['2026-05-20','Actualité partenaire Je veux une cuisine','LinkedIn','En validation'],['2026-06-01','Newsletter mensuelle','Newsletter','À rédiger'],
+    ['2026-06-20','Rappel fête 25 juin','Newsletter','À rédiger']
+  ].map((c, i) => ({id: 'c' + pad(i + 1), date: c[0], action: c[1], type: c[2], statut: c[3]}))
+};
+const blankSeance = (label, date) => ({label: label || 'CA', date: date || todayISO(), presence: {}, odj: [{t: 'Validation du CR précédent'}, {t: ''}, {t: 'Questions diverses'}], point: -1, votes: {pour: 0, contre: 0, abstention: 0}, journal: []});
+const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm'];
+const S = {seance: blankSeance('CA #10', '2026-05-13')};
+COLLS.forEach(c => S[c] = DEFAULTS[c].map(x => ({...x})));
 
-const ACTIONS = [
-  {titre:"Mettre à jour la plaquette partenaires",seance:"CA #09",resp:"Anaïs",echeance:"2026-05-10",statut:"En cours"},
-  {titre:"Rédiger document présentation SA13 pour prestation serment",seance:"CA #09",resp:"Clément FORVIEUX",echeance:"2026-05-13",statut:"À faire"},
-  {titre:"Envoyer save-the-date fête 25 juin",seance:"CA #09",resp:"Anaïs",echeance:"2026-05-07",statut:"Fait"},
-  {titre:"Courrier CNOA – Marseille en Grand",seance:"CA #09",resp:"Olivier ARMAND",echeance:"2026-05-20",statut:"À faire"},
-  {titre:"Estimation coûts soirée 25 juin",seance:"CA #09",resp:"Odile GRANDE",echeance:"2026-05-13",statut:"En cours"},
-  {titre:"Commission cotisations UNSFA",seance:"CA #09",resp:"Philippe BERBERSARKISSIAN",echeance:"2026-05-20",statut:"À faire"},
-  {titre:"Convention partenariat Je veux une cuisine",seance:"CA #09",resp:"Anaïs",echeance:"2026-05-09",statut:"À faire"},
-  {titre:"Tableur adhérents ouverts à collaboration",seance:"CA #09",resp:"Marc MONIER",echeance:"2026-06-01",statut:"À faire"},
-];
+/* ---------- Stockage : base partagée (db) sinon navigateur ---------- */
+let db = null, mode = 'local';
+const LS = 'sa13-intranet-v2';
+const loadLocal = () => { try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d) { COLLS.forEach(c => { if (Array.isArray(d[c])) S[c] = d[c]; }); if (d.seance) S.seance = d.seance; } } catch (e) {} };
+const saveLocal = () => { try { const d = {seance: S.seance}; COLLS.forEach(c => d[c] = S[c]); localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {} };
+const setSync = (cls, txt) => { const el = $('sync'); el.className = 'sync ' + cls; el.textContent = txt; };
+const fail = e => { console.error(e); setSync('err', 'Erreur d\'enregistrement'); toast('Enregistrement refusé : ' + (e && e.message || e)); };
 
-const AGENDA = [
-  {date:"13 mai",titre:"CA #10",sub:"12h00 — 130 av. du Prado",type:"ca"},
-  {date:"13 mai",titre:"Commission CSP",sub:"10h00",type:"comm"},
-  {date:"21 mai",titre:"Prestation de serment à l'Ordre",sub:"Olivier prend la parole",type:"event"},
-  {date:"25 juin",titre:"Fête SA13",sub:"Soirée professionnelle + musique",type:"event"},
-];
-
-const PLANNING_COMM = [
-  {date:"07/05",action:"Save-the-date fête 25 juin",type:"Newsletter",statut:"Publié"},
-  {date:"13/05",action:"Présentation SA13 — serment Ordre",type:"Document",statut:"À rédiger"},
-  {date:"20/05",action:"Actualité partenaire Je veux une cuisine",type:"LinkedIn",statut:"En validation"},
-  {date:"01/06",action:"Newsletter mensuelle",type:"Newsletter",statut:"À rédiger"},
-  {date:"20/06",action:"Rappel fête 25 juin",type:"Newsletter",statut:"À rédiger"},
-];
-
-let presenceState = {};
-MEMBRES.forEach(m => presenceState[m.nom] = 'neutre');
-
-let voteState = {pour:0,contre:0,abstention:0};
-let seanceActions = [];
-let currentVotePoint = null;
-
-function showPage(id) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-'+id).classList.add('active');
-  const titles = {dashboard:'Tableau de bord',seance:'Séance en cours',partenariats:'Partenariats',actions:'Décisions & Actions',annuaire:'Annuaire CA',planning:'Planning'};
-  document.getElementById('topbar-title').textContent = titles[id] || id;
-  event && event.currentTarget && event.currentTarget.classList.add('active');
-  const navItems = document.querySelectorAll('.nav-item');
-  navItems.forEach(n => { if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes(id)) n.classList.add('active'); });
-  if(id==='partenariats') renderPartenariats();
-  if(id==='actions') renderActions();
-  if(id==='annuaire') renderAnnuaire();
-  if(id==='planning') renderPlanning();
+function putItem(c, item) {
+  const i = S[c].findIndex(x => x.id === item.id);
+  if (i >= 0) S[c][i] = item; else S[c].push(item);
+  render();
+  if (mode === 'db') db.doc(c + '/' + item.id).set(item).catch(fail); else saveLocal();
+}
+function delItem(c, id) {
+  S[c] = S[c].filter(x => x.id !== id);
+  render();
+  if (mode === 'db') db.doc(c + '/' + id).delete().catch(fail); else saveLocal();
+}
+let seanceTimer = null;
+function saveSeance(immediate) {
+  render();
+  if (mode !== 'db') { saveLocal(); return; }
+  clearTimeout(seanceTimer);
+  seanceTimer = setTimeout(() => db.doc('seance/courante').set(JSON.parse(JSON.stringify(S.seance))).catch(fail), immediate ? 0 : 350);
 }
 
-function initDate() {
-  const d = new Date();
-  const opts = {weekday:'long',day:'numeric',month:'long',year:'numeric'};
-  document.getElementById('today-date').textContent = d.toLocaleDateString('fr-FR',opts);
+async function connect() {
+  loadLocal();
+  render();
+  if (!window.claude || !window.claude.use) { setSync('', 'Mode local (navigateur)'); return; }
+  let timer;
+  const got = await Promise.race([window.claude.use('db').catch(() => null), new Promise(r => timer = setTimeout(() => r(null), 10000))]);
+  clearTimeout(timer);
+  if (!got) { setSync('', 'Mode local (navigateur)'); return; }
+  db = got; mode = 'db';
+  setSync('', 'Synchronisation…');
+  const seen = new Set();
+  const ready = () => { if (seen.size >= COLLS.length + 1) setSync('ok', 'Synchronisé'); };
+  COLLS.forEach(c => db.collection(c).onSnapshot(snap => {
+    const rows = snap.docs.map(d => ({...d.data(), id: d.data().id || d.id}));
+    if (rows.length || !(snap.metadata && snap.metadata.fromCache)) S[c] = rows;
+    seen.add(c); ready(); render();
+  }, fail));
+  db.doc('seance/courante').onSnapshot(snap => {
+    if (snap.exists) S.seance = {...blankSeance(), ...JSON.parse(JSON.stringify(snap.data()))};
+    seen.add('seance'); ready(); render();
+  }, fail);
 }
 
-function initPresence() {
-  const grid = document.getElementById('presence-grid');
-  grid.innerHTML = '';
-  MEMBRES.forEach(m => {
-    const s = presenceState[m.nom];
-    const div = document.createElement('div');
-    div.className = 'presence-item' + (s==='present'?' present':s==='absent'?' absent':s==='pouvoir'?' pouvoir':'');
-    div.onclick = () => togglePresence(m.nom);
-    const icon = s==='present'?'✓':s==='absent'?'✗':s==='pouvoir'?'P':'';
-    div.innerHTML = `<div class="presence-avatar">${m.initiales}</div><div style="flex:1;min-width:0"><div class="presence-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.nom.split(' ')[0]} ${m.nom.split(' ')[1]||''}</div><div class="presence-role">${m.role}</div></div><div class="presence-status">${icon}</div>`;
-    grid.appendChild(div);
-  });
-  updateQuorum();
+/* ---------- Rendu ---------- */
+const packBadge = p => p === 'Or' ? 'badge-orange' : p === 'Argent' ? 'badge-grey' : 'badge-navy';
+const statBadgeP = s => s === 'Actif' ? 'badge-green' : s === 'En instruction' ? 'badge-amber' : s === 'Prospect' ? 'badge-grey' : 'badge-orange';
+const statBadgeA = s => s === 'Fait' ? 'badge-green' : s === 'En cours' ? 'badge-amber' : 'badge-grey';
+const statBadgeC = s => s === 'Publié' ? 'badge-green' : s === 'En validation' ? 'badge-amber' : 'badge-grey';
+const STATUTS_P = ['Prospect', 'En instruction', 'Attente CSP', 'Actif'];
+const isLate = a => a.statut !== 'Fait' && a.echeance && a.echeance < todayISO();
+const sorted = (arr, k) => [...arr].sort((a, b) => String(a[k] || '9999').localeCompare(String(b[k] || '9999')));
+const membresTri = () => [...S.membres].sort((a, b) => (a.ordre || 99) - (b.ordre || 99) || a.nom.localeCompare(b.nom));
+const typeIcon = {ca: 'ti-users', comm: 'ti-git-branch', event: 'ti-confetti'};
+const typeClass = {ca: 'tl-dot-orange', comm: 'tl-dot-navy', event: 'tl-dot-green'};
+const empty = t => `<p class="empty">${t}</p>`;
+
+function tlItem(e, muted) {
+  return `<div class="tl-item click" data-edit="agenda" data-id="${esc(e.id)}" style="${muted ? 'opacity:.5' : ''}">
+    <div class="tl-dot ${typeClass[e.type] || 'tl-dot-navy'}"><i class="ti ${typeIcon[e.type] || 'ti-calendar'}" style="font-size:14px"></i></div>
+    <div class="tl-body"><div class="tl-date">${esc(fmtD(e.date))}${e.heure ? ' — ' + esc(e.heure) : ''}</div>
+    <div class="tl-title">${esc(e.titre)}</div><div class="tl-sub">${esc(e.lieu)}</div></div></div>`;
 }
 
-function togglePresence(nom) {
-  const s = presenceState[nom];
-  if(s==='neutre') presenceState[nom]='present';
-  else if(s==='present') presenceState[nom]='pouvoir';
-  else if(s==='pouvoir') presenceState[nom]='absent';
-  else presenceState[nom]='neutre';
-  initPresence();
-}
+function renderDashboard() {
+  const t = todayISO();
+  const nextCa = sorted(S.agenda.filter(e => e.type === 'ca' && e.date >= t), 'date')[0];
+  $('st-ca').textContent = nextCa ? fmtD(nextCa.date) : '—';
+  if (nextCa) { const n = daysTo(nextCa.date); $('st-ca-sub').textContent = (n === 0 ? "Aujourd'hui" : 'Dans ' + n + ' jour' + (n > 1 ? 's' : '')) + (nextCa.heure ? ' — ' + nextCa.heure : '') + (nextCa.lieu ? ', ' + nextCa.lieu : ''); }
+  else $('st-ca-sub').textContent = 'Aucun CA planifié — ajoutez-le au planning';
+  const votants = S.membres.filter(m => m.votant !== false).length;
+  $('st-ca-count').textContent = votants + ' conseillers au CA';
+  const open = S.actions.filter(a => a.statut !== 'Fait');
+  const late = open.filter(isLate).length;
+  $('st-act').textContent = open.length;
+  $('st-late').textContent = late + ' en retard';
+  const actifs = S.partenaires.filter(p => p.statut === 'Actif');
+  const renouv = S.partenaires.filter(p => p.renouv && daysTo(p.renouv) <= 90);
+  $('st-part').textContent = actifs.length;
+  $('st-renouv').textContent = renouv.length + ' renouvellement' + (renouv.length > 1 ? 's' : '') + ' sous 90 j';
 
-function updateQuorum() {
-  const presents = Object.values(presenceState).filter(s=>s==='present').length;
-  const pouvoirs = Object.values(presenceState).filter(s=>s==='pouvoir').length;
-  const absents = Object.values(presenceState).filter(s=>s==='absent').length;
-  const total = presents + pouvoirs;
-  const requis = Math.ceil(15 / 2) + 1;
-  const ok = total >= requis;
-  document.getElementById('badge-presents').textContent = presents + ' présent' + (presents>1?'s':'');
-  document.getElementById('badge-absents').textContent = absents + ' absent' + (absents>1?'s':'');
-  document.getElementById('badge-pouvoirs').textContent = pouvoirs + ' pouvoir' + (pouvoirs>1?'s':'');
-  const bar = document.getElementById('quorum-bar');
-  const pct = Math.min(100, Math.round(total / 15 * 100));
-  bar.style.width = pct + '%';
-  bar.className = 'quorum-bar-fill' + (ok?' ok':'');
-  document.getElementById('quorum-status').textContent = ok ? '✅ Atteint (' + total + '/' + requis + ')' : '❌ Non atteint (' + total + '/' + requis + ')';
-  document.getElementById('quorum-status').style.color = ok ? 'var(--green)' : 'var(--red)';
-  document.getElementById('quorum-label').textContent = 'Requis : ' + requis + ' votants';
-}
-
-function addOdjItem() {
-  const li = document.createElement('li');
-  li.className = 'odj-item';
-  li.innerHTML = '<input class="odj-input" placeholder="Nouveau point...">';
-  document.getElementById('odj-list').appendChild(li);
-}
-
-function vote(type) {
-  voteState[type]++;
-  document.getElementById('vc-pour').textContent = voteState.pour;
-  document.getElementById('vc-contre').textContent = voteState.contre;
-  document.getElementById('vc-abstention').textContent = voteState.abstention;
-  document.getElementById('vote-'+type).className = 'vote-btn selected-'+type;
-  setTimeout(()=>{ document.getElementById('vote-'+type).className = 'vote-btn'; }, 400);
-}
-
-function saveVote() {
-  const points = [...document.querySelectorAll('.odj-input')].map(i=>i.value).filter(v=>v.trim());
-  const pointLabel = points[0] || 'Point en cours';
-  const action = {
-    titre: 'VOTE — ' + pointLabel + ' : Pour ' + voteState.pour + ' / Contre ' + voteState.contre + ' / Abst. ' + voteState.abstention,
-    type: 'vote', date: new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
-  };
-  seanceActions.unshift(action);
-  renderSeanceActions();
-  resetVote();
-}
-
-function resetVote() {
-  voteState = {pour:0,contre:0,abstention:0};
-  document.getElementById('vc-pour').textContent = '0';
-  document.getElementById('vc-contre').textContent = '0';
-  document.getElementById('vc-abstention').textContent = '0';
-}
-
-function addAction() {
-  const titre = prompt('Intitulé de la décision / action :');
-  if(!titre) return;
-  const resp = prompt('Responsable :','Anaïs');
-  if(!resp) return;
-  seanceActions.unshift({titre, resp, type:'action', date: new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})});
-  renderSeanceActions();
-}
-
-function renderSeanceActions() {
-  const el = document.getElementById('seance-actions');
-  if(!seanceActions.length){ el.innerHTML='<p style="font-size:13px;color:var(--text-muted);padding:12px 0">Aucune décision enregistrée pour cette séance.</p>'; return; }
-  el.innerHTML = seanceActions.map((a,i)=>`
+  $('actions-preview').innerHTML = sorted(open, 'echeance').slice(0, 6).map(a => `
     <div class="action-item">
-      <div class="tl-dot ${a.type==='vote'?'tl-dot-orange':'tl-dot-navy'}" style="margin-top:0;width:28px;height:28px;flex-shrink:0">
-        <i class="ti ${a.type==='vote'?'ti-checklist':'ti-arrow-right'}" style="font-size:13px"></i>
+      <button class="action-check" data-done="${esc(a.id)}" title="Marquer comme fait"><i class="ti ti-check"></i></button>
+      <div class="action-body click" data-edit="actions" data-id="${esc(a.id)}">
+        <div class="action-title">${esc(a.titre)}</div>
+        <div class="action-meta"><span>${esc(a.resp)}</span><span style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'}">${esc(fmtD(a.echeance))}</span><span class="badge ${statBadgeA(a.statut)}" style="padding:1px 6px">${esc(a.statut)}</span></div>
       </div>
-      <div class="action-body">
-        <div class="action-title">${a.titre}</div>
-        <div class="action-meta"><span>${a.date}</span>${a.resp?'<span>'+a.resp+'</span>':''}</div>
-      </div>
-    </div>`).join('');
+    </div>`).join('') || empty('Aucune action en attente.');
+
+  const up = sorted(S.agenda.filter(e => e.date >= t), 'date');
+  const soon = up.filter(e => daysTo(e.date) <= 30);
+  $('agenda-timeline').innerHTML = (soon.length ? soon : up.slice(0, 4)).map(e => tlItem(e)).join('') || empty('Aucun événement à venir. Ajoutez le prochain CA.');
+  if (!soon.length && up.length) $('agenda-timeline').insertAdjacentHTML('afterbegin', '<p class="empty" style="padding-top:0">Rien dans les 30 jours, prochains événements :</p>');
+
+  $('pipeline-mini').innerHTML = STATUTS_P.map(s => {
+    const items = S.partenaires.filter(p => p.statut === s);
+    return `<div class="pipeline-col"><div class="pipeline-col-header" style="${colStyle(s)}">${s} (${items.length})</div>` +
+      items.map(p => `<div class="pipeline-card" data-edit="partenaires" data-id="${esc(p.id)}"><div class="pipeline-card-name">${esc(p.nom)}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${esc(p.pack)}</span></div></div>`).join('') + '</div>';
+  }).join('');
+}
+const colStyle = s => ({'Prospect': 'background:#EEF1F6;color:#1A2B4A', 'En instruction': 'background:#FAEEDA;color:#854F0B', 'Attente CSP': 'background:#FDF0EB;color:#C04A06', 'Actif': 'background:#F1F8E9;color:#1B5E20'}[s]);
+
+function renderSeance() {
+  const se = S.seance;
+  $('seance-label').textContent = 'Séance : ' + (se.label || '—');
+  $('seance-date').textContent = fmtD(se.date);
+  const mem = membresTri();
+  $('presence-grid').innerHTML = mem.map(m => {
+    const s = se.presence[m.id] || 'neutre';
+    const icon = s === 'present' ? '✓' : s === 'absent' ? '✗' : s === 'pouvoir' ? 'P' : '';
+    return `<button class="presence-item ${s !== 'neutre' ? s : ''}" data-pres="${esc(m.id)}" style="background-color:${s === 'neutre' ? 'var(--surface)' : ''};font:inherit;text-align:left">
+      <div class="presence-avatar">${esc(m.initiales)}</div>
+      <div style="flex:1;min-width:0"><div class="presence-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.nom)}</div><div class="presence-role">${esc(m.role)}</div></div>
+      <div class="presence-status">${icon}</div></button>`;
+  }).join('');
+  const vot = mem.filter(m => m.votant !== false);
+  const st = id => se.presence[id] || 'neutre';
+  const presents = mem.filter(m => st(m.id) === 'present').length;
+  const pouvoirs = mem.filter(m => st(m.id) === 'pouvoir').length;
+  const absents = mem.filter(m => st(m.id) === 'absent').length;
+  const total = vot.filter(m => ['present', 'pouvoir'].includes(st(m.id))).length;
+  const requis = Math.floor(vot.length / 2) + 1;
+  const ok = total >= requis;
+  const pl = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+  $('badge-presents').textContent = pl(presents, 'présent');
+  $('badge-pouvoirs').textContent = pl(pouvoirs, 'pouvoir');
+  $('badge-absents').textContent = pl(absents, 'absent');
+  $('quorum-bar').style.width = (vot.length ? Math.min(100, Math.round(total / vot.length * 100)) : 0) + '%';
+  $('quorum-bar').className = 'quorum-bar-fill' + (ok ? ' ok' : '');
+  $('quorum-status').textContent = (ok ? 'Atteint' : 'Non atteint') + ' (' + total + '/' + requis + ')';
+  $('quorum-status').style.color = ok ? 'var(--green)' : 'var(--red)';
+  $('quorum-label').textContent = 'Requis : ' + requis + ' votants';
+  $('quorum-max').textContent = vot.length;
+
+  const list = $('odj-list');
+  const focused = document.activeElement && document.activeElement.dataset.odj;
+  if (!focused) {
+    list.innerHTML = se.odj.map((o, i) => `<li class="odj-item ${se.point === i ? 'active' : ''}" data-point="${i}" title="Soumettre au vote">
+      <input class="odj-input" data-odj="${i}" value="${esc(o.t)}" placeholder="Point à saisir…">
+      <button class="odj-del" data-odjdel="${i}" title="Supprimer le point">✕</button></li>`).join('');
+  }
+  const p = se.odj[se.point];
+  $('vote-point-label').textContent = p ? 'Point ' + (se.point + 1) + ' : ' + (p.t || 'sans titre') : 'Aucun point sélectionné';
+  ['pour', 'contre', 'abstention'].forEach(k => $('vc-' + k).textContent = se.votes[k] || 0);
+
+  $('seance-actions').innerHTML = se.journal.map((a, i) => `
+    <div class="action-item">
+      <div class="tl-dot ${a.type === 'vote' ? 'tl-dot-orange' : a.type === 'decision' ? 'tl-dot-green' : 'tl-dot-navy'}" style="width:28px;height:28px">
+        <i class="ti ${a.type === 'vote' ? 'ti-checklist' : a.type === 'decision' ? 'ti-gavel' : 'ti-arrow-right'}" style="font-size:13px"></i></div>
+      <div class="action-body"><div class="action-title">${esc(a.titre)}</div>
+        <div class="action-meta"><span>${esc(a.heure)}</span>${a.resp ? '<span>' + esc(a.resp) + '</span>' : ''}${a.echeance ? '<span>' + esc(fmtD(a.echeance)) + '</span>' : ''}</div></div>
+      <button class="odj-del" data-jdel="${i}" title="Retirer du relevé">✕</button>
+    </div>`).join('') || empty('Aucune décision enregistrée pour cette séance.');
 }
 
 function renderPartenariats() {
-  const statuts = ['Prospect','En instruction','Attente CSP','Actif'];
-  const counts = {};
-  statuts.forEach(s=>counts[s]=0);
-  let renouv = 0;
-  PARTENARIATS.forEach(p=>{if(counts[p.statut]!==undefined)counts[p.statut]++;if(p.renouv&&p.renouv!=='—')renouv++;});
-  document.getElementById('ps-prospect').textContent=counts['Prospect'];
-  document.getElementById('ps-instruction').textContent=counts['En instruction'];
-  document.getElementById('ps-csp').textContent=counts['Attente CSP'];
-  document.getElementById('ps-actif').textContent=counts['Actif'];
-  document.getElementById('ps-renouv').textContent=renouv;
-
-  const colors = {'Prospect':'#EEF1F6','En instruction':'#FAEEDA','Attente CSP':'#FDF0EB','Actif':'#F1F8E9'};
-  const tcolors = {'Prospect':'#1A2B4A','En instruction':'#854F0B','Attente CSP':'#C04A06','Actif':'#1B5E20'};
-  const packBadge = p => p==='Or'?'badge-orange':p==='Argent'?'badge-grey':'badge-navy';
-
-  const full = document.getElementById('pipeline-full');
-  full.innerHTML = '';
-  statuts.forEach(s=>{
-    const col = document.createElement('div');
-    col.className='pipeline-col';
-    const items = PARTENARIATS.filter(p=>p.statut===s);
-    col.innerHTML=`<div class="pipeline-col-header" style="background:${colors[s]};color:${tcolors[s]}">${s} <strong>${items.length}</strong></div>`
-      +items.map(p=>`<div class="pipeline-card"><div class="pipeline-card-name">${p.nom}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${p.pack}</span> · ${p.pole}</div></div>`).join('');
-    full.appendChild(col);
-  });
-
-  const mini = document.getElementById('pipeline-mini');
-  mini.innerHTML = '';
-  statuts.forEach(s=>{
-    const col = document.createElement('div');
-    col.className='pipeline-col';
-    const items = PARTENARIATS.filter(p=>p.statut===s);
-    col.innerHTML=`<div class="pipeline-col-header" style="background:${colors[s]};color:${tcolors[s]}">${s} (${items.length})</div>`
-      +items.map(p=>`<div class="pipeline-card"><div class="pipeline-card-name">${p.nom}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${p.pack}</span></div></div>`).join('');
-    mini.appendChild(col);
-  });
-
-  const tbody = document.getElementById('partenariats-table');
-  const packBadgeFn = p => p==='Or'?'badge-orange':p==='Argent'?'badge-grey':'badge-navy';
-  const statBadge = s => s==='Actif'?'badge-green':s==='En instruction'?'badge-amber':s==='Prospect'?'badge-grey':'badge-orange';
-  tbody.innerHTML = PARTENARIATS.map(p=>`<tr>
-    <td style="font-weight:500">${p.nom}</td>
-    <td><span class="badge ${packBadgeFn(p.pack)}">${p.pack}</span></td>
-    <td style="color:var(--text-muted)">${p.pole}</td>
-    <td><span class="badge ${statBadge(p.statut)}">${p.statut}</span></td>
-    <td>${p.referent}</td>
-    <td style="color:${p.renouv&&p.renouv!=='—'?'var(--amber)':'var(--text-muted)'}">${p.renouv||'—'}</td>
-  </tr>`).join('');
+  STATUTS_P.forEach(s => $('ps-' + s).textContent = S.partenaires.filter(p => p.statut === s).length);
+  $('ps-renouv').textContent = S.partenaires.filter(p => p.renouv && daysTo(p.renouv) <= 90).length;
+  $('pipeline-full').innerHTML = STATUTS_P.map(s => {
+    const items = S.partenaires.filter(p => p.statut === s);
+    return `<div class="pipeline-col"><div class="pipeline-col-header" style="${colStyle(s)}">${s} <strong>${items.length}</strong></div>` +
+      items.map(p => `<div class="pipeline-card" data-edit="partenaires" data-id="${esc(p.id)}"><div class="pipeline-card-name">${esc(p.nom)}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${esc(p.pack)}</span> · ${esc(p.pole)}</div></div>`).join('') + '</div>';
+  }).join('');
+  $('partenariats-table').innerHTML = [...S.partenaires].sort((a, b) => STATUTS_P.indexOf(b.statut) - STATUTS_P.indexOf(a.statut) || a.nom.localeCompare(b.nom)).map(p => {
+    const n = p.renouv ? daysTo(p.renouv) : null;
+    const col = n === null ? 'var(--text-muted)' : n < 0 ? 'var(--red)' : n <= 90 ? 'var(--amber)' : 'var(--text-muted)';
+    return `<tr class="click" data-edit="partenaires" data-id="${esc(p.id)}">
+    <td style="font-weight:500">${esc(p.nom)}</td><td><span class="badge ${packBadge(p.pack)}">${esc(p.pack)}</span></td>
+    <td class="hide-sm" style="color:var(--text-muted)">${esc(p.pole)}</td><td><span class="badge ${statBadgeP(p.statut)}">${esc(p.statut)}</span></td>
+    <td class="hide-sm">${esc(p.referent)}</td><td style="color:${col}">${p.renouv ? esc(fmtD(p.renouv)) + (n < 0 ? ' (dépassé)' : '') : '—'}</td></tr>`;
+  }).join('') || '<tr><td colspan="6">' + empty('Aucun partenaire.') + '</td></tr>';
 }
 
 function renderActions() {
-  const filtResp = document.getElementById('filter-resp').value;
-  const filtStat = document.getElementById('filter-status').value;
-  const resp_set = [...new Set(ACTIONS.map(a=>a.resp))];
-  const sel = document.getElementById('filter-resp');
-  if(sel.options.length===1) resp_set.forEach(r=>{ const o=document.createElement('option');o.value=r;o.textContent=r;sel.appendChild(o); });
-
-  const filtered = ACTIONS.filter(a=>(!filtResp||a.resp===filtResp)&&(!filtStat||a.statut===filtStat));
-  const statBadge = s=>s==='Fait'?'badge-green':s==='En cours'?'badge-amber':'badge-grey';
-  const today = new Date();
-  document.getElementById('actions-table').innerHTML = filtered.map(a=>{
-    const late = a.statut!=='Fait' && new Date(a.echeance)<today;
-    return `<tr>
-      <td style="font-weight:500">${a.titre}${late?'<span class="badge badge-red" style="margin-left:6px">En retard</span>':''}</td>
-      <td style="color:var(--text-muted)">${a.seance}</td>
-      <td>${a.resp}</td>
-      <td style="color:${late?'var(--red)':'var(--text-muted)'}">${a.echeance.split('-').reverse().join('/')}</td>
-      <td><span class="badge ${statBadge(a.statut)}">${a.statut}</span></td>
-    </tr>`;
-  }).join('');
+  const sel = $('filter-resp'), cur = sel.value;
+  const resp = [...new Set(S.actions.map(a => a.resp).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Tous les responsables</option>' + resp.map(r => `<option ${r === cur ? 'selected' : ''}>${esc(r)}</option>`).join('');
+  const fs = $('filter-status').value;
+  const rows = sorted(S.actions, 'echeance').filter(a => (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : a.statut === fs)));
+  $('actions-table').innerHTML = rows.map(a => `<tr class="click" data-edit="actions" data-id="${esc(a.id)}">
+    <td style="font-weight:500">${esc(a.titre)}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
+    <td class="hide-sm" style="color:var(--text-muted)">${esc(a.seance)}</td><td>${esc(a.resp)}</td>
+    <td style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'};white-space:nowrap">${esc(fmtD(a.echeance))}</td>
+    <td><button class="badge ${statBadgeA(a.statut)}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button></td></tr>`).join('')
+    || '<tr><td colspan="5">' + empty('Aucune action pour ce filtre.') + '</td></tr>';
 }
 
 function renderAnnuaire() {
-  document.getElementById('annuaire-grid').innerHTML = MEMBRES.map(m=>`
-    <div class="contact-card">
-      <div class="contact-avatar">${m.initiales}</div>
-      <div>
-        <div class="contact-name">${m.nom}</div>
-        <div class="contact-role">${m.role}</div>
-      </div>
+  const mem = membresTri();
+  $('badge-conseillers').textContent = mem.filter(m => m.votant !== false).length + ' conseillers élus';
+  $('annuaire-grid').innerHTML = mem.map(m => `
+    <div class="contact-card" data-edit="membres" data-id="${esc(m.id)}">
+      <div class="contact-avatar">${esc(m.initiales)}</div>
+      <div style="min-width:0"><div class="contact-name">${esc(m.nom)}</div><div class="contact-role">${esc(m.role)}</div>
+      ${m.email ? `<div class="contact-meta">${esc(m.email)}</div>` : ''}${m.tel ? `<div class="contact-meta">${esc(m.tel)}</div>` : ''}</div>
     </div>`).join('');
 }
 
 function renderPlanning() {
-  const tl = document.getElementById('planning-timeline');
-  const typeIcon = {ca:'ti-users',comm:'ti-git-branch',event:'ti-confetti'};
-  const typeClass = {ca:'tl-dot-orange',comm:'tl-dot-navy',event:'tl-dot-green'};
-  tl.innerHTML = AGENDA.map(e=>`
-    <div class="tl-item">
-      <div class="tl-dot ${typeClass[e.type]}"><i class="ti ${typeIcon[e.type]}" style="font-size:14px"></i></div>
-      <div class="tl-body">
-        <div class="tl-date">${e.date}</div>
-        <div class="tl-title">${e.titre}</div>
-        <div class="tl-sub">${e.sub}</div>
-      </div>
-    </div>`).join('');
-
-  const statBadge = s=>s==='Publié'?'badge-green':s==='En validation'?'badge-amber':'badge-grey';
-  document.getElementById('comm-table').innerHTML = PLANNING_COMM.map(c=>`
-    <tr>
-      <td style="color:var(--text-muted);white-space:nowrap">${c.date}</td>
-      <td style="font-weight:500">${c.action}</td>
-      <td><span class="badge badge-navy">${c.type}</span></td>
-      <td><span class="badge ${statBadge(c.statut)}">${c.statut}</span></td>
-    </tr>`).join('');
+  const t = todayISO();
+  const ev = sorted(S.agenda, 'date');
+  const up = ev.filter(e => e.date >= t), past = ev.filter(e => e.date < t).reverse();
+  $('planning-timeline').innerHTML = (up.map(e => tlItem(e)).join('') || empty('Aucun événement à venir.')) +
+    (past.length ? '<div class="nav-section" style="color:var(--text-hint);padding:14px 0 4px">Passés</div>' + past.map(e => tlItem(e, true)).join('') : '');
+  $('comm-table').innerHTML = sorted(S.comm, 'date').map(c => `<tr class="click" data-edit="comm" data-id="${esc(c.id)}">
+    <td style="color:var(--text-muted);white-space:nowrap">${esc(fmtShort(c.date))}</td><td style="font-weight:500">${esc(c.action)}</td>
+    <td class="hide-sm"><span class="badge badge-navy">${esc(c.type)}</span></td><td><span class="badge ${statBadgeC(c.statut)}">${esc(c.statut)}</span></td></tr>`).join('')
+    || '<tr><td colspan="4">' + empty('Aucune publication prévue.') + '</td></tr>';
 }
 
-function renderDashboard() {
-  const today = new Date();
-  const late = ACTIONS.filter(a=>a.statut!=='Fait'&&new Date(a.echeance)<today).length;
-  const pending = ACTIONS.filter(a=>a.statut!=='Fait').length;
-  document.getElementById('stat-actions-count').textContent = pending;
-  document.getElementById('stat-actions-late').textContent = late + (late>0?' en retard':' en retard');
+function render() { renderDashboard(); renderSeance(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); }
 
-  const el = document.getElementById('actions-preview');
-  el.innerHTML = ACTIONS.filter(a=>a.statut!=='Fait').slice(0,5).map(a=>{
-    const late = new Date(a.echeance)<today;
-    return `<div class="action-item">
-      <div class="action-check ${a.statut==='Fait'?'done':''}"><i class="ti ti-check" style="font-size:11px"></i></div>
-      <div class="action-body">
-        <div class="action-title ${a.statut==='Fait'?'done-text':''}">${a.titre}</div>
-        <div class="action-meta"><span>${a.resp}</span><span style="color:${late?'var(--red)':'var(--text-muted)'}">${a.echeance.split('-').reverse().join('/')}</span><span class="badge ${a.statut==='Fait'?'badge-green':a.statut==='En cours'?'badge-amber':'badge-grey'}" style="padding:2px 6px">${a.statut}</span></div>
-      </div>
-    </div>`;
-  }).join('');
+/* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
+const respOpts = () => ['', ...membresTri().map(m => m.nom)];
+const FORMS = {
+  actions: {title: 'Action', fields: () => [
+    {k: 'titre', l: 'Intitulé', req: 1}, {k: 'resp', l: 'Responsable', type: 'select', opts: respOpts()},
+    {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'statut', l: 'Statut', type: 'select', opts: ['À faire', 'En cours', 'Fait']},
+    {k: 'seance', l: 'Séance'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', seance: S.seance.label || ''})},
+  partenaires: {title: 'Partenaire', fields: () => [
+    {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze']},
+    {k: 'pole', l: 'Pôle', type: 'select', opts: ['Pôle 1', 'Pôle 2', 'Pôle 3', 'Pôle 4', 'Pôle 5']},
+    {k: 'statut', l: 'Statut', type: 'select', opts: STATUTS_P}, {k: 'referent', l: 'Référent (initiales)'},
+    {k: 'renouv', l: 'Renouvellement', type: 'date'}], blank: () => ({nom: '', pack: 'Argent', pole: 'Pôle 3', statut: 'Prospect', referent: '', renouv: ''})},
+  agenda: {title: 'Événement', fields: () => [
+    {k: 'titre', l: 'Intitulé', req: 1}, {k: 'date', l: 'Date', type: 'date', req: 1}, {k: 'heure', l: 'Heure (ex. 12h00)'},
+    {k: 'lieu', l: 'Lieu / détail'}, {k: 'type', l: 'Type', type: 'select', opts: [['ca', 'Conseil d\'administration'], ['comm', 'Commission'], ['event', 'Événement']]}],
+    blank: () => ({titre: '', date: todayISO(), heure: '', lieu: '', type: 'ca'})},
+  comm: {title: 'Publication', fields: () => [
+    {k: 'action', l: 'Sujet', req: 1}, {k: 'date', l: 'Date', type: 'date', req: 1},
+    {k: 'type', l: 'Support', type: 'select', opts: ['Newsletter', 'LinkedIn', 'Instagram', 'Document', 'Site web', 'Courrier']},
+    {k: 'statut', l: 'Statut', type: 'select', opts: ['À rédiger', 'En validation', 'Publié']}], blank: () => ({action: '', date: todayISO(), type: 'Newsletter', statut: 'À rédiger'})},
+  membres: {title: 'Membre du CA', fields: () => [
+    {k: 'nom', l: 'Nom', req: 1}, {k: 'initiales', l: 'Initiales'}, {k: 'role', l: 'Fonction'},
+    {k: 'email', l: 'E-mail', type: 'email'}, {k: 'tel', l: 'Téléphone', type: 'tel'}, {k: 'ordre', l: 'Ordre d\'affichage', type: 'number'},
+    {k: 'votant', l: 'Membre votant', type: 'checkbox'}], blank: () => ({nom: '', initiales: '', role: 'Conseiller', email: '', tel: '', ordre: 50, votant: true})}
+};
 
-  document.getElementById('agenda-timeline').innerHTML = AGENDA.map(e=>`
-    <div class="tl-item">
-      <div class="tl-dot ${e.type==='ca'?'tl-dot-orange':e.type==='event'?'tl-dot-green':'tl-dot-navy'}"><i class="ti ${e.type==='ca'?'ti-users':e.type==='event'?'ti-confetti':'ti-git-branch'}" style="font-size:13px"></i></div>
-      <div class="tl-body"><div class="tl-date">${e.date}</div><div class="tl-title">${e.titre}</div><div class="tl-sub">${e.sub}</div></div>
-    </div>`).join('');
-
-  renderPartenariats();
+const dlg = $('dlg'), form = $('dlg-form');
+let onSubmit = null, onDelete = null;
+function field(f, v) {
+  const id = 'f-' + f.k;
+  if (f.type === 'checkbox') return `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> ${esc(f.l)}</label>`;
+  if (f.type === 'select') {
+    const opts = f.opts.map(o => Array.isArray(o) ? o : [o, o || '—']);
+    if (v && !opts.some(o => o[0] === v)) opts.push([v, v]);
+    return `<label>${esc(f.l)}<select class="inp" id="${id}">${opts.map(o => `<option value="${esc(o[0])}" ${o[0] === v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+  }
+  if (f.type === 'textarea') return `<label>${esc(f.l)}<textarea class="inp" id="${id}" rows="3">${esc(v)}</textarea></label>`;
+  return `<label>${esc(f.l)}<input class="inp" id="${id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.req ? 'required' : ''}></label>`;
+}
+function openDialog(title, html, submitLabel, submit, del) {
+  form.innerHTML = `<h3>${esc(title)}</h3>${html}<div class="foot">${del ? '<button type="button" class="btn btn-danger" id="dlg-del"><i class="ti ti-trash"></i>Supprimer</button>' : ''}
+    <button type="button" class="btn" id="dlg-cancel">Annuler</button><button type="submit" class="btn btn-primary">${esc(submitLabel)}</button></div>`;
+  onSubmit = submit; onDelete = del;
+  dlg.showModal();
+  const first = form.querySelector('input,select,textarea'); if (first) first.focus();
+}
+form.addEventListener('submit', e => { e.preventDefault(); if (onSubmit && onSubmit() === false) return; dlg.close(); });
+form.addEventListener('click', e => {
+  if (e.target.closest('#dlg-cancel')) dlg.close();
+  const d = e.target.closest('#dlg-del');
+  if (d) { if (d.dataset.sure) { onDelete(); dlg.close(); } else { d.dataset.sure = 1; d.innerHTML = '<i class="ti ti-alert-triangle"></i>Confirmer ?'; } }
+});
+function readFields(fields) {
+  const o = {};
+  fields.forEach(f => { const el = $('f-' + f.k); o[f.k] = f.type === 'checkbox' ? el.checked : f.type === 'number' ? Number(el.value) || 0 : el.value.trim(); });
+  return o;
+}
+function openForm(c, id, preset, after) {
+  const F = FORMS[c], item = id ? S[c].find(x => x.id === id) : null;
+  const base = item ? {...item} : {...F.blank(), ...(preset || {})};
+  const fields = F.fields();
+  openDialog((item ? 'Modifier — ' : 'Nouveau — ') + F.title, fields.map(f => field(f, base[f.k])).join(''), item ? 'Enregistrer' : 'Ajouter', () => {
+    const v = readFields(fields);
+    if (c === 'membres' && !v.initiales) v.initiales = v.nom.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const out = {...base, ...v, id: base.id || uid()};
+    putItem(c, out);
+    toast(item ? 'Modifié' : 'Ajouté');
+    if (after) after(out);
+  }, item ? () => { delItem(c, id); toast('Supprimé'); } : null);
 }
 
-initDate();
-initPresence();
-renderSeanceActions();
-renderDashboard();
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
+
+/* ---------- Navigation ---------- */
+const TITLES = {dashboard: 'Tableau de bord', seance: 'Séance en cours', partenariats: 'Partenariats', actions: 'Décisions & actions', annuaire: 'Annuaire CA', planning: 'Planning'};
+function showPage(id) {
+  if (!TITLES[id]) id = 'dashboard';
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + id));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === id));
+  $('topbar-title').textContent = TITLES[id];
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  try { localStorage.setItem(LS + '-page', id); } catch (e) {}
+}
+addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+
+/* ---------- Événements ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const nav = t.closest('[data-page]'); if (nav) return showPage(nav.dataset.page);
+  const go = t.closest('[data-go]'); if (go) return showPage(go.dataset.go);
+  const add = t.closest('[data-add]'); if (add) return openForm(add.dataset.add);
+  const done = t.closest('[data-done]');
+  if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); toast('Action terminée'); } return; }
+  const cyc = t.closest('[data-cycle]');
+  if (cyc) { const a = S.actions.find(x => x.id === cyc.dataset.cycle); const nx = {'À faire': 'En cours', 'En cours': 'Fait', 'Fait': 'À faire'}; if (a) putItem('actions', {...a, statut: nx[a.statut] || 'À faire'}); return; }
+  const ed = t.closest('[data-edit]'); if (ed) return openForm(ed.dataset.edit, ed.dataset.id);
+  const pr = t.closest('[data-pres]');
+  if (pr) { const id = pr.dataset.pres, p = S.seance.presence; const nx = {neutre: 'present', present: 'pouvoir', pouvoir: 'absent', absent: 'neutre'}; p[id] = nx[p[id] || 'neutre']; return saveSeance(); }
+  const od = t.closest('[data-odjdel]');
+  if (od) { const i = +od.dataset.odjdel; S.seance.odj.splice(i, 1); if (S.seance.point === i) S.seance.point = -1; else if (S.seance.point > i) S.seance.point--; return saveSeance(true); }
+  const jd = t.closest('[data-jdel]'); if (jd) { S.seance.journal.splice(+jd.dataset.jdel, 1); return saveSeance(true); }
+  const pt = t.closest('[data-point]');
+  if (pt && !t.closest('input')) { const i = +pt.dataset.point; S.seance.point = S.seance.point === i ? -1 : i; return saveSeance(true); }
+  const vb = t.closest('[data-vote]');
+  if (vb) { const k = vb.dataset.vote; S.seance.votes[k] = (S.seance.votes[k] || 0) + 1; vb.classList.add('selected-' + k); setTimeout(() => vb.classList.remove('selected-' + k), 350); return saveSeance(); }
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('nav-item')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('change', e => { if (e.target.dataset.odj !== undefined) { S.seance.odj[+e.target.dataset.odj].t = e.target.value; e.target.blur(); saveSeance(true); } });
+document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.odj !== undefined) setTimeout(renderSeance, 0); });
+$('filter-resp').addEventListener('change', renderActions);
+$('filter-status').addEventListener('change', renderActions);
+
+$('btn-add-odj').onclick = () => { S.seance.odj.push({t: ''}); saveSeance(true); setTimeout(() => { const ins = document.querySelectorAll('[data-odj]'); ins[ins.length - 1]?.focus(); }, 0); };
+$('btn-reset-vote').onclick = () => { S.seance.votes = {pour: 0, contre: 0, abstention: 0}; saveSeance(true); };
+$('btn-save-vote').onclick = () => {
+  const v = S.seance.votes, p = S.seance.odj[S.seance.point];
+  if (!v.pour && !v.contre && !v.abstention) return toast('Aucune voix comptée');
+  const label = p && p.t ? p.t : 'Point ' + (S.seance.point >= 0 ? S.seance.point + 1 : '—');
+  const res = v.pour > v.contre ? 'adopté' : 'rejeté';
+  S.seance.journal.unshift({type: 'vote', titre: 'VOTE — ' + label + ' : Pour ' + v.pour + ' / Contre ' + v.contre + ' / Abst. ' + v.abstention + ' → ' + res, heure: now()});
+  S.seance.votes = {pour: 0, contre: 0, abstention: 0};
+  saveSeance(true); toast('Vote enregistré');
+};
+$('btn-add-decision').onclick = () => openDialog('Décision du CA', '<label>Décision<textarea class="inp" id="f-dec" rows="3" required></textarea></label>', 'Ajouter', () => {
+  const v = $('f-dec').value.trim(); if (!v) return false;
+  S.seance.journal.unshift({type: 'decision', titre: v, heure: now()}); saveSeance(true);
+});
+$('btn-add-seance-action').onclick = () => openForm('actions', null, {seance: S.seance.label}, a => {
+  S.seance.journal.unshift({type: 'action', titre: a.titre, resp: a.resp, echeance: a.echeance, heure: now(), ref: a.id}); saveSeance(true);
+});
+const seanceFields = '<div class="row"><label>Intitulé<input class="inp" id="f-sl" required></label><label>Date<input class="inp" type="date" id="f-sd" required></label></div>';
+$('btn-edit-seance').onclick = () => { openDialog('Modifier la séance', seanceFields, 'Enregistrer', () => { S.seance.label = $('f-sl').value.trim(); S.seance.date = $('f-sd').value; saveSeance(true); }); $('f-sl').value = S.seance.label; $('f-sd').value = S.seance.date; };
+$('btn-new-seance').onclick = () => {
+  const m = String(S.seance.label || '').match(/#(\d+)/);
+  openDialog('Nouvelle séance', seanceFields + '<p style="font-size:12px;color:var(--text-muted)">La feuille de présence, les votes et le relevé de la séance actuelle seront remis à zéro. Copiez le relevé avant si besoin. Les actions restent dans « Décisions & actions ».</p>', 'Démarrer', () => {
+    S.seance = blankSeance($('f-sl').value.trim(), $('f-sd').value); saveSeance(true); toast('Nouvelle séance prête');
+  });
+  $('f-sl').value = m ? 'CA #' + pad(+m[1] + 1) : 'CA'; $('f-sd').value = todayISO();
+};
+$('btn-copy-pv').onclick = async () => {
+  const se = S.seance, mem = membresTri(), st = id => se.presence[id] || 'neutre';
+  const names = s => mem.filter(m => st(m.id) === s).map(m => m.nom).join(', ') || '—';
+  const txt = ['RELEVÉ DE SÉANCE — ' + se.label + ' — ' + fmtD(se.date), '', 'Présents : ' + names('present'), 'Pouvoirs : ' + names('pouvoir'), 'Absents : ' + names('absent'), '', 'Quorum : ' + $('quorum-status').textContent, '',
+    'Ordre du jour :', ...se.odj.filter(o => o.t).map((o, i) => (i + 1) + '. ' + o.t), '', 'Décisions, votes et actions :',
+    ...[...se.journal].reverse().map(a => '- ' + a.titre + (a.resp ? ' (resp. ' + a.resp + (a.echeance ? ', échéance ' + fmtD(a.echeance) : '') + ')' : ''))].join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Relevé copié dans le presse-papiers'); }
+  catch (e) { openDialog('Relevé de séance', '<textarea class="inp" rows="14" readonly id="f-pv"></textarea>', 'Fermer', () => {}); $('f-pv').value = txt; $('f-pv').select(); }
+};
+
+$('today-date').textContent = new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+let start = location.hash.slice(1);
+if (!start) try { start = localStorage.getItem(LS + '-page'); } catch (e) {}
+showPage(start || 'dashboard');
+connect();
+}
 </script>
 </body>
 </html>
