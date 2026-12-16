@@ -4,481 +4,463 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SA13 — Intranet CA</title>
-<meta name="claude:search" content="Intranet de gestion du conseil d'administration d'un syndicat d'architectes : tableau de bord, feuille de présence avec quorum, ordre du jour et vote en séance, suivi des actions, pipeline des partenariats, annuaire et planning. Outil de type back-office avec barre latérale bleu marine et accents orange, données partagées entre les membres.">
+<meta name="claude:search" content="Intranet de gestion du conseil d'administration d'un syndicat d'architectes : prochain conseil, feuille de présence avec quorum, ordre du jour et votes en séance, suivi des actions et des commissions, pipeline des partenariats, annuaire et planning. Bandeau noir avec logo en sceau, titres en capitales Josefin Sans orange, fond clair, données partagées entre les membres.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Josefin+Sans:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --orange:#E8580A;--orange-light:#FDF0EB;--orange-dark:#C04A06;
-  --navy:#1A2B4A;--navy-light:#EEF1F6;
-  --green:#1B5E20;--green-light:#F1F8E9;
-  --amber:#854F0B;--amber-light:#FAEEDA;
-  --red:#A32D2D;--red-light:#FCEBEB;
-  --grey:#5F5E5A;--grey-light:#F5F5F3;--grey-border:#E0DED8;
-  --text:#1A1A1A;--text-muted:#6B6B6B;--text-hint:#9B9B9B;
-  --bg:#F8F7F4;--surface:#FFFFFF;
-  --radius:8px;--radius-lg:12px;
-  --font:'Inter',system-ui,sans-serif;
-}
-body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+:root{color-scheme:light dark;
+  --bg:light-dark(#F5F4F0,#0D1111);--card:light-dark(#FFFFFF,#151B1B);--ink:light-dark(#090E0E,#ECEDEA);--muted:light-dark(#575E5E,#9EA6A5);--hint:light-dark(#8A9090,#6F7877);
+  --line:light-dark(#E2DFD8,#263030);--soft:light-dark(#EFEDE8,#1C2323);
+  --orange:#FF6900;--orange-ink:light-dark(#B84A00,#FF8A3D);--brick:#EA5531;--head:#090E0E;
+  --green:light-dark(#1D6B30,#6BD08A);--amber:light-dark(#8A5200,#F2B552);--red:light-dark(#B42318,#FF8A7E);
+  --t-green:light-dark(#E7F3EA,#173323);--t-amber:light-dark(#FBF0DC,#33280F);--t-red:light-dark(#FBE7E5,#3A1A17);--t-orange:light-dark(#FFEDE0,#3A2210);--t-grey:light-dark(#EFEDE8,#222A2A);
+  --text:var(--ink);--text-muted:var(--muted);--text-hint:var(--hint);--surface:var(--card);--grey-border:var(--line);
+  --r:4px;--disp:'Josefin Sans',Inter,system-ui,sans-serif;--font:Inter,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font:15px/1.55 var(--font);background:var(--bg);color:var(--ink);overflow-x:clip;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,.disp{font-family:var(--disp);text-transform:uppercase;letter-spacing:.01em;line-height:1.05}
+a{color:inherit}
 
-/* ── SIDEBAR ── */
-.layout{display:flex;min-height:100vh}
-.sidebar{width:220px;background:var(--navy);display:flex;flex-direction:column;flex-shrink:0}
-.sidebar-logo{padding:20px 16px 16px;border-bottom:1px solid rgba(255,255,255,0.08)}
-.sidebar-logo img{width:48px;height:auto;display:block;margin:0 auto 8px}
-.sidebar-name{color:#fff;font-size:11px;font-weight:500;text-align:center;letter-spacing:.04em;opacity:.7;line-height:1.3}
-.sidebar-name strong{display:block;font-size:13px;opacity:1;font-weight:600;color:#fff}
-nav{padding:12px 0;flex:1}
-.nav-section{font-size:10px;font-weight:600;color:rgba(255,255,255,.35);letter-spacing:.08em;padding:12px 16px 4px;text-transform:uppercase}
-.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;color:rgba(255,255,255,.65);font-size:13px;cursor:pointer;transition:all .15s;border-left:2px solid transparent}
-.nav-item:hover{color:#fff;background:rgba(255,255,255,.06)}
-.nav-item.active{color:#fff;background:rgba(232,88,10,.18);border-left-color:var(--orange)}
-.nav-item i{font-size:16px;flex-shrink:0}
-.sidebar-footer{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:rgba(255,255,255,.35);text-align:center}
+/* bandeau */
+.top{background:var(--head);color:#fff;position:sticky;top:0;z-index:20}
+.top-in{max-width:1240px;margin:0 auto;padding:12px 20px 0;display:flex;align-items:center;gap:16px}
+.logo{width:56px;height:56px;border-radius:50%;background:#fff;padding:2px;flex:none;display:block}
+.brand{flex:1}
+.brand h1{font-size:22px;color:#fff}
+.brand p{font-size:13px;color:#B8BDBC}
+.top-meta{display:flex;gap:8px;align-items:center;font-size:12px}
+.today{color:#B8BDBC}
+nav.tabs{max-width:1240px;margin:0 auto;padding:6px 12px 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.nav-item{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 11px;min-height:44px;font:600 14px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em;color:#B8BDBC;cursor:pointer;border-bottom:3px solid transparent;text-decoration:none;transition:color .15s,border-color .15s}
+.nav-item:hover{color:#fff}
+.nav-item.active{color:#fff;border-bottom-color:var(--orange)}
+.nav-item i{font-size:17px}
+.sync{font-size:12px;padding:3px 10px;border-radius:20px;background:#222A2A;color:#C9CECD;white-space:nowrap}
+.sync.ok{background:#173323;color:#8EE0A6}.sync.err{background:#3A1A17;color:#FF9A8F}
 
-/* ── MAIN ── */
-.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
-.topbar{background:var(--surface);border-bottom:1px solid var(--grey-border);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.topbar-title{font-size:15px;font-weight:600;color:var(--text)}
-.topbar-right{display:flex;align-items:center;gap:12px}
-.badge-date{background:var(--orange-light);color:var(--orange-dark);font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px}
-.avatar{width:32px;height:32px;border-radius:50%;background:var(--navy-light);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--navy);cursor:pointer}
-.content{flex:1;overflow-y:auto;padding:24px}
-
-/* ── PAGES (tabs) ── */
-.page{display:none}.page.active{display:block}
-
-/* ── SECTION HEADING ── */
-.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.section-title{font-size:16px;font-weight:600}
-.section-sub{font-size:13px;color:var(--text-muted);margin-top:1px}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius);border:1px solid var(--grey-border);background:var(--surface);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
-.btn:hover{background:var(--grey-light)}
-.btn-primary{background:var(--orange);color:#fff;border-color:var(--orange)}
-.btn-primary:hover{background:var(--orange-dark);border-color:var(--orange-dark)}
-
-/* ── STAT CARDS ── */
-.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
-.stat-card{background:var(--surface);border:1px solid var(--grey-border);border-radius:var(--radius-lg);padding:16px;position:relative;overflow:hidden}
-.stat-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--orange)}
-.stat-label{font-size:12px;color:var(--text-muted);font-weight:500;margin-bottom:4px;display:flex;align-items:center;gap:6px}
-.stat-value{font-size:24px;font-weight:600;color:var(--text);line-height:1}
-.stat-sub{font-size:11px;color:var(--text-hint);margin-top:4px}
-.stat-ok::before{background:var(--green)}
-.stat-warn::before{background:var(--amber)}
-.stat-danger::before{background:var(--red)}
-
-/* ── CARDS ── */
-.card{background:var(--surface);border:1px solid var(--grey-border);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px}
-.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--grey-border)}
-.card-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
-.card-title i{color:var(--orange);font-size:16px}
-
-/* ── GRID 2 cols ── */
+/* contenu */
+.content{max-width:1240px;margin:0 auto;padding:24px 20px 56px}
+.page{display:none}.page.active{display:block;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.page-head h2{font-size:clamp(28px,4vw,40px);color:var(--orange-ink)}
+.page-head p{color:var(--muted);margin-top:4px}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-
-/* ── TABLE ── */
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-weight:500;font-size:11px;color:var(--text-muted);padding:8px 12px;border-bottom:1px solid var(--grey-border);letter-spacing:.04em;text-transform:uppercase}
-td{padding:10px 12px;border-bottom:1px solid var(--grey-light);vertical-align:middle}
-tr:last-child td{border-bottom:none}
-tr:hover td{background:var(--grey-light)}
-
-/* ── BADGES ── */
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;white-space:nowrap}
-.badge-orange{background:var(--orange-light);color:var(--orange-dark)}
-.badge-green{background:var(--green-light);color:var(--green)}
-.badge-amber{background:var(--amber-light);color:var(--amber)}
-.badge-red{background:var(--red-light);color:var(--red)}
-.badge-navy{background:var(--navy-light);color:var(--navy)}
-.badge-grey{background:var(--grey-light);color:var(--grey)}
-
-/* ── PRÉSENCE WIDGET ── */
-.presence-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.presence-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--grey-border);border-radius:var(--radius);cursor:pointer;transition:all .15s;user-select:none}
-.presence-item:hover{border-color:var(--orange)}
-.presence-item.present{background:var(--green-light);border-color:#C0DD97}
-.presence-item.absent{background:var(--red-light);border-color:#F7C1C1;opacity:.7}
-.presence-item.pouvoir{background:var(--amber-light);border-color:#FAC775}
-.presence-avatar{width:32px;height:32px;border-radius:50%;background:var(--navy-light);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--navy);flex-shrink:0}
-.presence-item.present .presence-avatar{background:#C0DD97;color:var(--green)}
-.presence-item.absent .presence-avatar{background:#F7C1C1;color:var(--red)}
-.presence-item.pouvoir .presence-avatar{background:#FAC775;color:var(--amber)}
-.presence-name{font-size:12px;font-weight:500;line-height:1.2}
-.presence-role{font-size:11px;color:var(--text-muted)}
-.presence-status{margin-left:auto;font-size:16px}
-
-/* ── QUORUM BAR ── */
-.quorum-bar-wrap{margin:16px 0 8px}
-.quorum-bar-bg{height:8px;background:var(--grey-light);border-radius:4px;overflow:hidden}
-.quorum-bar-fill{height:100%;background:var(--orange);border-radius:4px;transition:width .4s}
-.quorum-bar-fill.ok{background:var(--green)}
-.quorum-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px}
-
-/* ── PIPELINE ── */
-.pipeline{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
-.pipeline-col{min-width:160px;flex:1}
-.pipeline-col-header{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:6px 10px;border-radius:var(--radius) var(--radius) 0 0;margin-bottom:6px}
-.pipeline-card{background:var(--surface);border:1px solid var(--grey-border);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;font-size:12px;cursor:pointer;transition:all .15s}
-.pipeline-card:hover{border-color:var(--orange);transform:translateY(-1px)}
-.pipeline-card-name{font-weight:600;margin-bottom:4px}
-.pipeline-card-pack{font-size:11px;color:var(--text-muted)}
-
-/* ── TIMELINE ── */
-.timeline{display:flex;flex-direction:column;gap:0}
-.tl-item{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--grey-light)}
-.tl-item:last-child{border-bottom:none}
-.tl-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
-.tl-dot-orange{background:var(--orange-light);color:var(--orange)}
-.tl-dot-green{background:var(--green-light);color:var(--green)}
-.tl-dot-navy{background:var(--navy-light);color:var(--navy)}
-.tl-body{flex:1}
-.tl-date{font-size:11px;color:var(--text-muted);font-weight:500}
-.tl-title{font-size:13px;font-weight:500;margin:1px 0}
-.tl-sub{font-size:12px;color:var(--text-muted)}
-
-/* ── ANNUAIRE ── */
-.annuaire-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.contact-card{background:var(--surface);border:1px solid var(--grey-border);border-radius:var(--radius-lg);padding:14px;display:flex;align-items:center;gap:12px;transition:border-color .15s;cursor:pointer}
-.contact-card:hover{border-color:var(--orange)}
-.contact-avatar{width:40px;height:40px;border-radius:50%;background:var(--navy-light);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--navy);flex-shrink:0}
-.contact-name{font-size:13px;font-weight:600;line-height:1.2}
-.contact-role{font-size:11px;color:var(--text-muted);margin-top:2px}
-
-/* ── ACTION ITEMS ── */
-.action-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--grey-light)}
-.action-item:last-child{border-bottom:none}
-.action-check{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--grey-border);cursor:pointer;flex-shrink:0;margin-top:1px;transition:all .15s;display:flex;align-items:center;justify-content:center}
-.action-check.done{background:var(--green);border-color:var(--green);color:#fff}
-.action-check i{font-size:12px}
-.action-body{flex:1}
-.action-title{font-size:13px;font-weight:500}
-.action-title.done-text{text-decoration:line-through;color:var(--text-muted)}
-.action-meta{font-size:11px;color:var(--text-muted);margin-top:2px;display:flex;gap:8px}
-
-/* ── ODJ INPUT ── */
-.odj-list{list-style:none;counter-reset:odj}
-.odj-item{counter-increment:odj;display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--grey-light)}
-.odj-item:last-child{border-bottom:none}
-.odj-item::before{content:counter(odj);width:22px;height:22px;border-radius:50%;background:var(--orange-light);color:var(--orange-dark);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.odj-input{flex:1;border:none;background:transparent;font-size:13px;font-family:var(--font);color:var(--text);outline:none;padding:0}
-.odj-input::placeholder{color:var(--text-hint)}
-.odj-item.active::before{background:var(--orange);color:#fff}
-
-/* ── VOTE WIDGET ── */
-.vote-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.vote-btn{border:1.5px solid var(--grey-border);border-radius:var(--radius);padding:10px;text-align:center;cursor:pointer;transition:all .15s;background:var(--surface)}
-.vote-btn:hover{border-color:var(--orange)}
-.vote-btn.selected-pour{background:var(--green-light);border-color:#97C459}
-.vote-btn.selected-contre{background:var(--red-light);border-color:#F09595}
-.vote-btn.selected-abstention{background:var(--amber-light);border-color:#FAC775}
-.vote-count{font-size:22px;font-weight:600}
-.vote-label{font-size:11px;color:var(--text-muted);font-weight:500}
-
-/* ── responsive ── */
-@media(max-width:860px){
-  .sidebar{width:56px}.sidebar-name,.nav-section,.nav-item span{display:none}
-  .nav-item{justify-content:center;padding:12px}.stat-grid{grid-template-columns:repeat(2,1fr)}
-  .annuaire-grid,.presence-grid{grid-template-columns:repeat(2,1fr)}
-}
-
-.sidebar-logo svg{width:48px;height:48px;display:block;margin:0 auto 8px}
-.btn-sm{padding:4px 10px;font-size:12px}
-.btn-danger{color:var(--red);border-color:#F09595}
-.btn:focus-visible,.nav-item:focus-visible,.vote-btn:focus-visible,.presence-item:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.card-title{font:700 17px/1.1 var(--disp);text-transform:uppercase;color:var(--orange-ink);display:flex;align-items:center;gap:8px}
+.card-title i{font-size:18px;color:var(--orange)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{font-size:14px;color:var(--muted);padding:10px 0}
 .click{cursor:pointer}
-.empty{font-size:13px;color:var(--text-muted);padding:12px 0}
-.sync{font-size:11px;padding:3px 8px;border-radius:20px;background:var(--grey-light);color:var(--grey)}
-.sync.ok{background:var(--green-light);color:var(--green)}
-.sync.err{background:var(--red-light);color:var(--red)}
-.odj-item{cursor:pointer}
-.odj-item .odj-del{border:none;background:none;color:var(--text-hint);cursor:pointer;font-size:14px}
-.odj-item .odj-del:hover{color:var(--red)}
-.action-check{background:var(--surface)}
-.action-check:not(.done) i{visibility:hidden}
-.contact-meta{font-size:11px;color:var(--text-hint);margin-top:2px;word-break:break-all}
-.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-select.inp,input.inp,textarea.inp{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--grey-border);border-radius:var(--radius);background:var(--surface);color:var(--text);width:100%}
-.toolbar select.inp{width:auto;font-size:12px;padding:4px 8px}
-dialog{margin:auto;border:none;border-radius:var(--radius-lg);padding:0;width:min(480px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
-dialog::backdrop{background:rgba(26,43,74,.45)}
-dialog form{padding:20px;display:flex;flex-direction:column;gap:12px}
-dialog h3{font-size:15px;font-weight:600}
-dialog label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:500;color:var(--text-muted)}
+
+/* boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:var(--r);border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;transition:transform .12s,background .15s,color .15s,border-color .15s}
+.btn:hover{transform:translateY(-1px);border-color:var(--orange-ink);color:var(--orange-ink)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn-primary{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn-primary:hover{background:var(--orange-ink);border-color:var(--orange-ink);color:#fff}
+.btn-sm{min-height:36px;padding:6px 12px;font-size:13px}
+.btn-danger{border-color:var(--red);color:var(--red)}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+/* bandeau conseil */
+.ca-band{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:16px;overflow:hidden}
+.ca-main{padding:28px;border-left:6px solid var(--orange)}
+.ca-main .lbl{font:700 14px/1 var(--disp);text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
+.ca-main .big{font:700 clamp(34px,5vw,56px)/1 var(--disp);text-transform:uppercase;margin:12px 0 10px}
+.ca-main .sub{font-size:16px;color:var(--muted)}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-left:1px solid var(--line)}
+.fig{padding:20px 22px;border-bottom:1px solid var(--line)}
+.fig:nth-child(odd){border-right:1px solid var(--line)}
+.fig:nth-last-child(-n+2){border-bottom:0}
+.fig b{display:block;font:700 40px/1 var(--disp);color:var(--ink)}
+.fig span{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.fig.warn b{color:var(--red)}
+
+/* stats partenariats */
+.stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;border-top:4px solid var(--line)}
+.stat-ok{border-top-color:var(--green)}.stat-warn{border-top-color:var(--amber)}.stat-danger{border-top-color:var(--red)}
+.stat-label{font-size:13px;color:var(--muted)}
+.stat-value{font:700 34px/1 var(--disp);margin-top:6px}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click:hover td{background:var(--soft)}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;border:0}
+.badge-orange{background:var(--t-orange);color:var(--orange-ink)}.badge-green{background:var(--t-green);color:var(--green)}
+.badge-amber{background:var(--t-amber);color:var(--amber)}.badge-red{background:var(--t-red);color:var(--red)}
+.badge-navy,.badge-grey{background:var(--t-grey);color:var(--ink)}
+button.badge{cursor:pointer;min-height:28px;transition:transform .12s}button.badge:hover{transform:translateY(-1px)}
+
+/* pipeline */
+.pipeline{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px;overflow-x:auto;padding-bottom:4px}
+.pipeline-col-header{font:700 13px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em;padding:10px 12px;border-radius:var(--r);margin-bottom:8px}
+.pipeline-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;margin-bottom:8px;cursor:pointer;transition:transform .15s,border-color .15s}
+.pipeline-card:hover,.contact-card:hover,.com-card:hover{border-color:var(--orange);transform:translateY(-2px)}
+.pipeline-card-name{font-weight:600;margin-bottom:6px}
+.pipeline-card-pack{font-size:13px;color:var(--muted)}
+
+/* timeline */
+.tl-item{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.tl-item:last-child{border-bottom:0}
+.tl-dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.tl-dot-orange{background:var(--t-orange);color:var(--orange-ink)}.tl-dot-green{background:var(--t-green);color:var(--green)}.tl-dot-navy{background:var(--t-grey);color:var(--ink)}
+.tl-date{font-size:13px;color:var(--muted);font-weight:500}
+.tl-title{font-weight:600}
+.tl-sub{font-size:13px;color:var(--muted)}
+.tl-sep{font:700 13px/1 var(--disp);text-transform:uppercase;color:var(--hint);padding:16px 0 4px}
+
+/* actions */
+.action-item{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.action-item:last-child{border-bottom:0}
+.action-check{width:24px;height:24px;border-radius:var(--r);border:1.5px solid var(--hint);background:var(--card);cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;transition:border-color .15s,background .15s}
+.action-check:hover{border-color:var(--green);background:var(--t-green)}
+.action-check i{font-size:14px;color:var(--green);opacity:0}.action-check:hover i{opacity:1}
+.action-body{flex:1}
+.action-title{font-weight:500}
+.action-meta{font-size:13px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* séance */
+.seance-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.seance-bar h2{font-size:clamp(28px,4vw,40px);color:var(--orange-ink)}
+.presence-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.presence-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;min-height:52px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);cursor:pointer;user-select:none;transition:border-color .15s,background .15s}
+.presence-item:hover{border-color:var(--orange)}
+.presence-item.present{background:var(--t-green);border-color:var(--green)}
+.presence-item.pouvoir{background:var(--t-amber);border-color:var(--amber)}
+.presence-item.absent{background:var(--t-red);border-color:var(--red);opacity:.75}
+.presence-avatar,.contact-avatar{width:34px;height:34px;border-radius:50%;background:var(--t-grey);display:flex;align-items:center;justify-content:center;font:700 13px/1 var(--disp);flex:none}
+.presence-name{font-size:13px;font-weight:600;line-height:1.2}
+.presence-role{font-size:12px;color:var(--muted)}
+.presence-status{margin-left:auto;font-weight:700}
+.quorum-bar-wrap{margin:16px 0 8px}
+.quorum-bar-bg{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.quorum-bar-fill{height:100%;background:var(--orange);transition:width .4s}
+.quorum-bar-fill.ok{background:var(--green)}
+.quorum-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.legend{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.odj-list{list-style:none;counter-reset:odj}
+.odj-item{counter-increment:odj;display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.odj-item:last-child{border-bottom:0}
+.odj-item::before{content:counter(odj);width:28px;height:28px;border-radius:50%;background:var(--t-orange);color:var(--orange-ink);font:700 14px/1 var(--disp);display:flex;align-items:center;justify-content:center;flex:none;padding-top:2px}
+.odj-item.active::before{background:var(--orange);color:#fff}
+.odj-input{flex:1;border:0;background:transparent;font-size:15px;outline:none;padding:8px 0}
+.odj-del{border:0;background:none;color:var(--hint);cursor:pointer;width:36px;height:36px;border-radius:var(--r);font-size:15px}
+.odj-del:hover{color:var(--red);background:var(--t-red)}
+.hint{font-size:12px;color:var(--hint);margin-top:6px}
+.vote-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vote-btn{width:100%;border:1.5px solid var(--line);border-radius:var(--r);padding:12px 6px;text-align:center;cursor:pointer;background:var(--card);transition:transform .12s,border-color .15s}
+.vote-btn:hover{border-color:var(--orange);transform:translateY(-1px)}
+.vote-btn:active{transform:scale(.97)}
+.vote-btn.selected-pour{background:var(--t-green);border-color:var(--green)}
+.vote-btn.selected-contre{background:var(--t-red);border-color:var(--red)}
+.vote-btn.selected-abstention{background:var(--t-amber);border-color:var(--amber)}
+.vote-count{font:700 32px/1 var(--disp)}
+.vote-label{font-size:13px;color:var(--muted);margin-top:4px}
+
+/* annuaire */
+.annuaire-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.contact-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:transform .15s,border-color .15s}
+.contact-avatar{width:44px;height:44px;font-size:15px}
+.contact-name{font-weight:600;line-height:1.2}
+.contact-role{font-size:13px;color:var(--muted);margin-top:2px}
+.contact-meta{font-size:12px;color:var(--hint);margin-top:2px;overflow-wrap:anywhere}
+
+/* commissions */
+.com-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.com-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:12px;transition:transform .15s,border-color .15s}
+.com-card.late{border-left:5px solid var(--red)}
+.com-card h3{font-size:20px;color:var(--ink)}
+.com-resp{font-size:14px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 9px;border-radius:20px;background:var(--t-grey)}
+.com-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.com-dates div{background:var(--soft);border-radius:var(--r);padding:10px 12px}
+.com-dates small{display:block;font-size:12px;color:var(--muted)}
+.com-dates b{font-size:15px}
+.com-note{border-left:3px solid var(--orange);padding:4px 0 4px 12px;font-size:14px}
+.com-note small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+.com-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.points{font-size:13px;color:var(--muted)}
+.points summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.points li{list-style:none;padding:6px 0;border-top:1px solid var(--line)}
+.points li b{color:var(--ink);font-weight:600}
+
+/* formulaires */
+select.inp,input.inp,textarea.inp{font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);width:100%}
+.toolbar select.inp{width:auto;font-size:14px;padding:7px 10px;min-height:40px}
+dialog{margin:auto;border:0;border-radius:var(--r);padding:0;width:min(520px,94vw);max-height:90vh;background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(9,14,14,.55)}
+dialog form{padding:22px;display:flex;flex-direction:column;gap:12px}
+dialog h3{font-size:20px;color:var(--orange-ink)}
+dialog label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
 dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
 dialog .foot .btn-danger{margin-right:auto}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}
+.multi label{flex-direction:row;align-items:center;gap:8px;font-weight:400;color:var(--ink);font-size:14px;min-height:32px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--head);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
-td .row-act{opacity:.35}tr:hover td .row-act{opacity:1}
-@media(max-width:600px){.content{padding:12px}.grid-2,.grid-3{grid-template-columns:minmax(0,1fr)}.annuaire-grid,.presence-grid{grid-template-columns:minmax(0,1fr)}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}table{font-size:12px}.hide-sm{display:none}.topbar{padding:0 12px}.badge-date{display:none}}
-.presence-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.presence-item{min-width:0;padding:8px 10px}.grid-2>*{min-width:0}.vote-btn,.presence-item{font:inherit;color:inherit;width:100%}.action-check{padding:0}.nav-item{text-decoration:none}
+
+@media(max-width:900px){.ca-band{grid-template-columns:minmax(0,1fr)}.figs{border-left:0;border-top:1px solid var(--line)}.stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.grid-2{grid-template-columns:minmax(0,1fr)}.brand p,.today{display:none}.brand h1 .hide-sm{display:none}.brand h1{font-size:18px}.logo{width:44px;height:44px}.content{padding:16px 12px 48px}.ca-main{padding:20px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-sm{display:none}.com-grid{grid-template-columns:minmax(0,1fr)}.multi{grid-template-columns:minmax(0,1fr)}dialog .row{grid-template-columns:minmax(0,1fr)}.btn{min-height:44px}.nav-item span{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="layout">
-
-<div class="sidebar">
-  <div class="sidebar-logo">
-    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#E8580A"/><circle cx="24" cy="24" r="19" fill="none" stroke="#fff" stroke-opacity=".5"/><text x="24" y="29" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700" fill="#fff">SA13</text></svg>
-    <div class="sidebar-name"><strong>SA13</strong>Syndicat des Architectes<br>Bouches-du-Rhône</div>
+<header class="top">
+  <div class="top-in">
+    <img class="logo" src="data:image/webp;base64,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" alt="Logo du Syndicat des Architectes des Bouches-du-Rhône">
+    <div class="brand">
+      <h1>SA13<span class="hide-sm"> · Conseil d'administration</span></h1>
+      <p>Syndicat des Architectes des Bouches-du-Rhône, mandat 2026-2028</p>
+    </div>
+    <div class="top-meta"><span class="today" id="today-date"></span><span class="sync" id="sync">Connexion…</span></div>
   </div>
-  <nav id="nav">
-    <div class="nav-section">Principal</div>
-    <a class="nav-item" data-page="dashboard" tabindex="0"><i class="ti ti-layout-dashboard"></i><span>Tableau de bord</span></a>
-    <a class="nav-item" data-page="seance" tabindex="0"><i class="ti ti-users"></i><span>Séance en cours</span></a>
-    <div class="nav-section">Gestion</div>
+  <nav class="tabs" id="nav" aria-label="Rubriques">
+    <a class="nav-item" data-page="dashboard" tabindex="0"><i class="ti ti-layout-dashboard"></i><span>Accueil</span></a>
+    <a class="nav-item" data-page="seance" tabindex="0"><i class="ti ti-users"></i><span>Séance</span></a>
+    <a class="nav-item" data-page="actions" tabindex="0"><i class="ti ti-checkbox"></i><span>Actions</span></a>
+    <a class="nav-item" data-page="commissions" tabindex="0"><i class="ti ti-users-group"></i><span>Commissions</span></a>
     <a class="nav-item" data-page="partenariats" tabindex="0"><i class="ti ti-building-store"></i><span>Partenariats</span></a>
-    <a class="nav-item" data-page="actions" tabindex="0"><i class="ti ti-checkbox"></i><span>Décisions & actions</span></a>
-    <div class="nav-section">Réseau</div>
-    <a class="nav-item" data-page="annuaire" tabindex="0"><i class="ti ti-address-book"></i><span>Annuaire CA</span></a>
     <a class="nav-item" data-page="planning" tabindex="0"><i class="ti ti-calendar-event"></i><span>Planning</span></a>
+    <a class="nav-item" data-page="annuaire" tabindex="0"><i class="ti ti-address-book"></i><span>Annuaire</span></a>
   </nav>
-  <div class="sidebar-footer">v2.0 — Déc. 2026</div>
-</div>
+</header>
 
-<div class="main">
-  <div class="topbar">
-    <div class="topbar-title" id="topbar-title">Tableau de bord</div>
-    <div class="topbar-right">
-      <span class="sync" id="sync">Connexion…</span>
-      <span class="badge-date" id="today-date"></span>
-      <div class="avatar" title="Clément FORVIEUX">CF</div>
-    </div>
-  </div>
+<main class="content">
 
-  <div class="content">
-
-    <!-- DASHBOARD -->
-    <div class="page" id="page-dashboard">
-      <div class="stat-grid">
-        <div class="stat-card stat-ok">
-          <div class="stat-label"><i class="ti ti-calendar" style="font-size:14px"></i>Prochain CA</div>
-          <div class="stat-value" style="font-size:18px;margin-top:4px" id="st-ca">—</div>
-          <div class="stat-sub" id="st-ca-sub">Aucun CA planifié</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label"><i class="ti ti-users" style="font-size:14px"></i>Adhérents</div>
-          <div class="stat-value">~100</div>
-          <div class="stat-sub" id="st-ca-count">—</div>
-        </div>
-        <div class="stat-card stat-warn">
-          <div class="stat-label"><i class="ti ti-checkbox" style="font-size:14px"></i>Actions en cours</div>
-          <div class="stat-value" id="st-act">0</div>
-          <div class="stat-sub" id="st-late">0 en retard</div>
-        </div>
-        <div class="stat-card stat-ok">
-          <div class="stat-label"><i class="ti ti-building-store" style="font-size:14px"></i>Partenariats actifs</div>
-          <div class="stat-value" id="st-part">0</div>
-          <div class="stat-sub" id="st-renouv">—</div>
+  <!-- ACCUEIL -->
+  <section class="page" id="page-dashboard">
+    <div class="ca-band">
+      <div class="ca-main">
+        <div class="lbl">Prochain conseil</div>
+        <div class="big" id="st-ca">Date à fixer</div>
+        <div class="sub" id="st-ca-sub">Aucun conseil inscrit au planning</div>
+        <div class="toolbar" style="margin-top:18px">
+          <button class="btn btn-primary" data-go="seance"><i class="ti ti-player-play"></i>Ouvrir la séance</button>
+          <button class="btn" data-add="agenda"><i class="ti ti-calendar-plus"></i>Inscrire une date</button>
         </div>
       </div>
-      <div class="grid-2">
+      <div class="figs">
+        <div class="fig"><b id="st-act">0</b><span>actions ouvertes</span></div>
+        <div class="fig warn"><b id="st-late-n">0</b><span id="st-late">en retard</span></div>
+        <div class="fig"><b id="st-part">0</b><span>partenaires actifs, <em id="st-renouv" style="font-style:normal">—</em></span></div>
+        <div class="fig"><b id="st-com">0</b><span id="st-com-sub">commissions</span></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ti ti-clock-exclamation"></i>Actions à suivre</div>
+          <button class="btn btn-sm" data-go="actions">Toutes les actions</button>
+        </div>
+        <div id="actions-preview"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ti ti-calendar-event"></i>À venir</div>
+          <button class="btn btn-sm" data-go="planning">Planning</button>
+        </div>
+        <div id="agenda-timeline"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="ti ti-building-store"></i>Partenariats en cours</div>
+        <button class="btn btn-sm" data-go="partenariats">Tous les dossiers</button>
+      </div>
+      <div class="pipeline" id="pipeline-mini"></div>
+    </div>
+    <p class="hint" id="st-ca-count"></p>
+  </section>
+
+  <!-- SÉANCE -->
+  <section class="page" id="page-seance">
+    <div class="card">
+      <div class="seance-bar">
+        <div><h2 id="seance-label">Séance</h2><p class="tl-sub" id="seance-date"></p></div>
+        <div class="toolbar">
+          <button class="btn btn-sm" id="btn-copy-pv"><i class="ti ti-copy"></i>Copier le relevé</button>
+          <button class="btn btn-sm" id="btn-edit-seance"><i class="ti ti-pencil"></i>Modifier</button>
+          <button class="btn btn-sm btn-primary" id="btn-new-seance"><i class="ti ti-plus"></i>Nouvelle séance</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2" style="align-items:start">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ti ti-users"></i>Présences</div>
+          <div class="toolbar">
+            <span class="badge badge-green" id="badge-presents">0 présent</span>
+            <span class="badge badge-amber" id="badge-pouvoirs">0 pouvoir</span>
+            <span class="badge badge-red" id="badge-absents">0 absent</span>
+          </div>
+        </div>
+        <div class="presence-grid" id="presence-grid"></div>
+        <div class="quorum-bar-wrap">
+          <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px">
+            <span style="font-weight:600">Quorum (moitié des votants + 1)</span>
+            <span id="quorum-status" style="font-weight:700"></span>
+          </div>
+          <div class="quorum-bar-bg"><div class="quorum-bar-fill" id="quorum-bar" style="width:0%"></div></div>
+          <div class="quorum-labels"><span>0</span><span id="quorum-label">Requis : —</span><span id="quorum-max">—</span></div>
+        </div>
+        <div class="legend">
+          <span class="badge badge-green">1 clic : présent</span>
+          <span class="badge badge-amber">2 clics : pouvoir</span>
+          <span class="badge badge-red">3 clics : absent</span>
+        </div>
+      </div>
+      <div>
         <div class="card">
           <div class="card-header">
-            <div class="card-title"><i class="ti ti-clock-exclamation"></i>Actions en attente</div>
-            <button class="btn btn-sm" data-go="actions">Tout voir</button>
+            <div class="card-title"><i class="ti ti-list-numbers"></i>Ordre du jour</div>
+            <button class="btn btn-sm" id="btn-add-odj"><i class="ti ti-plus"></i>Point</button>
           </div>
-          <div id="actions-preview"></div>
+          <ul class="odj-list" id="odj-list"></ul>
+          <p class="hint">Cliquez sur un numéro pour mettre ce point au vote.</p>
         </div>
         <div class="card">
           <div class="card-header">
-            <div class="card-title"><i class="ti ti-calendar-event"></i>Agenda à venir</div>
-            <button class="btn btn-sm" data-add="agenda"><i class="ti ti-plus"></i>Événement</button>
+            <div class="card-title"><i class="ti ti-checklist"></i>Vote</div>
+            <span class="tl-sub" id="vote-point-label">Aucun point sélectionné</span>
           </div>
-          <div class="timeline" id="agenda-timeline"></div>
+          <div class="vote-grid">
+            <button class="vote-btn" id="vote-pour" data-vote="pour"><div class="vote-count" id="vc-pour">0</div><div class="vote-label">Pour</div></button>
+            <button class="vote-btn" id="vote-contre" data-vote="contre"><div class="vote-count" id="vc-contre">0</div><div class="vote-label">Contre</div></button>
+            <button class="vote-btn" id="vote-abstention" data-vote="abstention"><div class="vote-count" id="vc-abstention">0</div><div class="vote-label">Abstention</div></button>
+          </div>
+          <div class="toolbar" style="margin-top:10px">
+            <button class="btn btn-primary" style="flex:1" id="btn-save-vote"><i class="ti ti-device-floppy"></i>Enregistrer le vote</button>
+            <button class="btn" id="btn-reset-vote"><i class="ti ti-refresh"></i>Remettre à zéro</button>
+          </div>
         </div>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title"><i class="ti ti-building-store"></i>Pipeline partenariats</div>
-          <button class="btn" data-go="partenariats"><i class="ti ti-arrow-right"></i>Voir tout</button>
-        </div>
-        <div class="pipeline" id="pipeline-mini"></div>
       </div>
     </div>
-
-    <!-- SÉANCE -->
-    <div class="page" id="page-seance">
-      <div class="card" style="padding:14px 20px">
-        <div class="section-header" style="margin:0;flex-wrap:wrap;gap:10px">
-          <div>
-            <div class="section-title" id="seance-label">Séance</div>
-            <div class="section-sub" id="seance-date"></div>
-          </div>
-          <div class="toolbar">
-            <button class="btn btn-sm" id="btn-copy-pv"><i class="ti ti-copy"></i>Copier le relevé</button>
-            <button class="btn btn-sm" id="btn-edit-seance"><i class="ti ti-pencil"></i>Modifier</button>
-            <button class="btn btn-sm btn-primary" id="btn-new-seance"><i class="ti ti-plus"></i>Nouvelle séance</button>
-          </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="ti ti-notes"></i>Relevé de séance</div>
+        <div class="toolbar">
+          <button class="btn btn-sm" id="btn-add-decision"><i class="ti ti-gavel"></i>Décision</button>
+          <button class="btn btn-sm btn-primary" id="btn-add-seance-action"><i class="ti ti-plus"></i>Action</button>
         </div>
       </div>
-      <div class="grid-2" style="align-items:start">
-        <div class="card">
-          <div class="card-header" style="flex-wrap:wrap;gap:6px">
-            <div class="card-title"><i class="ti ti-users"></i>Feuille de présence</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <span class="badge badge-green" id="badge-presents">0 présent</span>
-              <span class="badge badge-amber" id="badge-pouvoirs">0 pouvoir</span>
-              <span class="badge badge-red" id="badge-absents">0 absent</span>
-            </div>
-          </div>
-          <div class="presence-grid" id="presence-grid"></div>
-          <div class="quorum-bar-wrap">
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
-              <span style="font-weight:500">Quorum</span>
-              <span id="quorum-status" style="font-weight:600"></span>
-            </div>
-            <div class="quorum-bar-bg"><div class="quorum-bar-fill" id="quorum-bar" style="width:0%"></div></div>
-            <div class="quorum-labels"><span>0</span><span id="quorum-label">Requis : —</span><span id="quorum-max">—</span></div>
-          </div>
-          <div style="display:flex;gap:6px;margin-top:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap">
-            <span style="background:var(--green-light);padding:3px 8px;border-radius:20px;color:var(--green)">Clic = présent</span>
-            <span style="background:var(--amber-light);padding:3px 8px;border-radius:20px;color:var(--amber)">2e clic = pouvoir</span>
-            <span style="background:var(--red-light);padding:3px 8px;border-radius:20px;color:var(--red)">3e clic = absent</span>
-          </div>
-        </div>
+      <div id="seance-actions"></div>
+    </div>
+  </section>
 
-        <div style="display:flex;flex-direction:column;gap:16px">
-          <div class="card" style="margin:0">
-            <div class="card-header">
-              <div class="card-title"><i class="ti ti-list-numbers"></i>Ordre du jour</div>
-              <button class="btn btn-sm" id="btn-add-odj"><i class="ti ti-plus"></i>Point</button>
-            </div>
-            <ul class="odj-list" id="odj-list"></ul>
-            <div style="font-size:11px;color:var(--text-hint);margin-top:6px">Cliquez sur un numéro pour soumettre ce point au vote.</div>
-          </div>
-          <div class="card" style="margin:0">
-            <div class="card-header">
-              <div class="card-title"><i class="ti ti-checklist"></i>Vote rapide</div>
-              <span style="font-size:11px;color:var(--text-muted);text-align:right" id="vote-point-label">Aucun point sélectionné</span>
-            </div>
-            <div class="vote-grid">
-              <button class="vote-btn" id="vote-pour" data-vote="pour"><div class="vote-count" id="vc-pour">0</div><div class="vote-label">Pour</div></button>
-              <button class="vote-btn" id="vote-contre" data-vote="contre"><div class="vote-count" id="vc-contre">0</div><div class="vote-label">Contre</div></button>
-              <button class="vote-btn" id="vote-abstention" data-vote="abstention"><div class="vote-count" id="vc-abstention">0</div><div class="vote-label">Abstention</div></button>
-            </div>
-            <div style="margin-top:10px;display:flex;gap:8px">
-              <button class="btn btn-primary" style="flex:1;justify-content:center" id="btn-save-vote"><i class="ti ti-device-floppy"></i>Enregistrer le vote</button>
-              <button class="btn" id="btn-reset-vote"><i class="ti ti-refresh"></i>Reset</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title"><i class="ti ti-notes"></i>Décisions & actions de la séance</div>
-          <div class="toolbar">
-            <button class="btn btn-sm" id="btn-add-decision"><i class="ti ti-gavel"></i>Décision</button>
-            <button class="btn btn-sm btn-primary" id="btn-add-seance-action"><i class="ti ti-plus"></i>Action</button>
-          </div>
-        </div>
-        <div id="seance-actions"></div>
+  <!-- ACTIONS -->
+  <section class="page" id="page-actions">
+    <div class="page-head">
+      <div><h2>Actions</h2><p>Décisions du conseil et suites à donner, triées par échéance.</p></div>
+      <div class="toolbar">
+        <select id="filter-resp" class="inp" aria-label="Responsable"><option value="">Tous les responsables</option></select>
+        <select id="filter-status" class="inp" aria-label="Statut">
+          <option value="">Tous les statuts</option>
+          <option value="open">Non terminées</option>
+          <option>À faire</option><option>En cours</option><option>Fait</option>
+        </select>
+        <button class="btn btn-primary" data-add="actions"><i class="ti ti-plus"></i>Action</button>
       </div>
     </div>
+    <div class="card">
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Action</th><th class="hide-sm">Séance</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead>
+        <tbody id="actions-table"></tbody>
+      </table>
+      </div>
+      <p class="hint">Un clic sur le statut le fait avancer ; un clic sur la ligne ouvre la fiche.</p>
+    </div>
+  </section>
 
-    <!-- PARTENARIATS -->
-    <div class="page" id="page-partenariats">
-      <div class="stat-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">
-        <div class="stat-card"><div class="stat-label">Prospects</div><div class="stat-value" id="ps-Prospect">0</div></div>
-        <div class="stat-card stat-warn"><div class="stat-label">En instruction</div><div class="stat-value" id="ps-En instruction">0</div></div>
-        <div class="stat-card"><div class="stat-label">Attente CSP</div><div class="stat-value" id="ps-Attente CSP">0</div></div>
-        <div class="stat-card stat-ok"><div class="stat-label">Actifs</div><div class="stat-value" id="ps-Actif">0</div></div>
-        <div class="stat-card stat-danger"><div class="stat-label">Renouv. &lt; 90 j</div><div class="stat-value" id="ps-renouv">0</div></div>
+  <!-- COMMISSIONS -->
+  <section class="page" id="page-commissions">
+    <div class="page-head">
+      <div><h2>Commissions</h2><p>Chaque commission fait un point d'avancement par mois.</p></div>
+      <button class="btn btn-primary" data-add="commissions"><i class="ti ti-plus"></i>Commission</button>
+    </div>
+    <div class="com-grid" id="com-grid"></div>
+  </section>
+
+  <!-- PARTENARIATS -->
+  <section class="page" id="page-partenariats">
+    <div class="page-head">
+      <div><h2>Partenariats</h2><p>Packs Or, Argent et Bronze, du premier contact au renouvellement.</p></div>
+      <button class="btn btn-primary" data-add="partenaires"><i class="ti ti-plus"></i>Partenaire</button>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Prospects</div><div class="stat-value" id="ps-Prospect">0</div></div>
+      <div class="stat-card stat-warn"><div class="stat-label">En instruction</div><div class="stat-value" id="ps-En instruction">0</div></div>
+      <div class="stat-card"><div class="stat-label">Attente CSP</div><div class="stat-value" id="ps-Attente CSP">0</div></div>
+      <div class="stat-card stat-ok"><div class="stat-label">Actifs</div><div class="stat-value" id="ps-Actif">0</div></div>
+      <div class="stat-card stat-danger"><div class="stat-label">Renouvellement sous 90 j</div><div class="stat-value" id="ps-renouv">0</div></div>
+    </div>
+    <div class="card">
+      <div class="pipeline" id="pipeline-full"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="ti ti-list-details"></i>Dossiers</div></div>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Entreprise</th><th>Pack</th><th class="hide-sm">Pôle</th><th>Statut</th><th class="hide-sm">Référent</th><th>Renouvellement</th></tr></thead>
+        <tbody id="partenariats-table"></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLANNING -->
+  <section class="page" id="page-planning">
+    <div class="page-head"><div><h2>Planning</h2><p>Conseils, commissions, événements et publications.</p></div></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ti ti-calendar-event"></i>Agenda</div>
+          <button class="btn btn-sm btn-primary" data-add="agenda"><i class="ti ti-plus"></i>Date</button>
+        </div>
+        <div id="planning-timeline"></div>
       </div>
       <div class="card">
         <div class="card-header">
-          <div class="card-title"><i class="ti ti-building-store"></i>Pipeline complet</div>
-          <button class="btn btn-primary btn-sm" data-add="partenaires"><i class="ti ti-plus"></i>Partenaire</button>
+          <div class="card-title"><i class="ti ti-send"></i>Communication</div>
+          <button class="btn btn-sm btn-primary" data-add="comm"><i class="ti ti-plus"></i>Publication</button>
         </div>
-        <div class="pipeline" id="pipeline-full"></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-title"><i class="ti ti-list-details"></i>Tous les dossiers</div></div>
-        <div style="overflow-x:auto">
+        <div class="scroll">
         <table>
-          <thead><tr><th>Entreprise</th><th>Pack</th><th class="hide-sm">Pôle</th><th>Statut</th><th class="hide-sm">Référent</th><th>Renouvellement</th></tr></thead>
-          <tbody id="partenariats-table"></tbody>
+          <thead><tr><th>Date</th><th>Sujet</th><th class="hide-sm">Support</th><th>Statut</th></tr></thead>
+          <tbody id="comm-table"></tbody>
         </table>
         </div>
       </div>
     </div>
+  </section>
 
-    <!-- ACTIONS -->
-    <div class="page" id="page-actions">
-      <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:8px">
-          <div class="card-title"><i class="ti ti-checkbox"></i>Décisions & actions</div>
-          <div class="toolbar">
-            <select id="filter-resp" class="inp"><option value="">Tous les responsables</option></select>
-            <select id="filter-status" class="inp">
-              <option value="">Tous les statuts</option>
-              <option value="open">Non terminées</option>
-              <option>À faire</option><option>En cours</option><option>Fait</option>
-            </select>
-            <button class="btn btn-primary btn-sm" data-add="actions"><i class="ti ti-plus"></i>Action</button>
-          </div>
-        </div>
-        <div style="overflow-x:auto">
-        <table>
-          <thead><tr><th>Action</th><th class="hide-sm">Séance</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead>
-          <tbody id="actions-table"></tbody>
-        </table>
-        </div>
-        <div style="font-size:11px;color:var(--text-hint);margin-top:8px">Cliquez sur un statut pour le faire avancer, sur une ligne pour la modifier.</div>
-      </div>
+  <!-- ANNUAIRE -->
+  <section class="page" id="page-annuaire">
+    <div class="page-head">
+      <div><h2>Annuaire du conseil</h2><p id="badge-conseillers">—</p></div>
+      <button class="btn btn-primary" data-add="membres"><i class="ti ti-plus"></i>Membre</button>
     </div>
+    <div class="annuaire-grid" id="annuaire-grid"></div>
+  </section>
 
-    <!-- ANNUAIRE -->
-    <div class="page" id="page-annuaire">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title"><i class="ti ti-address-book"></i>Conseil d'administration SA13 — 2026/2028</div>
-          <div class="toolbar">
-            <span class="badge badge-navy" id="badge-conseillers">—</span>
-            <button class="btn btn-sm" data-add="membres"><i class="ti ti-plus"></i>Membre</button>
-          </div>
-        </div>
-        <div class="annuaire-grid" id="annuaire-grid"></div>
-      </div>
-    </div>
-
-    <!-- PLANNING -->
-    <div class="page" id="page-planning">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title"><i class="ti ti-calendar-event"></i>Événements</div>
-            <button class="btn btn-sm btn-primary" data-add="agenda"><i class="ti ti-plus"></i>Événement</button>
-          </div>
-          <div class="timeline" id="planning-timeline"></div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title"><i class="ti ti-send"></i>Planning communication</div>
-            <button class="btn btn-sm btn-primary" data-add="comm"><i class="ti ti-plus"></i>Publication</button>
-          </div>
-          <div style="overflow-x:auto">
-          <table>
-            <thead><tr><th>Date</th><th>Action</th><th class="hide-sm">Type</th><th>Statut</th></tr></thead>
-            <tbody id="comm-table"></tbody>
-          </table>
-          </div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</div>
-</div>
+</main>
 
 <dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
 <div class="toast" id="toast"></div>
-
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -526,10 +508,11 @@ const DEFAULTS = {
     ['2026-05-07','Save-the-date fête 25 juin','Newsletter','Publié'],['2026-05-13','Présentation SA13 — serment Ordre','Document','À rédiger'],
     ['2026-05-20','Actualité partenaire Je veux une cuisine','LinkedIn','En validation'],['2026-06-01','Newsletter mensuelle','Newsletter','À rédiger'],
     ['2026-06-20','Rappel fête 25 juin','Newsletter','À rédiger']
-  ].map((c, i) => ({id: 'c' + pad(i + 1), date: c[0], action: c[1], type: c[2], statut: c[3]}))
+  ].map((c, i) => ({id: 'c' + pad(i + 1), date: c[0], action: c[1], type: c[2], statut: c[3]})),
+  commissions: []
 };
 const blankSeance = (label, date) => ({label: label || 'CA', date: date || todayISO(), presence: {}, odj: [{t: 'Validation du CR précédent'}, {t: ''}, {t: 'Questions diverses'}], point: -1, votes: {pour: 0, contre: 0, abstention: 0}, journal: []});
-const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm'];
+const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions'];
 const S = {seance: blankSeance('CA #10', '2026-05-13')};
 COLLS.forEach(c => S[c] = DEFAULTS[c].map(x => ({...x})));
 
@@ -606,19 +589,23 @@ function tlItem(e, muted) {
 function renderDashboard() {
   const t = todayISO();
   const nextCa = sorted(S.agenda.filter(e => e.type === 'ca' && e.date >= t), 'date')[0];
-  $('st-ca').textContent = nextCa ? fmtD(nextCa.date) : '—';
+  $('st-ca').textContent = nextCa ? fmtD(nextCa.date) : 'Date à fixer';
   if (nextCa) { const n = daysTo(nextCa.date); $('st-ca-sub').textContent = (n === 0 ? "Aujourd'hui" : 'Dans ' + n + ' jour' + (n > 1 ? 's' : '')) + (nextCa.heure ? ' — ' + nextCa.heure : '') + (nextCa.lieu ? ', ' + nextCa.lieu : ''); }
-  else $('st-ca-sub').textContent = 'Aucun CA planifié — ajoutez-le au planning';
+  else $('st-ca-sub').textContent = 'Aucun conseil inscrit au planning';
   const votants = S.membres.filter(m => m.votant !== false).length;
-  $('st-ca-count').textContent = votants + ' conseillers au CA';
+  $('st-ca-count').textContent = votants + ' conseillers votants, quorum à ' + (Math.floor(votants / 2) + 1) + '.';
   const open = S.actions.filter(a => a.statut !== 'Fait');
   const late = open.filter(isLate).length;
   $('st-act').textContent = open.length;
-  $('st-late').textContent = late + ' en retard';
+  $('st-late-n').textContent = late;
+  $('st-late').textContent = late > 1 ? 'actions en retard' : 'action en retard';
+  const sansPoint = S.commissions.filter(c => !pointDuMois(c)).length;
+  $('st-com').textContent = S.commissions.length;
+  $('st-com-sub').textContent = S.commissions.length ? 'commissions, ' + sansPoint + ' sans point ce mois' : 'commission suivie';
   const actifs = S.partenaires.filter(p => p.statut === 'Actif');
   const renouv = S.partenaires.filter(p => p.renouv && daysTo(p.renouv) <= 90);
   $('st-part').textContent = actifs.length;
-  $('st-renouv').textContent = renouv.length + ' renouvellement' + (renouv.length > 1 ? 's' : '') + ' sous 90 j';
+  $('st-renouv').textContent = renouv.length + ' à renouveler sous 90 j';
 
   $('actions-preview').innerHTML = sorted(open, 'echeance').slice(0, 6).map(a => `
     <div class="action-item">
@@ -627,7 +614,7 @@ function renderDashboard() {
         <div class="action-title">${esc(a.titre)}</div>
         <div class="action-meta"><span>${esc(a.resp)}</span><span style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'}">${esc(fmtD(a.echeance))}</span><span class="badge ${statBadgeA(a.statut)}" style="padding:1px 6px">${esc(a.statut)}</span></div>
       </div>
-    </div>`).join('') || empty('Aucune action en attente.');
+    </div>`).join('') || empty('Aucune action ouverte.');
 
   const up = sorted(S.agenda.filter(e => e.date >= t), 'date');
   const soon = up.filter(e => daysTo(e.date) <= 30);
@@ -640,17 +627,17 @@ function renderDashboard() {
       items.map(p => `<div class="pipeline-card" data-edit="partenaires" data-id="${esc(p.id)}"><div class="pipeline-card-name">${esc(p.nom)}</div><div class="pipeline-card-pack"><span class="badge ${packBadge(p.pack)}">${esc(p.pack)}</span></div></div>`).join('') + '</div>';
   }).join('');
 }
-const colStyle = s => ({'Prospect': 'background:#EEF1F6;color:#1A2B4A', 'En instruction': 'background:#FAEEDA;color:#854F0B', 'Attente CSP': 'background:#FDF0EB;color:#C04A06', 'Actif': 'background:#F1F8E9;color:#1B5E20'}[s]);
+const colStyle = s => ({'Prospect': 'background:var(--t-grey);color:var(--ink)', 'En instruction': 'background:var(--t-amber);color:var(--amber)', 'Attente CSP': 'background:var(--t-orange);color:var(--orange-ink)', 'Actif': 'background:var(--t-green);color:var(--green)'}[s]);
 
 function renderSeance() {
   const se = S.seance;
-  $('seance-label').textContent = 'Séance : ' + (se.label || '—');
+  $('seance-label').textContent = se.label || 'Séance';
   $('seance-date').textContent = fmtD(se.date);
   const mem = membresTri();
   $('presence-grid').innerHTML = mem.map(m => {
     const s = se.presence[m.id] || 'neutre';
     const icon = s === 'present' ? '✓' : s === 'absent' ? '✗' : s === 'pouvoir' ? 'P' : '';
-    return `<button class="presence-item ${s !== 'neutre' ? s : ''}" data-pres="${esc(m.id)}" style="background-color:${s === 'neutre' ? 'var(--surface)' : ''};font:inherit;text-align:left">
+    return `<button class="presence-item ${s !== 'neutre' ? s : ''}" data-pres="${esc(m.id)}" style="text-align:left">
       <div class="presence-avatar">${esc(m.initiales)}</div>
       <div style="flex:1;min-width:0"><div class="presence-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.nom)}</div><div class="presence-role">${esc(m.role)}</div></div>
       <div class="presence-status">${icon}</div></button>`;
@@ -743,14 +730,50 @@ function renderPlanning() {
   const ev = sorted(S.agenda, 'date');
   const up = ev.filter(e => e.date >= t), past = ev.filter(e => e.date < t).reverse();
   $('planning-timeline').innerHTML = (up.map(e => tlItem(e)).join('') || empty('Aucun événement à venir.')) +
-    (past.length ? '<div class="nav-section" style="color:var(--text-hint);padding:14px 0 4px">Passés</div>' + past.map(e => tlItem(e, true)).join('') : '');
+    (past.length ? '<div class="tl-sep">Passés</div>' + past.map(e => tlItem(e, true)).join('') : '');
   $('comm-table').innerHTML = sorted(S.comm, 'date').map(c => `<tr class="click" data-edit="comm" data-id="${esc(c.id)}">
     <td style="color:var(--text-muted);white-space:nowrap">${esc(fmtShort(c.date))}</td><td style="font-weight:500">${esc(c.action)}</td>
     <td class="hide-sm"><span class="badge badge-navy">${esc(c.type)}</span></td><td><span class="badge ${statBadgeC(c.statut)}">${esc(c.statut)}</span></td></tr>`).join('')
     || '<tr><td colspan="4">' + empty('Aucune publication prévue.') + '</td></tr>';
 }
 
-function render() { renderDashboard(); renderSeance(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); }
+const moisISO = () => todayISO().slice(0, 7);
+const moisNom = () => new Date().toLocaleDateString('fr-FR', {month: 'long'});
+const pointDuMois = c => (c.points || []).some(p => (p.date || '').slice(0, 7) === moisISO());
+function renderCommissions() {
+  const t = todayISO();
+  const list = [...S.commissions].sort((a, b) => (pointDuMois(a) - pointDuMois(b)) || String(a.nom).localeCompare(b.nom));
+  $('com-grid').innerHTML = list.map(c => {
+    const done = pointDuMois(c);
+    const reu = [...(c.reunions || [])].sort();
+    const next = reu.find(d => d >= t);
+    const last = (c.points || [])[0];
+    const lateE = c.echeance && c.echeance < t;
+    return `<article class="com-card ${done ? '' : 'late'}">
+      <div style="display:flex;justify-content:space-between;gap:8px 10px;align-items:flex-start;flex-wrap:wrap">
+        <div><h3>${esc(c.nom)}</h3><div class="com-resp">Responsable : ${esc(c.responsable || 'à désigner')}</div></div>
+        <span class="badge ${done ? 'badge-green' : 'badge-red'}">${done ? 'Point de ' + moisNom() + ' fait' : 'Point de ' + moisNom() + ' à faire'}</span>
+      </div>
+      <div class="chips">${(c.membres || []).map(m => `<span class="chip">${esc(m)}</span>`).join('') || '<span class="tl-sub">Aucun membre inscrit</span>'}</div>
+      <div class="com-dates">
+        <div><small>Prochaine réunion</small><b>${next ? esc(fmtD(next)) : '—'}</b></div>
+        <div><small>Échéance${c.echeanceObjet ? ' : ' + esc(c.echeanceObjet) : ''}</small><b style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtD(c.echeance)) : '—'}</b></div>
+      </div>
+      <div class="com-note"><small>${last ? 'Point du ' + esc(fmtD(last.date)) : 'Avancement'}</small>${esc(last ? last.texte : (c.avancement || 'Pas encore de point.'))}</div>
+      ${(c.points || []).length > 1 || reu.length ? `<details class="points"><summary>Historique : ${(c.points || []).length} point(s), ${reu.length} réunion(s)</summary><ul>
+        ${(c.points || []).slice(1).map(p => `<li><b>${esc(fmtD(p.date))}</b> · ${esc(p.texte)}</li>`).join('')}
+        ${reu.map(d => `<li style="display:flex;justify-content:space-between;align-items:center">Réunion du ${esc(fmtD(d))}<button class="odj-del" data-creudel="${esc(c.id)}|${esc(d)}" title="Retirer cette réunion">✕</button></li>`).join('')}
+      </ul></details>` : ''}
+      <div class="com-foot">
+        <button class="btn btn-sm btn-primary" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>
+        <button class="btn btn-sm" data-creu="${esc(c.id)}"><i class="ti ti-calendar-plus"></i>Réunion</button>
+        <button class="btn btn-sm" data-edit="commissions" data-id="${esc(c.id)}"><i class="ti ti-pencil"></i>Modifier</button>
+      </div>
+    </article>`;
+  }).join('') || '<div class="card"><p class="empty">Aucune commission. Ajoutez-en une avec son responsable et ses membres.</p></div>';
+}
+
+function render() { renderCommissions(); renderDashboard(); renderSeance(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); }
 
 /* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
 const respOpts = () => ['', ...membresTri().map(m => m.nom)];
@@ -772,6 +795,12 @@ const FORMS = {
     {k: 'action', l: 'Sujet', req: 1}, {k: 'date', l: 'Date', type: 'date', req: 1},
     {k: 'type', l: 'Support', type: 'select', opts: ['Newsletter', 'LinkedIn', 'Instagram', 'Document', 'Site web', 'Courrier']},
     {k: 'statut', l: 'Statut', type: 'select', opts: ['À rédiger', 'En validation', 'Publié']}], blank: () => ({action: '', date: todayISO(), type: 'Newsletter', statut: 'À rédiger'})},
+  commissions: {title: 'Commission', fields: () => [
+    {k: 'nom', l: 'Nom de la commission', req: 1}, {k: 'responsable', l: 'Responsable', type: 'select', opts: respOpts()},
+    {k: 'membres', l: 'Membres', type: 'multi', opts: respOpts().filter(Boolean)},
+    {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceObjet', l: 'Objet de l\'échéance'},
+    {k: 'avancement', l: 'Avancement ou remarques', type: 'textarea'}],
+    blank: () => ({nom: '', responsable: '', membres: [], echeance: '', echeanceObjet: '', avancement: '', reunions: [], points: []})},
   membres: {title: 'Membre du CA', fields: () => [
     {k: 'nom', l: 'Nom', req: 1}, {k: 'initiales', l: 'Initiales'}, {k: 'role', l: 'Fonction'},
     {k: 'email', l: 'E-mail', type: 'email'}, {k: 'tel', l: 'Téléphone', type: 'tel'}, {k: 'ordre', l: 'Ordre d\'affichage', type: 'number'},
@@ -788,6 +817,7 @@ function field(f, v) {
     if (v && !opts.some(o => o[0] === v)) opts.push([v, v]);
     return `<label>${esc(f.l)}<select class="inp" id="${id}">${opts.map(o => `<option value="${esc(o[0])}" ${o[0] === v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
   }
+  if (f.type === 'multi') { const sel = Array.isArray(v) ? v : []; const all = [...new Set([...f.opts, ...sel])]; return `<div><label>${esc(f.l)}</label><div class="multi" id="${id}">${all.map(o => `<label><input type="checkbox" value="${esc(o)}" ${sel.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>`; }
   if (f.type === 'textarea') return `<label>${esc(f.l)}<textarea class="inp" id="${id}" rows="3">${esc(v)}</textarea></label>`;
   return `<label>${esc(f.l)}<input class="inp" id="${id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.req ? 'required' : ''}></label>`;
 }
@@ -806,14 +836,14 @@ form.addEventListener('click', e => {
 });
 function readFields(fields) {
   const o = {};
-  fields.forEach(f => { const el = $('f-' + f.k); o[f.k] = f.type === 'checkbox' ? el.checked : f.type === 'number' ? Number(el.value) || 0 : el.value.trim(); });
+  fields.forEach(f => { const el = $('f-' + f.k); o[f.k] = f.type === 'multi' ? [...el.querySelectorAll('input:checked')].map(i => i.value) : f.type === 'checkbox' ? el.checked : f.type === 'number' ? Number(el.value) || 0 : el.value.trim(); });
   return o;
 }
 function openForm(c, id, preset, after) {
   const F = FORMS[c], item = id ? S[c].find(x => x.id === id) : null;
   const base = item ? {...item} : {...F.blank(), ...(preset || {})};
   const fields = F.fields();
-  openDialog((item ? 'Modifier — ' : 'Nouveau — ') + F.title, fields.map(f => field(f, base[f.k])).join(''), item ? 'Enregistrer' : 'Ajouter', () => {
+  openDialog((item ? 'Modifier · ' : 'Ajouter · ') + F.title, fields.map(f => field(f, base[f.k])).join(''), item ? 'Enregistrer' : 'Ajouter', () => {
     const v = readFields(fields);
     if (c === 'membres' && !v.initiales) v.initiales = v.nom.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
     const out = {...base, ...v, id: base.id || uid()};
@@ -827,12 +857,11 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
 
 /* ---------- Navigation ---------- */
-const TITLES = {dashboard: 'Tableau de bord', seance: 'Séance en cours', partenariats: 'Partenariats', actions: 'Décisions & actions', annuaire: 'Annuaire CA', planning: 'Planning'};
+const TITLES = {dashboard: 'Accueil', seance: 'Séance', partenariats: 'Partenariats', actions: 'Actions', commissions: 'Commissions', annuaire: 'Annuaire', planning: 'Planning'};
 function showPage(id) {
   if (!TITLES[id]) id = 'dashboard';
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + id));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === id));
-  $('topbar-title').textContent = TITLES[id];
   if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   try { localStorage.setItem(LS + '-page', id); } catch (e) {}
 }
@@ -848,6 +877,22 @@ document.addEventListener('click', e => {
   if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); toast('Action terminée'); } return; }
   const cyc = t.closest('[data-cycle]');
   if (cyc) { const a = S.actions.find(x => x.id === cyc.dataset.cycle); const nx = {'À faire': 'En cours', 'En cours': 'Fait', 'Fait': 'À faire'}; if (a) putItem('actions', {...a, statut: nx[a.statut] || 'À faire'}); return; }
+  const cp = t.closest('[data-cpoint]');
+  if (cp) { const c = S.commissions.find(x => x.id === cp.dataset.cpoint); if (!c) return;
+    openDialog('Point mensuel · ' + c.nom, '<label>Date<input class="inp" type="date" id="f-pd" required></label><label>Avancement ou remarques<textarea class="inp" id="f-pt" rows="3" required></textarea></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-pr"> Ce point a été fait en réunion de commission</label>', 'Enregistrer', () => {
+      const d = $('f-pd').value, tx = $('f-pt').value.trim(); if (!d || !tx) return false;
+      const reunions = [...(c.reunions || [])]; if ($('f-pr').checked && !reunions.includes(d)) reunions.push(d);
+      const points = [{date: d, texte: tx}, ...(c.points || [])].sort((a, b) => b.date.localeCompare(a.date));
+      putItem('commissions', {...c, points, reunions, avancement: tx}); toast('Point enregistré');
+    }); $('f-pd').value = todayISO(); return; }
+  const cr = t.closest('[data-creu]');
+  if (cr) { const c = S.commissions.find(x => x.id === cr.dataset.creu); if (!c) return;
+    openDialog('Réunion · ' + c.nom, '<label>Date de réunion<input class="inp" type="date" id="f-rd" required></label>', 'Ajouter', () => {
+      const d = $('f-rd').value; if (!d) return false;
+      putItem('commissions', {...c, reunions: [...new Set([...(c.reunions || []), d])].sort()}); toast('Réunion ajoutée');
+    }); $('f-rd').value = todayISO(); return; }
+  const crd = t.closest('[data-creudel]');
+  if (crd) { const [id, d] = crd.dataset.creudel.split('|'); const c = S.commissions.find(x => x.id === id); if (c) putItem('commissions', {...c, reunions: (c.reunions || []).filter(x => x !== d)}); return; }
   const ed = t.closest('[data-edit]'); if (ed) return openForm(ed.dataset.edit, ed.dataset.id);
   const pr = t.closest('[data-pres]');
   if (pr) { const id = pr.dataset.pres, p = S.seance.presence; const nx = {neutre: 'present', present: 'pouvoir', pouvoir: 'absent', absent: 'neutre'}; p[id] = nx[p[id] || 'neutre']; return saveSeance(); }
@@ -872,7 +917,7 @@ $('btn-save-vote').onclick = () => {
   if (!v.pour && !v.contre && !v.abstention) return toast('Aucune voix comptée');
   const label = p && p.t ? p.t : 'Point ' + (S.seance.point >= 0 ? S.seance.point + 1 : '—');
   const res = v.pour > v.contre ? 'adopté' : 'rejeté';
-  S.seance.journal.unshift({type: 'vote', titre: 'VOTE — ' + label + ' : Pour ' + v.pour + ' / Contre ' + v.contre + ' / Abst. ' + v.abstention + ' → ' + res, heure: now()});
+  S.seance.journal.unshift({type: 'vote', titre: 'Vote : ' + label + ' : Pour ' + v.pour + ' / Contre ' + v.contre + ' / Abst. ' + v.abstention + ' → ' + res, heure: now()});
   S.seance.votes = {pour: 0, contre: 0, abstention: 0};
   saveSeance(true); toast('Vote enregistré');
 };
