@@ -266,6 +266,13 @@ dialog.wide{width:min(720px,96vw)}
 .cr-alert-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .cr-valid{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .cr-valid.late b{color:light-dark(#8A1F1F,#F3B4B4)}
+.bk-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.bk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:var(--r);padding:8px}
+dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)}
+.bk-item input{width:18px;height:18px;flex:none;margin:0}
+.bk-item{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;border-radius:var(--r);cursor:pointer}
+.bk-item:hover{background:light-dark(#F3EFEA,#1A2020)}
+.bk-item span:nth-child(2){flex:1;min-width:0}
 .parrain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .parrain-card{border:1px solid var(--line);border-radius:var(--r);padding:12px}
 .parrain-name{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
@@ -409,7 +416,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <section class="page" id="page-partenariats">
     <div class="page-head">
       <div><h2>Partenariats</h2><p>Packs Or, Argent et Bronze, du premier contact au renouvellement. Ouvrez une fiche pour noter les actions menées.</p></div>
-      <button class="btn btn-primary" data-add="partenaires"><i class="ti ti-plus"></i>Partenaire</button>
+      <div class="toolbar"><button class="btn" data-bulkpa><i class="ti ti-users-group"></i>Action pour plusieurs partenaires</button><button class="btn btn-primary" data-add="partenaires"><i class="ti ti-plus"></i>Partenaire</button></div>
     </div>
     <div class="stat-grid">
       <div class="stat-card"><div class="stat-label">Prospects</div><div class="stat-value" id="ps-Prospect">0</div></div>
@@ -1403,6 +1410,28 @@ function paList(p) {
     <div class="action-body"><div class="action-title">${esc(a.titre)}</div><div class="action-meta"><span>${esc(fmtD(a.date))}</span><span class="badge badge-navy">${esc(a.type)}</span>${a.notes ? '<span>' + esc(a.notes) + '</span>' : ''}</div></div>
     <button type="button" class="odj-del" data-padel="${esc(a.id)}" aria-label="Retirer cette action">✕</button></div>`).join('') || empty('Aucune action enregistrée. Notez chaque événement, publication ou mise en relation faite pour ce partenaire.');
 }
+function openBulkPA() {
+  const list = [...S.partenaires].sort((a, b) => (a.nom || '').localeCompare(b.nom || ''));
+  if (!list.length) { toast('Aucun partenaire'); return; }
+  openDialog('Action pour plusieurs partenaires', `<p class="hint">Une fête, une soirée ou une newsletter profite à plusieurs partenaires : l'action s'ajoute à la fiche de chaque partenaire coché.</p>
+    <div class="row"><label>Date<input class="inp" type="date" id="f-bkd" value="${todayISO()}"></label><label>Type<select class="inp" id="f-bkt">${TYPES_PA.map(t => `<option>${t}</option>`).join('')}</select></label></div>
+    <label>Action<input class="inp" id="f-bki" required placeholder="Ex. : fête des architectes, logos affichés et partenaires invités"></label>
+    <label>Précisions<input class="inp" id="f-bkn" placeholder="Public touché, lien, retombées"></label>
+    <div class="bk-head"><b>Partenaires concernés (<span id="bk-n"></span>)</b><span class="toolbar"><button type="button" class="btn btn-sm" data-bksel="all">Tous</button><button type="button" class="btn btn-sm" data-bksel="actif">Actifs</button><button type="button" class="btn btn-sm" data-bksel="none">Aucun</button></span></div>
+    <div class="bk-list">${list.map(p => `<label class="bk-item"><input type="checkbox" value="${esc(p.id)}" data-st="${esc(p.statut || '')}" ${p.statut === 'Actif' ? 'checked' : ''}><span>${esc(p.nom)}</span><span class="tl-sub">${esc(p.statut || '')}</span></label>`).join('')}</div>`,
+  'Ajouter aux fiches', () => {
+    const titre = $('f-bki').value.trim(); if (!titre) { $('f-bki').focus(); return false; }
+    const ids = [...form.querySelectorAll('.bk-list input:checked')].map(i => i.value);
+    if (!ids.length) { toast('Cochez au moins un partenaire'); return false; }
+    const g = uid(), act = {date: $('f-bkd').value || todayISO(), type: $('f-bkt').value, titre, notes: $('f-bkn').value.trim(), groupe: g};
+    ids.forEach(id => { const p = S.partenaires.find(x => x.id === id); if (p) putItem('partenaires', {...p, actions: [...(p.actions || []), {id: uid(), ...act}]}); });
+    toast(`Action ajoutée à ${ids.length} partenaire${ids.length > 1 ? 's' : ''}`);
+  }, null, true);
+  $('f-bkt').value = 'Événement';
+  const count = () => { $('bk-n').textContent = form.querySelectorAll('.bk-list input:checked').length + ' cochés'; };
+  count(); form.querySelector('.bk-list').addEventListener('change', count);
+  form.querySelectorAll('[data-bksel]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.bksel; form.querySelectorAll('.bk-list input').forEach(i => { i.checked = m === 'all' || (m === 'actif' && i.dataset.st === 'Actif'); }); count(); }));
+}
 function openPartner(id) {
   const p0 = S.partenaires.find(x => x.id === id); if (!p0) return;
   const n = p0.renouv ? daysTo(p0.renouv) : null;
@@ -1471,6 +1500,7 @@ document.addEventListener('click', e => {
   const pa = t.closest('[data-partner]'); if (pa) return openPartner(pa.dataset.partner);
   if (t.closest('dialog')) return;
   if (conseilClick(t)) return;
+  if (t.closest('[data-bulkpa]')) return openBulkPA();
   const add = t.closest('[data-add]'); if (add) return openForm(add.dataset.add);
   const done = t.closest('[data-done]');
   if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); proposeComm({...a, statut: 'Fait'}); } return; }
