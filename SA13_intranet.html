@@ -2700,9 +2700,12 @@ function renderDrive() {
 function drvForm() {
   const cfg = drvCfg();
   openDialog('Dossier Drive SA13', `<label>Lien du dossier Google Drive<input class="inp" id="f-drv" value="${esc(cfg.folderUrl || '')}" placeholder="https://drive.google.com/drive/folders/…"></label>
-    <p class="hint">Toutes les personnes qui ouvrent l'intranet doivent avoir accès à ce dossier dans leur Drive et avoir branché le connecteur Google Drive à leur compte Claude. Les sous-dossiers sont lus aussi.</p>`, 'Enregistrer', () => {
-    const u = $('f-drv').value.trim(), id = drvFolderId(u);
-    if (u && !id) { toast('Lien de dossier non reconnu'); return false; }
+    <p class="hint">Toutes les personnes qui ouvrent l'intranet doivent avoir accès à ce dossier dans leur Drive et avoir branché le connecteur Google Drive à leur compte Claude. Les sous-dossiers sont lus aussi.</p>
+    <label>Dossier d'archives (NAS du syndicat synchronisé dans le Drive)<input class="inp" id="f-arc" value="${esc(arcCfg().folderUrl || '')}" placeholder="https://drive.google.com/drive/folders/…"></label>
+    <p class="hint">Les archives ne sont pas importées : la bulle de questions y cherche les documents à la demande et donne le lien du fichier.</p>`, 'Enregistrer', () => {
+    const u = $('f-drv').value.trim(), id = drvFolderId(u), ua = $('f-arc').value.trim(), ida = drvFolderId(ua);
+    if ((u && !id) || (ua && !ida)) { toast('Lien de dossier non reconnu'); return false; }
+    if (ua !== (arcCfg().folderUrl || '')) putItem('config', {...arcCfg(), folderUrl: ua, folderId: ida});
     putItem('config', {...cfg, folderUrl: u, folderId: id});
     if (id) setTimeout(() => syncDrive(true), 50);
   }, null);
@@ -2943,7 +2946,7 @@ function chatBubble() {
   if (!CHAT.open) { el.innerHTML = `<button class="chat-fab" data-chat="open" aria-label="Questions et remarques${ouvertes ? ', ' + ouvertes + ' remarque(s) à traiter' : ''}"><i class="ti ti-message-circle"></i>${ouvertes ? `<span class="chat-badge">${ouvertes}</span>` : ''}</button>`; return; }
   const tabs = [['ask', 'Poser une question'], ['rem', 'Faire une remarque'], ['list', 'Remarques' + (ouvertes ? ' (' + ouvertes + ')' : '')]];
   let body = '';
-  if (CHAT.tab === 'ask') body = `<div class="chat-log" id="chat-log">${CHAT.msgs.length ? CHAT.msgs.map(m => `<div class="chat-msg ${m.who}">${m.who === 'ai' ? chatHTML(m.t) : esc(m.t).replace(/\n/g, '<br>')}${m.who === 'ai' && m.q ? `<button class="link-btn" data-chatrem="${CHAT.msgs.indexOf(m)}">Transmettre comme remarque</button>` : ''}</div>`).join('') : '<p class="tl-sub">Posez une question sur l\'intranet ou sur le syndicat. Exemples : « Qu\'a-t-on décidé sur le coworking ? », « Quelles actions sont en retard ? », « Comment j\'enregistre un pouvoir ? »</p>'}${CHAT.busy ? '<div class="chat-msg ai">…</div>' : ''}</div>
+  if (CHAT.tab === 'ask') body = `<div class="chat-log" id="chat-log">${CHAT.msgs.length ? CHAT.msgs.map(m => `<div class="chat-msg ${m.who}">${m.who === 'ai' ? chatHTML(m.t) : esc(m.t).replace(/\n/g, '<br>')}${m.who === 'ai' && m.q ? `<button class="link-btn" data-chatrem="${CHAT.msgs.indexOf(m)}">Transmettre comme remarque</button>` : ''}</div>`).join('') : '<p class="tl-sub">Posez une question sur l\'intranet, le syndicat ou ses archives. Exemples : « Qu\'a-t-on décidé sur le coworking ? », « Quelles actions sont en retard ? », « Retrouve le courrier à la mairie de 2012 ».' + (arcCfg().folderId ? '' : ' Collez d\'abord ici le lien du dossier d\'archives.') + '</p>'}${CHAT.busy ? '<div class="chat-msg ai">…</div>' : ''}</div>
     <form class="chat-form" data-chatform="ask"><textarea class="inp" id="chat-in" rows="2" placeholder="Votre question" aria-label="Votre question"></textarea><button class="btn btn-primary btn-sm" ${CHAT.busy || CAP.sample === false ? 'disabled' : ''}><i class="ti ti-send"></i>Envoyer</button></form>${CAP.sample === false ? '<p class="tl-sub">L\'IA n\'est pas disponible ici : passez par « Faire une remarque ».</p>' : ''}`;
   else if (CHAT.tab === 'rem') body = `<p class="tl-sub">Une correction, un ajout, une idée : la remarque est enregistrée avec votre nom et la page affichée. Le bureau la voit dans l'onglet « Remarques » et fait appliquer la modification.</p>
     <form class="chat-form col" data-chatform="rem"><textarea class="inp" id="chat-rem" rows="5" placeholder="Votre remarque" aria-label="Votre remarque"></textarea>${ME.mid ? '' : `<input class="inp" id="chat-nom" placeholder="Votre prénom" aria-label="Votre prénom" value="${esc(prenom(ME.name))}">`}<button class="btn btn-primary btn-sm"><i class="ti ti-send"></i>Enregistrer la remarque</button></form>`;
@@ -2954,6 +2957,24 @@ function chatBubble() {
   el.innerHTML = `<section class="chat-panel" role="dialog" aria-label="Questions et remarques"><div class="chat-top"><b>Questions et remarques</b><button class="icon-btn" data-chat="close" aria-label="Fermer"><i class="ti ti-x"></i></button></div>
     <div class="chat-tabs">${tabs.map(([k, l]) => `<button class="${CHAT.tab === k ? 'on' : ''}" data-chattab="${k}">${l}</button>`).join('')}</div><div class="chat-body">${body}</div></section>`;
   const log = $('chat-log'); if (log) log.scrollTop = log.scrollHeight;
+}
+// Archives du syndicat (NAS Synology synchronisé vers Google Drive) : recherche seulement, aucun import.
+const arcCfg = () => S.config.find(x => x.id === 'archives') || {id: 'archives', folderId: '', folderUrl: ''};
+const ARC_SENSIBLE = /compta|comptab|bilan|banque|bancaire|relev[ée]|rib\b|tr[ée]sorerie|cotisation|adh[ée]rents|salaire|paie|fiscal|imp[ôo]t|urssaf|budget|facture/i;
+function arcTermes(q) {
+  const STOP = new Set(['retrouve', 'retrouver', 'cherche', 'chercher', 'trouve', 'trouver', 'document', 'documents', 'fichier', 'fichiers', 'dossier', 'archives', 'archive', 'drive', 'donne', 'moi', 'quel', 'quelle', 'quels', 'quelles', 'avons', 'nous', 'est', 'sont', 'dans', 'pour', 'avec', 'les', 'des', 'une', 'sur', 'aux', 'qui', 'que', 'quoi', 'peux', 'tu', 'stp', 'merci', 'lien', 'envoie', 'montre']);
+  return [...new Set(String(q).toLowerCase().replace(/[«»"'’?!.,;:()]/g, ' ').split(/\s+/).filter(w => (w.length >= 4 || /^\d{4}$/.test(w)) && !STOP.has(w)))].slice(0, 5);
+}
+async function arcSearch(q) {
+  const cfg = arcCfg(); if (!cfg.folderId || !CAP.mcp) return null;
+  const T = arcTermes(q); if (!T.length) return null;
+  const qs = s2 => s2.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const run = async op => { const r = await CAP.mcp.callTool('Google Drive', 'search_files', {query: `'${cfg.folderId}' in ancestors and mimeType != 'application/vnd.google-apps.folder' and (${T.map(t => `fullText contains '${qs(t)}'`).join(' ' + op + ' ')})`, pageSize: 12, excludeContentSnippets: false, snippetVerbosity: 'BRIEF'}); return ((r && r.payload) || {}).files || []; };
+  try {
+    let F = await run('and'); if (!F.length && T.length > 1) F = await run('or');
+    if (!bureauOuvert()) F = F.filter(f => !ARC_SENSIBLE.test(f.title || ''));
+    return F.slice(0, 10).map(f => ({titre: f.title, date: (f.modifiedTime || '').slice(0, 10), url: /^https:\/\//.test(f.viewUrl || '') ? f.viewUrl : '', extrait: String(f.contentSnippet || '').replace(/\s+/g, ' ').slice(0, 300)}));
+  } catch (e) { return {err: errMsg(e)}; }
 }
 // Contexte donné à l'IA : un condensé des données de l'intranet (lecture seule).
 function dataDigest() {
@@ -2978,26 +2999,34 @@ function dataDigest() {
   return L.join('\n').slice(0, 60000);
 }
 const PAGE_RX = /\[(conseils|actions|commissions|partenariats|adherents|finances|planning|annuaire|dashboard)\]/g;
-const chatHTML = t => esc(t).replace(/\n/g, '<br>').replace(PAGE_RX, (m, k) => `<a href="#${k}" class="chat-go" data-chatgo="${k}">${esc(TITLES[k] || k)}</a>`);
+const chatHTML = t => esc(t).replace(/(https:\/\/(?:drive|docs)\.google\.com\/[^\s<)]+)/g, u => `<a href="${u}" target="_blank" rel="noopener" class="chat-go">ouvrir le document</a>`).replace(/\n/g, '<br>').replace(PAGE_RX, (m, k) => `<a href="#${k}" class="chat-go" data-chatgo="${k}">${esc(TITLES[k] || k)}</a>`);
 const curPage = () => (location.hash.slice(1) || 'dashboard');
 function saveRem(texte, nom) {
   const r = {id: 'rem-' + uid(), type: 'remarque', texte, de: ME.mid || '', nom: ME.mid ? nomDe(ME.mid) : (nom || ME.name || ''), page: curPage(), le: new Date().toISOString(), statut: 'nouvelle'};
   putItem('remarques', r); return r;
 }
 async function chatAsk(q) {
-  CHAT.msgs.push({who: 'me', t: q}); CHAT.busy = true; chatBubble();
+  CHAT.msgs.push({who: 'me', t: q});
+  const fid = /drive\.google\.com/.test(q) ? drvFolderId((q.match(/https:\/\/\S+/) || [''])[0]) : '';
+  if (fid) {
+    putItem('config', {...arcCfg(), folderId: fid, folderUrl: (q.match(/https:\/\/\S+/) || [''])[0], par: ME.name || '', le: new Date().toISOString()});
+    CHAT.msgs.push({who: 'ai', t: 'J\'ai enregistré ce dossier comme archives du syndicat. Vous pouvez maintenant me demander d\'y retrouver un document, par exemple « retrouve le courrier à la mairie de 2012 ». Je cherche dans les fichiers sans rien importer. Pour que je réponde, la personne connectée doit avoir accès à ce dossier dans son Drive.'});
+    chatBubble(); return;
+  }
+  CHAT.busy = true; chatBubble();
+  const arc = await arcSearch(q);
   const hist = CHAT.msgs.slice(-7, -1).map(m => (m.who === 'me' ? 'Question : ' : 'Réponse : ') + m.t).join('\n');
   try {
     const r = await CAP.sample(`Tu es l'assistant de l'intranet du SA13 et tu réponds aux conseillers. Deux sortes de questions :
 1. Sur le fonctionnement de l'intranet : réponds à partir du GUIDE.
-2. Sur le syndicat (actions, décisions des CA, commissions, partenaires, adhérents, finances, agenda) : réponds uniquement à partir des DONNÉES ci-dessous, avec les dates, noms et chiffres exacts qu'elles contiennent.
+2. Sur le syndicat (actions, décisions des CA, commissions, partenaires, adhérents, finances, agenda, documents d'archives) : réponds uniquement à partir des DONNÉES et des ARCHIVES DU DRIVE ci-dessous, avec les dates, noms et chiffres exacts qu'elles contiennent.
 Règles : français, 2 à 8 phrases ou une courte liste, texte brut sans Markdown. N'invente rien : si l'information n'est pas dans les données, dis-le et indique où elle devrait être saisie. Termine par le renvoi vers l'onglet concerné, écrit exactement entre crochets, par exemple [actions] ou [conseils] (onglets possibles : conseils, actions, commissions, partenariats, adherents, finances, planning, annuaire). Si la question demande une modification de l'intranet ou une fonction qui n'existe pas, dis-le franchement et propose de la transmettre comme remarque au bureau.
 Date du jour : ${todayISO()}. Page affichée : ${TITLES[curPage()] || curPage()}.
 GUIDE :
 ${GUIDE}
 DONNÉES :
 ${dataDigest()}
-${hist ? 'Échange précédent :\n' + hist + '\n' : ''}Question : ${q}`, {modelTier: 'default'});
+${arc && arc.err ? 'ARCHIVES DU DRIVE : recherche impossible (' + arc.err + ').\n' : arc ? 'ARCHIVES DU DRIVE (fichiers trouvés pour cette question ; cite le ou les fichiers utiles avec leur titre et leur lien exact, ne cite jamais un fichier absent de cette liste' + (bureauOuvert() ? '' : ' ; les documents financiers et la liste des adhérents sont réservés au bureau et ont été retirés') + ') :\n' + (arc.length ? arc.map(f => `- ${f.titre} (${f.date}) ${f.url}${f.extrait ? ' — ' + f.extrait : ''}`).join('\n') : 'aucun fichier trouvé') + '\n' : ''}${hist ? 'Échange précédent :\n' + hist + '\n' : ''}Question : ${q}`, {modelTier: 'default'});
     CHAT.msgs.push({who: 'ai', t: (r && r.text || '').trim() || 'Pas de réponse.', q});
   } catch (e) { if (e && e.code === 'not_granted') CAP.sample = false; CHAT.msgs.push({who: 'ai', t: errMsg(e), q}); }
   CHAT.busy = false; chatBubble(); setTimeout(() => { const i = $('chat-in'); if (i) i.focus(); }, 0);
