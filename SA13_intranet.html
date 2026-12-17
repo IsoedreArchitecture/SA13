@@ -210,8 +210,10 @@ dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-w
 dialog .foot .btn-danger{margin-right:auto}
 .multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}
 .multi label{flex-direction:row;align-items:center;gap:8px;font-weight:400;color:var(--ink);font-size:14px;min-height:32px}
-.page.locked>:not(.bureau-lock){display:none!important}.lock-card{max-width:460px;margin:40px auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.lock-card>i{font-size:34px;color:var(--orange)}.lock-card h3{font:600 20px var(--disp);text-transform:uppercase;margin:0}.lock-form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}.lock-err{color:var(--red);font-weight:600;margin:0}
+.page.locked>:not(.bureau-lock){display:none!important}.lock-card{max-width:460px;margin:40px auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.lock-card>i{font-size:34px;color:var(--orange)}.lock-card h3{font:600 20px var(--disp);text-transform:uppercase;margin:0}.lock-form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}.pw-show{display:flex!important;flex-direction:row!important;gap:8px;align-items:center;font-size:13px;color:var(--text-muted);cursor:pointer;justify-content:flex-start}.pw-show input{width:18px;height:18px;accent-color:var(--orange)}
+.lock-err{color:var(--red);font-weight:600;margin:0}
 .lock-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:14px;border-radius:10px;background:light-dark(#F2EEE9,#232A2A);font-size:13px}.lock-bar i{color:var(--orange);margin-right:6px}
+.anciens summary{cursor:pointer;padding:4px 0}.anciens .action-item{align-items:center}.elus-res{border-top:1px solid var(--border,#ddd);padding-top:10px;display:flex;flex-direction:column;gap:6px}.elus-res .chk{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;font-weight:400;font-size:14px;color:var(--text)}.elus-res .chk input{width:18px;height:18px;flex:none;accent-color:var(--orange)}
 .chat-fab{position:fixed;right:20px;bottom:20px;z-index:60;width:56px;height:56px;border-radius:50%;border:none;background:var(--orange);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;transition:transform .15s}.chat-fab:hover{transform:translateY(-2px)}.chat-fab:focus-visible{outline:3px solid var(--head);outline-offset:3px}
 .chat-badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--head);color:#fff;font:700 12px/22px Inter,sans-serif}
 .chat-panel{position:fixed;right:20px;bottom:20px;z-index:60;width:min(380px,calc(100vw - 24px));height:min(540px,calc(100vh - 40px));display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden}
@@ -622,9 +624,10 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <section class="page" id="page-annuaire">
     <div class="page-head">
       <div><h2>Annuaire du conseil</h2><p id="badge-conseillers">—</p></div>
-      <button class="btn btn-primary" data-add="membres"><i class="ti ti-plus"></i>Membre</button>
+      <div class="toolbar"><button class="btn" data-elus><i class="ti ti-checkbox"></i>Vérifier d'après l'AG élective</button><button class="btn btn-primary" data-add="membres"><i class="ti ti-plus"></i>Membre</button></div>
     </div>
     <div class="annuaire-grid" id="annuaire-grid"></div>
+    <div id="annuaire-anciens"></div>
   </section>
 
 </main>
@@ -742,7 +745,7 @@ const statBadgeC = s => s === 'Publié' ? 'badge-green' : s === 'En validation' 
 const STATUTS_P = ['Prospect', 'En instruction', 'Attente CSP', 'Actif'];
 const isLate = a => a.statut !== 'Fait' && a.echeance && a.echeance < todayISO();
 const sorted = (arr, k) => [...arr].sort((a, b) => String(a[k] || '9999').localeCompare(String(b[k] || '9999')));
-const membresTri = () => [...S.membres].sort((a, b) => (a.ordre || 99) - (b.ordre || 99) || a.nom.localeCompare(b.nom));
+const membresTri = () => S.membres.filter(m => !m.ancien).sort((a, b) => (a.ordre || 99) - (b.ordre || 99) || a.nom.localeCompare(b.nom));
 const typeIcon = {ca: 'ti-users', comm: 'ti-git-branch', event: 'ti-confetti'};
 const typeClass = {ca: 'tl-dot-orange', comm: 'tl-dot-navy', event: 'tl-dot-green'};
 const empty = t => `<p class="empty">${t}</p>`;
@@ -1021,6 +1024,9 @@ function renderAnnuaire() {
       <div style="min-width:0"><div class="contact-name">${esc(m.nom)}</div><div class="contact-role">${esc(m.role)}</div>
       ${m.email ? `<div class="contact-meta">${esc(m.email)}</div>` : ''}${m.tel ? `<div class="contact-meta">${esc(m.tel)}</div>` : ''}</div>
     </div>`).join('');
+  const anc = S.membres.filter(m => m.ancien).sort((a, b) => (b.ancienDepuis || '').localeCompare(a.ancienDepuis || '') || a.nom.localeCompare(b.nom));
+  $('annuaire-anciens').innerHTML = anc.length ? `<details class="card anciens"><summary><b>Anciens conseillers (${anc.length})</b> <span class="tl-sub">hors quorum, conservés pour l'historique</span></summary>
+    ${anc.map(m => `<div class="action-item"><div class="action-body click" data-edit="membres" data-id="${esc(m.id)}"><div class="action-title">${esc(m.nom)}</div><div class="action-meta"><span>${esc(m.role || '')}</span><span>${esc(m.ancienMotif || 'Ancien conseiller')}${m.ancienDepuis ? ' · ' + esc(fmtD(m.ancienDepuis)) : ''}</span></div></div><button class="btn btn-sm" data-reintegrer="${esc(m.id)}">Réintégrer</button></div>`).join('')}</details>` : '';
 }
 
 function renderPlanning() {
@@ -1180,7 +1186,7 @@ const FORMS = {
   membres: {title: 'Membre du CA', fields: () => [
     {k: 'nom', l: 'Nom', req: 1}, {k: 'initiales', l: 'Initiales'}, {k: 'role', l: 'Fonction'},
     {k: 'email', l: 'E-mail', type: 'email'}, {k: 'tel', l: 'Téléphone', type: 'tel'}, {k: 'ordre', l: 'Ordre d\'affichage', type: 'number'},
-    {k: 'votant', l: 'Membre votant', type: 'checkbox'}], blank: () => ({nom: '', initiales: '', role: 'Conseiller', email: '', tel: '', ordre: 50, votant: true})}
+    {k: 'votant', l: 'Membre votant', type: 'checkbox'}, {k: 'ancien', l: 'Ancien conseiller (hors annuaire et hors quorum)', type: 'checkbox'}], blank: () => ({nom: '', initiales: '', role: 'Conseiller', email: '', tel: '', ordre: 50, votant: true})}
 };
 
 const dlg = $('dlg'), form = $('dlg-form');
@@ -2739,6 +2745,71 @@ async function drvPull(files) {
   return n;
 }
 const drvLinkedIds = () => new Set([...S.conseils, ...S.ag].flatMap(o => Object.values(o.drvDocs || {}).map(l => l.fileId)));
+/* ---------- Annuaire : conseillers élus d'après l'AG élective ---------- */
+// On ne supprime personne : un conseiller non réélu passe en « ancien conseiller » (ancien: true, votant: false), sort du quorum et reste consultable.
+const ELUS = {src: '', texte: '', res: null, busy: false};
+const conseillersElus = () => membresTri().filter(m => m.votant !== false);
+function elusMatch(noms) {
+  const N = noms.map(n => normT(n));
+  const has = m => { const parts = normT(m.nom).split(' ').filter(w => w.length > 2); return N.some(n => parts.length && parts.every(p => n.includes(p))) || N.some(n => parts.length && n.includes(parts[parts.length - 1]) && parts.length === 1); };
+  const membres = conseillersElus();
+  const elus = membres.filter(has), sortants = membres.filter(m => !has(m));
+  const nouveaux = noms.filter(n => !S.membres.some(m => { const parts = normT(m.nom).split(' ').filter(w => w.length > 2); return parts.length && parts.every(p => normT(n).includes(p)); }));
+  return {elus, sortants, nouveaux, noms};
+}
+async function elusAnalyse(texte) {
+  if (CAP.sample) {
+    try {
+      const r = await CAP.sample(`Voici le procès-verbal ou le compte rendu d'une assemblée générale élective du SA13. Donne la liste des personnes élues ou réélues au conseil d'administration à l'issue du vote. N'ajoute pas les candidats non élus, ni les membres sortants, ni les personnes simplement présentes. Réponds uniquement par un tableau JSON de noms complets, par exemple ["Prénom NOM", "Prénom NOM"]. S'il n'y a pas de résultat d'élection dans le texte, réponds [].
+
+${texte.slice(0, 30000)}`, {modelTier: 'default'});
+      const m = (r && r.text || '').match(/\[[\s\S]*\]/); const L = m ? JSON.parse(m[0]) : [];
+      if (Array.isArray(L)) return L.map(String).filter(Boolean);
+    } catch (e) { if (e && e.code === 'not_granted') CAP.sample = false; }
+  }
+  // Sans IA : on retient les membres actuels dont le nom figure dans le texte.
+  return conseillersElus().filter(m => normT(texte).includes(normT(m.nom).split(' ').filter(w => w.length > 2).pop() || '#')).map(m => m.nom);
+}
+function elusDialog() {
+  const ags = S.ag.filter(a => (a.pv || '').trim()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  openDialog('Conseillers élus à l\'AG élective', `<p class="hint">Collez le procès-verbal de l'AG élective (ou choisissez une AG saisie dans l'intranet). L'intranet relève les élus, les compare à l'annuaire et vous propose la liste avant tout changement. Les conseillers non réélus ne sont pas supprimés : ils passent en « anciens conseillers » et sortent du quorum.</p>
+    ${ags.length ? `<label>AG enregistrée<select class="inp" id="f-elag"><option value="">— Coller un texte —</option>${ags.map(a => `<option value="${esc(a.id)}">${esc(agLabel(a))}</option>`).join('')}</select></label>` : ''}
+    <label>Texte du PV ou liste des élus<textarea class="inp" id="f-eltx" rows="9" placeholder="Résultats du vote : sont élus au conseil d'administration…"></textarea></label>
+    <div id="f-elres"></div>`, 'Analyser', () => {
+    const tx = $('f-eltx').value.trim(); if (!tx) { toast('Collez d\'abord le PV ou la liste des élus'); return false; }
+    if (ELUS.res && ELUS.texte === tx) { elusApply(); return; }
+    ELUS.texte = tx; $('f-elres').innerHTML = '<p class="hint">Analyse en cours…</p>';
+    elusAnalyse(tx).then(noms => { ELUS.res = elusMatch(noms); ELUS.src = $('f-elag') ? $('f-elag').value : ''; elusShow(); });
+    return false;
+  }, null, true);
+  const sel = $('f-elag'); if (sel) sel.addEventListener('change', () => { const a = S.ag.find(x => x.id === sel.value); if (a) $('f-eltx').value = a.pv; ELUS.res = null; $('f-elres').innerHTML = ''; });
+  $('f-eltx').addEventListener('input', () => { if (ELUS.res) { ELUS.res = null; $('f-elres').innerHTML = ''; elusBtn('Analyser'); } });
+}
+const elusBtn = l => { const b = document.querySelector('dialog[open] button[type=submit]'); if (b) b.textContent = l; };
+function elusShow() {
+  const R = ELUS.res, el = $('f-elres'); if (!el) return;
+  if (!R.noms.length) { el.innerHTML = '<p class="lock-err">Aucun élu trouvé dans ce texte. Vérifiez qu\'il contient bien le résultat du vote.</p>'; return; }
+  el.innerHTML = `<div class="elus-res"><p><b>${R.noms.length} élu${R.noms.length > 1 ? 's' : ''} relevé${R.noms.length > 1 ? 's' : ''} dans le texte.</b></p>
+    <p class="tl-sub">Restent au conseil (${R.elus.length}) : ${R.elus.map(m => esc(m.nom)).join(', ') || '—'}</p>
+    ${R.sortants.length ? `<p><b>Non retrouvés parmi les élus</b>, décochez ceux qui doivent rester :</p>${R.sortants.map(m => `<label class="chk"><input type="checkbox" data-elsort="${esc(m.id)}" checked> Passer ${esc(m.nom)} en ancien conseiller</label>`).join('')}` : '<p>Tous les conseillers de l\'annuaire figurent parmi les élus.</p>'}
+    ${R.nouveaux.length ? `<p><b>Élus absents de l'annuaire</b>, cochez ceux à ajouter :</p>${R.nouveaux.map((n, i) => `<label class="chk"><input type="checkbox" data-elnew="${i}" checked> Ajouter ${esc(n)} comme conseiller</label>`).join('')}` : ''}</div>`;
+  elusBtn('Appliquer');
+}
+function elusApply() {
+  const R = ELUS.res, ag = S.ag.find(x => x.id === ELUS.src), motif = 'Non réélu' + (ag ? ' à l\'' + agLabel(ag) : ' à l\'AG élective'), today = todayISO();
+  const sort = [...document.querySelectorAll('[data-elsort]:checked')].map(x => x.dataset.elsort);
+  const neu = [...document.querySelectorAll('[data-elnew]:checked')].map(x => R.nouveaux[+x.dataset.elnew]);
+  sort.forEach(id => { const m = S.membres.find(x => x.id === id); if (m) putItem('membres', {...m, ancien: true, votant: false, ancienDepuis: today, ancienMotif: motif}); });
+  neu.forEach(n => { const w = n.trim().split(/\s+/); putItem('membres', {id: 'm' + uid(), nom: n.trim(), initiales: w.map(x => x[0]).join('').slice(0, 2).toUpperCase(), role: 'Conseiller', email: '', tel: '', ordre: 50, votant: true, eluLe: today}); });
+  if (ag) saveAG({...ag, elus: R.noms}, true);
+  const v = conseillersElus().length;
+  toast(`${sort.length} ancien${sort.length > 1 ? 's' : ''} conseiller${sort.length > 1 ? 's' : ''}, ${neu.length} ajout${neu.length > 1 ? 's' : ''}. ${v} votants, quorum ${Math.floor(v / 2) + 1}.`);
+  ELUS.res = null;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-elus]')) { ELUS.res = null; elusDialog(); return; }
+  const r = e.target.closest('[data-reintegrer]'); if (r) { e.stopPropagation(); const m = S.membres.find(x => x.id === r.dataset.reintegrer); if (m) putItem('membres', {...m, ancien: false, votant: true, ancienDepuis: '', ancienMotif: ''}); }
+}, true);
 /* ---------- Espace bureau : Adhérents et Finances ---------- */
 // Deux verrous. 1) Règles de la base : les collections adherents, finances et bureau ne sont lisibles que par les éditeurs de l'artefact (le bureau) ;
 // pour les autres conseillers, la lecture est refusée par le serveur et les onglets disparaissent. 2) Mot de passe du bureau, demandé à l'ouverture des onglets
@@ -2764,19 +2835,27 @@ function applyBureau() {
     let lock = sec.querySelector('.bureau-lock'); if (!lock) { lock = document.createElement('div'); lock.className = 'bureau-lock'; sec.prepend(lock); }
     const acc = bureauAcces();
     sec.classList.toggle('locked', !bureauOuvert());
-    if (BUREAU.denied) lock.innerHTML = `<div class="card lock-card"><i class="ti ti-lock"></i><h3>Réservé au bureau</h3><p>Cet onglet n'est accessible qu'aux membres du bureau.</p></div>`;
-    else if (!BUREAU.unlocked) lock.innerHTML = `<div class="card lock-card"><i class="ti ti-lock"></i><h3>Espace bureau</h3>
+    let h;
+    if (BUREAU.denied) h = `<div class="card lock-card"><i class="ti ti-lock"></i><h3>Réservé au bureau</h3><p>Cet onglet n'est accessible qu'aux membres du bureau.</p></div>`;
+    else if (!BUREAU.unlocked) h = `<div class="card lock-card"><i class="ti ti-lock"></i><h3>Espace bureau</h3>
       <p>${acc ? 'Saisissez le mot de passe du bureau pour ouvrir les onglets Adhérents et Finances.' : 'Aucun mot de passe n\'est encore défini. Choisissez-le maintenant : il sera demandé à chaque membre du bureau, une fois par session.'}</p>
       <form class="lock-form" data-bureauform="${acc ? 'unlock' : 'set'}"><input class="inp" type="password" id="bur-pwd-${id}" autocomplete="${acc ? 'current-password' : 'new-password'}" placeholder="${acc ? 'Mot de passe' : 'Nouveau mot de passe (8 caractères au moins)'}" aria-label="Mot de passe du bureau" required>
       ${acc ? '' : `<input class="inp" type="password" id="bur-pwd2-${id}" autocomplete="new-password" placeholder="Confirmez le mot de passe" aria-label="Confirmation du mot de passe" required>`}
+      <label class="pw-show"><input type="checkbox" data-pwshow> Afficher le mot de passe</label>
       <button class="btn btn-primary"><i class="ti ti-lock-open"></i>${acc ? 'Ouvrir' : 'Définir le mot de passe'}</button></form>${BUREAU.err ? `<p class="lock-err">${esc(BUREAU.err)}</p>` : ''}</div>`;
-    else lock.innerHTML = `<div class="lock-bar"><span><i class="ti ti-lock-open"></i>Espace bureau ouvert pour cette session</span><span class="toolbar"><button class="btn btn-sm" data-bureau="change">Changer le mot de passe</button><button class="btn btn-sm" data-bureau="lock"><i class="ti ti-lock"></i>Verrouiller</button></span></div>`;
+    else h = `<div class="lock-bar"><span><i class="ti ti-lock-open"></i>Espace bureau ouvert pour cette session</span><span class="toolbar"><button class="btn btn-sm" data-bureau="change">Changer le mot de passe</button><button class="btn btn-sm" data-bureau="lock"><i class="ti ti-lock"></i>Verrouiller</button></span></div>`;
+    if (lock._h !== h) { lock._h = h; lock.innerHTML = h; }
   });
 }
 async function bureauSet(pwd) {
   const salt = uid() + uid(), hash = await pwdHash(pwd, salt);
   putItem('bureau', {id: 'acces', salt, hash, par: ME.name || '', le: new Date().toISOString()});
 }
+document.addEventListener('change', e => {
+  const c = e.target.closest('[data-pwshow]'); if (!c) return;
+  const box = c.closest('form, dialog, .lock-card') || document;
+  box.querySelectorAll('input[type=password], input[data-pw]').forEach(i => { i.dataset.pw = '1'; i.type = c.checked ? 'text' : 'password'; });
+});
 document.addEventListener('submit', async e => {
   const f = e.target.closest('[data-bureauform]'); if (!f) return; e.preventDefault();
   const id = f.closest('.page').id.replace('page-', ''), pwd = $('bur-pwd-' + id).value, acc = bureauAcces();
@@ -2795,7 +2874,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-bureau]'); if (!b) return;
   if (b.dataset.bureau === 'lock') { BUREAU.unlocked = false; try { sessionStorage.removeItem(LS + '-bureau'); } catch (er) {} applyBureau(); return; }
-  openDialog('Changer le mot de passe du bureau', '<label>Nouveau mot de passe<input class="inp" type="password" id="f-np" autocomplete="new-password" minlength="8" required></label><label>Confirmation<input class="inp" type="password" id="f-np2" autocomplete="new-password" required></label><p class="hint">Prévenez les autres membres du bureau : l\'ancien mot de passe ne fonctionnera plus.</p>', 'Enregistrer', () => {
+  openDialog('Changer le mot de passe du bureau', '<label>Nouveau mot de passe<input class="inp" type="password" id="f-np" autocomplete="new-password" minlength="8" required></label><label>Confirmation<input class="inp" type="password" id="f-np2" autocomplete="new-password" required></label><label class="pw-show"><input type="checkbox" data-pwshow> Afficher le mot de passe</label><p class="hint">Prévenez les autres membres du bureau : l\'ancien mot de passe ne fonctionnera plus.</p>', 'Enregistrer', () => {
     const a = $('f-np').value, c = $('f-np2').value;
     if (a.length < 8 || a !== c) { toast(a.length < 8 ? 'Au moins 8 caractères' : 'Les deux saisies ne correspondent pas'); return false; }
     bureauSet(a).then(() => toast('Mot de passe changé'));
