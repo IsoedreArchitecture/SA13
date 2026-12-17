@@ -308,6 +308,10 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .hm-c>i{position:absolute;inset:0;margin:auto;width:6px;height:6px;border-radius:50%;background:light-dark(#090E0E,#fff)}
 .hm-key{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}.hm-ech{font-size:12px;text-align:right}.hm-ech.late{color:var(--red);font-weight:600}
 @media(max-width:800px){.hm-row{grid-template-columns:92px minmax(0,1fr);gap:6px}.hm .av-num,.hm .hm-ech{display:none}.hm-cells{grid-template-columns:repeat(12,minmax(0,1fr))}.hm-lg{display:none}.hm-sm{display:inline}.hm-cells{gap:2px}}
+.pie-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.pie{width:150px;height:150px;flex:none}.pie path,.pie g{cursor:pointer;stroke:var(--surface,#fff);stroke-width:1.5}.pie path.dim{opacity:.3}
+.pie-n{font:700 22px Inter,sans-serif;fill:currentColor}.pie-l{font:11px Inter,sans-serif;fill:currentColor;opacity:.7}
+.pie-leg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center;font-size:13px}.pie-leg li{display:contents}.pie-leg .link-btn{display:inline-flex;align-items:center;gap:6px;min-height:28px}.pie-leg .link-btn.on{font-weight:700;text-decoration:underline}
+.typo-list{max-height:55vh;overflow:auto;display:grid;gap:6px}dialog label.typo-row{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;flex-direction:row}
 .av-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:14px}
 .av-h{font:700 13px/1.2 var(--disp);text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:0 0 10px}
 .av-row{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:10px;align-items:center;min-height:26px;font-size:13px}
@@ -775,6 +779,43 @@ function renderPartenariats() {
 }
 
 
+const TYPOS = [['Syndical', '#E8650A'], ['Administratif', '#3A6EA5'], ['Formation', '#2E8B57'], ['Événementiel', '#C99A0E'], ['Communication', '#8C5A3C'], ['Partenariats', '#1F9AA6'], ['Juridique', '#B23A48'], ['Autre', '#7D8590']];
+const TYPO_NC = ['Non classé', 'light-dark(#D6CFC6,#3A4242)'];
+const typeOf = a => a.type || (a.syndicale ? 'Syndical' : '');
+const TYPO_RX = [['Partenariats', /partenai|sponsor|m[ée]c[ée]n|\bpack\b/i], ['Événementiel', /f[êe]te|soir[ée]e|[ée]v[ée]nement|salon|petit.d[ée]j|visite|inaugur|ap[ée]ro|repas|c[ée]r[ée]monie|voeux|vœux/i],
+  ['Formation', /formation|atelier|webinaire|conf[ée]rence|cours\b|[ée]cole|ensa|\bcycle\b/i], ['Communication', /linkedin|newsletter|communic|presse|article|site internet|\bpost\b|r[ée]seaux/i],
+  ['Juridique', /juridi|avocat|contentieux|d[ée]ontolog|litige|signature de complaisance|r[ée]glement/i], ['Syndical', /unsfa|syndic|cotis|adh[ée]r|\bag[eo]?\b|assembl[ée]e|statuts?|ordre des architectes|mandat|[ée]lection|repr[ée]sent/i],
+  ['Administratif', /tr[ée]sor|compta|banque|budget|factur|assurance|administr|courrier|archiv|compte.rendu|\bcr\b|\bodj\b|mail|drive|bureau|locaux/i]];
+const typoGuess = a => { const t = [a.titre, a.tempsNote].join(' '); const m = TYPO_RX.find(([, rx]) => rx.test(t)); return m ? m[0] : 'Autre'; };
+let TYPF = '';
+function typoPie() {
+  const A = S.actions, n = A.length; if (!n) return '';
+  const cats = [...TYPOS, TYPO_NC].map(([k, col]) => ({k, col, v: A.filter(a => (typeOf(a) || 'Non classé') === k).length})).filter(c => c.v);
+  let ang = 0; const R = 60, r = 34, cx = 70, cy = 70;
+  const pt = (a, rad) => [cx + rad * Math.sin(a), cy - rad * Math.cos(a)].map(x => x.toFixed(2)).join(' ');
+  const arcs = cats.map(c => { const a0 = ang, a1 = ang + c.v / n * Math.PI * 2; ang = a1;
+    if (c.v === n) return `<g data-acttype="${esc(c.k)}"><circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="${c.col}" stroke-width="${R - r}"><title>${esc(c.k)} : ${c.v}</title></circle></g>`;
+    const big = a1 - a0 > Math.PI ? 1 : 0;
+    return `<path data-acttype="${esc(c.k)}" class="${TYPF && TYPF !== c.k ? 'dim' : ''}" fill="${c.col}" d="M ${pt(a0, R)} A ${R} ${R} 0 ${big} 1 ${pt(a1, R)} L ${pt(a1, r)} A ${r} ${r} 0 ${big} 0 ${pt(a0, r)} Z"><title>${esc(c.k)} : ${c.v} (${Math.round(c.v * 100 / n)} %)</title></path>`; }).join('');
+  const nc = A.filter(a => !typeOf(a)).length;
+  return `<div><h4 class="av-h">Répartition par typologie</h4><div class="pie-wrap"><svg class="pie" viewBox="0 0 140 140" role="img" aria-label="Répartition des ${n} actions par typologie">${arcs}<text x="70" y="68" text-anchor="middle" class="pie-n">${n}</text><text x="70" y="84" text-anchor="middle" class="pie-l">actions</text></svg>
+    <ul class="pie-leg">${cats.map(c => `<li><button class="link-btn ${TYPF === c.k ? 'on' : ''}" data-acttype="${esc(c.k)}" aria-pressed="${TYPF === c.k}"><i class="av-dot" style="background:${c.col}"></i>${esc(c.k)}</button><b>${c.v}</b><span class="tl-sub">${Math.round(c.v * 100 / n)} %</span></li>`).join('')}</ul></div>
+    ${TYPF ? `<p class="hint">Tableau filtré sur « ${esc(TYPF)} ». <button class="link-btn" data-acttype="">Tout afficher</button></p>` : '<p class="hint">Cliquez une typologie pour filtrer le tableau.</p>'}
+    ${nc ? `<p class="hint">${nc} action${nc > 1 ? 's' : ''} sans typologie. <button class="btn btn-sm" data-typoauto><i class="ti ti-wand"></i>Proposer une typologie d'après l'intitulé</button></p>` : ''}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-acttype]');
+  if (b && b.closest('#act-viz')) { const k = b.dataset.acttype; TYPF = TYPF === k ? '' : k; renderActions(); return; }
+  if (e.target.closest('[data-typoauto]')) {
+    const todo = S.actions.filter(a => !typeOf(a));
+    if (!todo.length) return;
+    const g = todo.map(a => ({a, t: typoGuess(a)}));
+    openDialog('Typologie proposée', `<p class="hint">Proposition d'après l'intitulé de chaque action. Corrigez avant d'enregistrer.</p><div class="typo-list">${g.map(({a, t}, i) => `<label class="typo-row"><span>${esc(a.titre)}</span><select class="inp" data-typo-i="${i}">${TYPOS.map(([k]) => `<option ${k === t ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>`).join('')}</div>`, 'Enregistrer ' + g.length + ' typologie' + (g.length > 1 ? 's' : ''), () => {
+      document.querySelectorAll('[data-typo-i]').forEach(s => { const {a} = g[+s.dataset.typoI]; putItem('actions', {...a, type: s.value}); });
+      toast('Typologies enregistrées');
+    }, null, true);
+  }
+});
 function renderActViz() {
   const el = $('act-viz'); if (!el) return;
   const A = S.actions, n = A.length;
@@ -795,6 +836,7 @@ function renderActViz() {
     <div class="av-grid">
       <div><h4 class="av-h">Par responsable</h4>${rows.map(([r, o]) => `<div class="av-row"><span class="av-name" title="${esc(r)}">${esc(r)}</span><span class="av-track"><span class="av-mini" style="width:${(o.f + o.c + o.a) * 100 / max}%">${seg('f', o.f, 'Fait')}${seg('c', o.c, 'En cours')}${seg('a', o.a, 'À faire')}</span></span><span class="av-num">${o.f}/${o.f + o.c + o.a}${o.l ? ` <b class="av-l" title="en retard">${o.l}</b>` : ''}</span></div>`).join('')}</div>
       <div><h4 class="av-h">Actions terminées, 12 derniers mois</h4><div class="av-cols" role="img" aria-label="Actions terminées par mois">${mois.map(m => `<div class="av-col" title="${m.l} : ${m.v}"><span class="av-v">${m.v || ''}</span><span class="av-colbar" style="height:${m.v * 100 / mmax}%"></span><span class="av-m">${m.l}</span></div>`).join('')}</div></div>
+      ${typoPie()}
     </div>`;
 }
 
@@ -828,9 +870,9 @@ function renderActions() {
   const resp = [...new Set(S.actions.map(a => a.resp).filter(Boolean))].sort();
   sel.innerHTML = '<option value="">Tous les responsables</option>' + resp.map(r => `<option ${r === cur ? 'selected' : ''}>${esc(r)}</option>`).join('');
   const fs = $('filter-status').value;
-  const rows = sorted(S.actions, 'echeance').filter(a => (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : fs === 'synd' ? a.syndicale : a.statut === fs)));
+  const rows = sorted(S.actions, 'echeance').filter(a => (!TYPF || (typeOf(a) || 'Non classé') === TYPF) && (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : fs === 'synd' ? a.syndicale : a.statut === fs)));
   $('actions-table').innerHTML = rows.map(a => `<tr class="click" data-edit="actions" data-id="${esc(a.id)}">
-    <td style="font-weight:500">${esc(a.titre)}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
+    <td style="font-weight:500">${esc(a.titre)}${typeOf(a) && typeOf(a) !== 'Syndical' ? `<span class="badge badge-grey" style="margin-left:6px">${esc(typeOf(a))}</span>` : ''}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
     <td class="hide-sm" style="color:var(--text-muted)">${esc(a.seance)}</td><td>${esc(a.resp)}</td>
     <td style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'};white-space:nowrap">${esc(fmtD(a.echeance))}</td>
     <td><button class="badge ${statBadgeA(a.statut)}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button></td></tr>`).join('')
@@ -962,8 +1004,8 @@ const FORMS = {
   actions: {title: 'Action', fields: () => [
     {k: 'titre', l: 'Intitulé', req: 1}, {k: 'resp', l: 'Responsable', type: 'select', opts: respOpts()},
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceTxt', l: 'Échéance en clair (si pas de date)'}, {k: 'statut', l: 'Statut', type: 'select', opts: ['À faire', 'En cours', 'Fait']},
-    {k: 'seance', l: 'Séance'}, {k: 'syndicale', l: 'Action syndicale (temps refacturable à l\'UNSFA)', type: 'checkbox'},
-    {k: 'heures', l: 'Temps passé, en heures (action syndicale)', type: 'number', step: '0.25'}, {k: 'tempsNote', l: 'Détail du temps (dates, réunions, déplacements)'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', seance: '', syndicale: false, heures: 0, tempsNote: ''})},
+    {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'seance', l: 'Séance'}, {k: 'syndicale', l: 'Action syndicale (temps refacturable à l\'UNSFA)', type: 'checkbox'},
+    {k: 'heures', l: 'Temps passé, en heures (action syndicale)', type: 'number', step: '0.25'}, {k: 'tempsNote', l: 'Détail du temps (dates, réunions, déplacements)'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', type: '', seance: '', syndicale: false, heures: 0, tempsNote: ''})},
   partenaires: {title: 'Partenaire', fields: () => [
     {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze', ['', 'À préciser']]},
     {k: 'pole', l: 'Pôle', type: 'select', opts: ['Pôle 1', 'Pôle 2', 'Pôle 3', 'Pôle 4', 'Pôle 5']},
