@@ -312,6 +312,13 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .pie-n{font:700 22px Inter,sans-serif;fill:currentColor}.pie-l{font:11px Inter,sans-serif;fill:currentColor;opacity:.7}
 .pie-leg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center;font-size:13px}.pie-leg li{display:contents}.pie-leg .link-btn{display:inline-flex;align-items:center;gap:6px;min-height:28px}.pie-leg .link-btn.on{font-weight:700;text-decoration:underline}
 .typo-list{max-height:55vh;overflow:auto;display:grid;gap:6px}dialog label.typo-row{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;flex-direction:row}
+.fin-svg{width:100%;height:auto;display:block;margin-top:6px}.fin-svg .g{stroke:light-dark(#E6E0D8,#2A3232);stroke-width:1}.fin-svg .g.z{stroke:light-dark(#9A9289,#6A7272)}
+.fin-svg .ax{font:11px Inter,sans-serif;fill:light-dark(#6B655E,#A9B0B0)}.fin-svg .vl{font:600 11px Inter,sans-serif;fill:currentColor}
+.fin-svg .ln{fill:none;stroke:light-dark(#090E0E,#F2EEE9);stroke-width:2}.fin-svg circle.pos{fill:light-dark(#090E0E,#F2EEE9)}.fin-svg circle.neg{fill:var(--red,#C62828)}
+:root{--fin-r:light-dark(#2E7D4F,#4CAF7A);--fin-d:#E8650A}.fin-res{background:light-dark(#090E0E,#F2EEE9)}
+.fin-row{display:grid;grid-template-columns:170px minmax(0,1fr) 92px;gap:10px;align-items:center;min-height:28px;font-size:13px}.fin-bars{display:grid;gap:2px}.fin-bars span{display:block;height:9px;border-radius:2px;min-width:1px}.fin-bars .prev{background:light-dark(#CFC8BF,#4A5252);height:5px}
+.fin-line{display:grid;grid-template-columns:minmax(0,1fr) 140px 36px;gap:6px;margin-bottom:6px}.fin-paste{display:grid;gap:6px;margin:6px 0}.inp-sm{min-height:32px;padding:4px 8px;width:auto;display:inline-block}
+@media(max-width:800px){.fin-row{grid-template-columns:110px minmax(0,1fr) 80px}.fin-line{grid-template-columns:minmax(0,1fr) 100px 36px}}
 .av-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:14px}
 .av-h{font:700 13px/1.2 var(--disp);text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:0 0 10px}
 .av-row{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:10px;align-items:center;min-height:26px;font-size:13px}
@@ -378,6 +385,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     <a class="nav-item" data-page="commissions" tabindex="0"><i class="ti ti-users-group"></i><span>Commissions</span></a>
     <a class="nav-item" data-page="partenariats" tabindex="0"><i class="ti ti-building-store"></i><span>Partenariats</span></a>
     <a class="nav-item" data-page="adherents" tabindex="0"><i class="ti ti-id-badge-2"></i><span>Adhérents</span></a>
+    <a class="nav-item" data-page="finances" tabindex="0"><i class="ti ti-coin-euro"></i><span>Finances</span></a>
     <a class="nav-item" data-page="planning" tabindex="0"><i class="ti ti-calendar-event"></i><span>Planning</span></a>
     <a class="nav-item" data-page="annuaire" tabindex="0"><i class="ti ti-address-book"></i><span>Annuaire</span></a>
   </nav>
@@ -548,6 +556,20 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     </div>
   </section>
 
+  <!-- FINANCES -->
+  <section class="page" id="page-finances">
+    <div class="page-head">
+      <div><h2>Finances</h2><p>Comptes de chaque exercice, évolution sur plusieurs années et rapport financier pour l'AG.</p></div>
+      <button class="btn btn-primary" id="btn-new-fy"><i class="ti ti-plus"></i>Exercice</button>
+    </div>
+    <div id="fin-main"></div>
+    <div class="stat-grid" id="fin-kpi"></div>
+    <div class="card act-viz" id="fin-chart"></div>
+    <div class="card act-viz" id="fin-postes"></div>
+    <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-table"></i>Exercices</div><span class="tl-sub">Cliquez une ligne pour saisir ou corriger les comptes</span></div>
+      <div class="scroll"><table><thead><tr><th>Exercice</th><th>Adhérents</th><th>Recettes</th><th>Dépenses</th><th>Résultat</th><th class="hide-sm">Source</th></tr></thead><tbody id="fin-table"></tbody></table></div></div>
+    <div class="card" id="fin-bilan-card"></div>
+  </section>
   <!-- ADHÉRENTS -->
   <section class="page" id="page-adherents">
     <div class="page-head">
@@ -560,6 +582,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <div class="stat-card stat-danger"><div class="stat-label">À relancer</div><div class="stat-value" id="adh-rel">0</div></div>
       <div class="stat-card"><div class="stat-label">Échéance sous 30 jours</div><div class="stat-value" id="adh-ech">0</div></div>
     </div>
+    <div class="card act-viz" id="adh-evo"></div>
     <div class="com-bar">
       <div class="seg" role="group" aria-label="Filtre"><button class="btn btn-sm" data-adhf="tous">Tous</button><button class="btn btn-sm" data-adhf="À jour">À jour</button><button class="btn btn-sm" data-adhf="À relancer">À relancer</button><button class="btn btn-sm" data-adhf="Sans cotisation">Sans cotisation</button><button class="btn btn-sm" data-adhf="radies">Anciens</button></div>
       <input class="inp com-search" id="adh-q" type="search" placeholder="Rechercher un nom, une agence, une ville">
@@ -632,9 +655,10 @@ const DEFAULTS = {
   commissions: [],
   conseils: [],
   ag: [],
-  adherents: []
+  adherents: [],
+  finances: []
 };
-const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents'];
+const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances'];
 const S = {};
 COLLS.forEach(c => S[c] = DEFAULTS[c].map(x => ({...x})));
 
@@ -996,7 +1020,7 @@ function comCard(c, t) {
   }
 }
 
-function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); }
+function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); }
 
 /* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
 const respOpts = () => ['', ...membresTri().map(m => m.nom)];
@@ -2101,6 +2125,164 @@ const adhEtat = a => {
 const adhBadge = s => s === 'À jour' ? 'badge-green' : s === 'À relancer' ? 'badge-red' : s === 'Radié' ? 'badge-grey' : 'badge-amber';
 const adhAJour = () => S.adherents.map(normAdh).filter(a => adhEtat(a) === 'À jour').length;
 function saveAdh(a) { putItem('adherents', a); }
+/* ---------- Finances : exercices, graphiques, bilan financier pour l'AG ---------- */
+const POSTES_R = ['Cotisations adhérents', 'Partenariats industriels', 'Subventions', 'Locations (salle, bureaux, scanner)', 'Événements', 'Formation', 'Dons', 'Produits financiers', 'Autres recettes'];
+const POSTES_D = ['Reversement UNSFA', 'Salaires et charges', 'Loyer, charges et entretien des locaux', 'Assurances', 'Honoraires (expert-comptable…)', 'Événements', 'Communication et site internet', 'Déplacements', 'Fournitures et télécoms', 'Frais bancaires', 'Autres dépenses'];
+const normFin = f => ({annee: 0, recettes: [], depenses: [], budgetR: [], budgetD: [], adherents: '', tresorerie: '', source: '', note: '', bilan: '', ...f});
+const FINUI = {y: 0};
+const sumL = l => (l || []).reduce((t, x) => t + (+x.montant || 0), 0);
+const eur = v => (Math.round(v) || 0).toLocaleString('fr-FR') + ' €';
+const finSorted = () => S.finances.map(normFin).sort((a, b) => a.annee - b.annee);
+const finOf = y => { const f = S.finances.find(x => +x.annee === +y); return f ? normFin(f) : null; };
+const finComplet = f => f.recettes.length > 1 || f.depenses.length > 1;
+function adhParAnnee() {
+  const m = {};
+  finSorted().forEach(f => { if (f.adherents !== '' && f.adherents != null) m[f.annee] = {n: +f.adherents, src: 'bilan'}; });
+  const calc = {}; S.adherents.forEach(a => (a.cotisations || []).forEach(c => { const y = +c.annee; if (y) (calc[y] = calc[y] || new Set()).add(a.id); }));
+  Object.entries(calc).forEach(([y, s]) => { if (!m[y] || s.size > m[y].n) m[y] = {n: s.size, src: 'cotisations'}; });
+  return Object.entries(m).map(([y, o]) => ({y: +y, ...o})).sort((a, b) => a.y - b.y);
+}
+function svgBars(rows, opt) {
+  // rows: [{l, v:[...]}], opt: {cols:[{c,l}], h, line}
+  const W = 720, H = opt.h || 240, P = {l: 52, r: 10, t: 14, b: 28}, n = rows.length; if (!n) return '';
+  const max = Math.max(1, ...rows.flatMap(r => r.v.map(x => Math.abs(x || 0))), ...(opt.line ? rows.map(r => Math.abs(r.line || 0)) : []));
+  const min = opt.line ? Math.min(0, ...rows.map(r => r.line || 0)) : 0;
+  const span = max - min, y = v => P.t + (max - v) / span * (H - P.t - P.b);
+  const bw = (W - P.l - P.r) / n, k = rows[0].v.length, gw = Math.min(bw * 0.8, 26 * k), w = gw / k;
+  const ticks = 4, tk = [...Array(ticks + 1)].map((_, i) => min + span * i / ticks);
+  const fmt = v => Math.abs(v) >= 1000 ? Math.round(v / 1000) + ' k' : Math.round(v);
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="fin-svg" role="img" aria-label="${esc(opt.aria || '')}">`;
+  s += tk.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="g${v === 0 ? ' z' : ''}"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${fmt(v)}</text>`).join('');
+  rows.forEach((r, i) => {
+    const x0 = P.l + bw * i + (bw - gw) / 2;
+    r.v.forEach((v, j) => { if (v == null) return; const yy = y(Math.max(v, 0)), hh = Math.abs(y(v) - y(0)); s += `<rect x="${x0 + j * w + 1}" y="${yy}" width="${Math.max(2, w - 2)}" height="${Math.max(hh, .5)}" fill="${opt.cols[j].c}"${r.partiel ? ' fill-opacity=".45"' : ''}><title>${esc(r.l)} · ${esc(opt.cols[j].l)} : ${opt.money ? eur(v) : v}${r.partiel ? ' (données partielles)' : ''}</title></rect>`; });
+    if (opt.lab) s += `<text x="${x0 + gw / 2}" y="${y(Math.max(...r.v.filter(v => v != null), 0)) - 4}" text-anchor="middle" class="vl">${r.v[0] ?? ''}</text>`;
+    s += `<text x="${P.l + bw * i + bw / 2}" y="${H - 8}" text-anchor="middle" class="ax">${esc(r.l)}</text>`;
+  });
+  if (opt.line) { const pts = rows.map((r, i) => r.line == null ? null : [P.l + bw * i + bw / 2, y(r.line), r]).filter(Boolean);
+    if (pts.length > 1) s += `<polyline points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}" class="ln"/>`;
+    s += pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" class="${p[2].line < 0 ? 'neg' : 'pos'}"><title>${esc(p[2].l)} · résultat : ${eur(p[2].line)}</title></circle>`).join(''); }
+  return s + '</svg>';
+}
+function renderFinances() {
+  const el = $('fin-main'); if (!el) return;
+  const F = finSorted();
+  if (!FINUI.y || !F.some(f => f.annee === FINUI.y)) FINUI.y = (F.filter(finComplet).pop() || F.filter(f => f.recettes.length || f.depenses.length).pop() || F[F.length - 1] || {}).annee || anneeCour() - 1;
+  const cur = finOf(FINUI.y), prev = finOf(FINUI.y - 1);
+  const R = cur ? sumL(cur.recettes) : 0, D = cur ? sumL(cur.depenses) : 0;
+  $('fin-kpi').innerHTML = `<div class="stat-card"><div class="stat-label">Recettes ${FINUI.y}</div><div class="stat-value">${eur(R)}</div></div>
+    <div class="stat-card"><div class="stat-label">Dépenses ${FINUI.y}</div><div class="stat-value">${eur(D)}</div></div>
+    <div class="stat-card ${R - D < 0 ? 'stat-danger' : ''}"><div class="stat-label">Résultat ${FINUI.y}</div><div class="stat-value">${eur(R - D)}</div></div>
+    <div class="stat-card"><div class="stat-label">Trésorerie fin ${FINUI.y}</div><div class="stat-value">${cur && cur.tresorerie !== '' ? eur(+cur.tresorerie) : '—'}</div></div>`;
+  const rows = F.map(f => ({l: String(f.annee), v: [sumL(f.recettes) || null, sumL(f.depenses) || null], line: (finComplet(f) && sumL(f.recettes) && sumL(f.depenses)) ? sumL(f.recettes) - sumL(f.depenses) : null, partiel: !finComplet(f)}));
+  const part = F.filter(f => !finComplet(f)).length;
+  $('fin-chart').innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-chart-bar"></i>Recettes et dépenses par exercice</div></div>
+    ${F.length ? svgBars(rows, {cols: [{c: 'var(--fin-r)', l: 'Recettes'}, {c: 'var(--fin-d)', l: 'Dépenses'}], line: true, money: true, aria: 'Recettes et dépenses par année'}) : empty('Aucun exercice saisi.')}
+    <div class="av-legend"><span><i class="av-dot" style="background:var(--fin-r)"></i>Recettes</span><span><i class="av-dot" style="background:var(--fin-d)"></i>Dépenses</span><span><i class="av-dot fin-res"></i>Résultat</span>${part ? `<span class="tl-sub">Barres claires : exercice incomplet (${part}), seules certaines lignes sont connues.</span>` : ''}</div>`;
+  // répartition par poste N vs N-1
+  const postes = (k) => { const m = {}; [[cur, 0], [prev, 1]].forEach(([f, i]) => f && f[k].forEach(l => { (m[l.poste] = m[l.poste] || [0, 0])[i] += +l.montant || 0; })); return Object.entries(m).sort((a, b) => b[1][0] - a[1][0]); };
+  const bloc = (t, k, c) => { const p = postes(k), mx = Math.max(1, ...p.flatMap(x => x[1])); return `<div><h4 class="av-h">${t}</h4>${p.map(([n, [a, b]]) => `<div class="fin-row"><span class="av-name" title="${esc(n)}">${esc(n)}</span><span class="fin-bars"><span style="width:${a * 100 / mx}%;background:${c}" title="${FINUI.y} : ${eur(a)}"></span><span class="prev" style="width:${b * 100 / mx}%" title="${FINUI.y - 1} : ${eur(b)}"></span></span><span class="av-num">${eur(a)}</span></div>`).join('') || '<p class="tl-sub">Aucune ligne.</p>'}</div>`; };
+  $('fin-postes').innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-list-details"></i>Détail par poste</div><label class="tl-sub">Exercice <select class="inp inp-sm" id="fin-y">${F.map(f => `<option ${f.annee === FINUI.y ? 'selected' : ''}>${f.annee}</option>`).join('')}</select></label></div>
+    <div class="av-grid">${bloc('Recettes', 'recettes', 'var(--fin-r)')}${bloc('Dépenses', 'depenses', 'var(--fin-d)')}</div><p class="hint">Barre pleine : ${FINUI.y}. Barre grise : ${FINUI.y - 1}.</p>`;
+  $('fin-table').innerHTML = [...F].reverse().map(f => { const r = sumL(f.recettes), d = sumL(f.depenses); return `<tr class="click" data-finedit="${f.annee}"><td><b>${f.annee}</b>${finComplet(f) ? '' : ' <span class="badge badge-grey">partiel</span>'}</td><td>${f.adherents !== '' ? f.adherents : '—'}</td><td>${r ? eur(r) : '—'}</td><td>${d ? eur(d) : '—'}</td><td style="color:${r && d && r - d < 0 ? 'var(--red)' : 'inherit'}">${r && d ? eur(r - d) : '—'}</td><td class="hide-sm tl-sub">${esc(f.source)}</td></tr>`; }).join('') || `<tr><td colspan="6">${empty('Aucun exercice. Ajoutez le premier avec « Exercice ».')}</td></tr>`;
+  // bilan financier AG
+  const ae = document.activeElement; if (ae && ae.id === 'fin-bilan') return;
+  $('fin-bilan-card').innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-report-money"></i>Bilan financier pour l'AG · exercice ${FINUI.y}</div></div>
+    <div class="toolbar">${CAP.sample !== false ? '<button class="btn btn-sm btn-primary" data-finbilan="ai"><i class="ti ti-sparkles"></i>Rédiger avec l\'IA</button>' : ''}<button class="btn btn-sm" data-finbilan="tpl"><i class="ti ti-template"></i>Bilan sans IA</button></div>
+    <textarea class="inp mail" rows="18" id="fin-bilan" placeholder="Générez le bilan : compte de résultat ${FINUI.y} comparé à ${FINUI.y - 1}, résultat, trésorerie, cotisations et budget prévisionnel ${FINUI.y + 1}.">${esc(cur ? cur.bilan : '')}</textarea>
+    <div class="toolbar"><button class="btn btn-sm" data-finbilan="copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-finbilan="print"><i class="ti ti-printer"></i>Imprimer / PDF / Word</button></div>
+    <p class="hint">Les montants viennent des exercices saisis ci-dessus. Relisez avec le trésorier ou la trésorière avant l'AG.</p>`;
+}
+function bilanFinTexte(y) {
+  const f = finOf(y) || normFin({annee: y}), p = finOf(y - 1), nx = finOf(y + 1);
+  const lignes = (k) => { const m = {}; [[f, 0], [p, 1]].forEach(([x, i]) => x && x[k].forEach(l => { (m[l.poste] = m[l.poste] || [0, 0])[i] += +l.montant || 0; })); return Object.entries(m); };
+  const tab = (k, t) => { const L = lignes(k); if (!L.length) return [];
+    const tot = L.reduce((a, [, v]) => [a[0] + v[0], a[1] + v[1]], [0, 0]);
+    return [t, `Poste | ${y} | ${y - 1} | Écart`, ...L.map(([n, [a, b]]) => `${n} | ${eur(a)} | ${p ? eur(b) : '—'} | ${p ? eur(a - b) : '—'}`), `Total | ${eur(tot[0])} | ${p ? eur(tot[1]) : '—'} | ${p ? eur(tot[0] - tot[1]) : '—'}`, '']; };
+  const R = sumL(f.recettes), D = sumL(f.depenses), res = R - D;
+  const bud = nx && (nx.budgetR.length || nx.budgetD.length) ? nx : (f.budgetR.length || f.budgetD.length ? {annee: y + 1, budgetR: f.budgetR, budgetD: f.budgetD} : null);
+  const L = [DOC_ORG, `RAPPORT FINANCIER ${y}`, `Assemblée générale ordinaire · exercice du 1er janvier au 31 décembre ${y}`, '',
+    'Synthèse', `Recettes : ${eur(R)}. Dépenses : ${eur(D)}. Résultat de l'exercice : ${res >= 0 ? 'excédent' : 'déficit'} de ${eur(Math.abs(res))}.`,
+    ...(f.tresorerie !== '' ? [`Trésorerie au 31 décembre ${y} : ${eur(+f.tresorerie)}${p && p.tresorerie !== '' ? ` (${eur(+p.tresorerie)} fin ${y - 1})` : ''}.`] : []),
+    ...(f.adherents !== '' ? [`Adhérents à jour de cotisation : ${f.adherents}${p && p.adherents !== '' ? ` (${p.adherents} en ${y - 1})` : ''}.`] : []), '',
+    ...tab('recettes', 'Recettes'), ...tab('depenses', 'Dépenses'),
+    ...(bud ? ['Budget prévisionnel ' + bud.annee, 'Poste | Recettes | Dépenses', ...bud.budgetR.map(l => `${l.poste} | ${eur(+l.montant)} | `), ...bud.budgetD.map(l => `${l.poste} |  | ${eur(+l.montant)}`), `Total | ${eur(sumL(bud.budgetR))} | ${eur(sumL(bud.budgetD))}`, ''] : []),
+    ...(f.note ? ['Commentaires sur l\'exercice', f.note, ''] : []),
+    'Résolution proposée', `L'assemblée générale approuve les comptes de l'exercice ${y} et donne quitus au trésorier pour sa gestion.`, 'Pour : ___ Contre : ___ Abstentions : ___', '',
+    'Signatures', 'La Trésorière | Le Président', `${((membresTri().find(m => /trésori/i.test(m.role || '')) || {}).nom) || '___'} | ${((membresTri().find(m => /^président$/i.test(m.role || '')) || {}).nom) || '___'}`, 'Signature : | Signature :'];
+  return L.join('\n');
+}
+const bilanFinPrompt = y => `Tu es le trésorier du Syndicat des Architectes des Bouches-du-Rhône (SA13). Rédige le rapport financier de l'exercice ${y} présenté à l'assemblée générale ordinaire, en français, ton sobre et factuel, à partir UNIQUEMENT des chiffres ci-dessous (n'invente aucun montant ni aucun fait).
+Garde EXACTEMENT la structure du document fourni (en-tête, tableaux au format « a | b | c », résolution, signatures) et ajoute sous la Synthèse un paragraphe « Analyse » de 6 à 10 phrases : évolution des recettes et des dépenses par rapport à ${y - 1}, postes qui expliquent l'écart, poids du reversement UNSFA, niveau de trésorerie, points de vigilance pour ${y + 1}. Si une donnée manque, dis-le simplement.
+Historique des exercices : ${finSorted().map(f => `${f.annee} : recettes ${eur(sumL(f.recettes))}, dépenses ${eur(sumL(f.depenses))}${f.adherents !== '' ? ', ' + f.adherents + ' adhérents' : ''}${finComplet(f) ? '' : ' (partiel)'}`).join(' ; ')}.
+Document à compléter :
+${bilanFinTexte(y)}`;
+function finLines(id, list, postes) {
+  return `<div class="fin-lines" id="${id}">${list.map(l => `<div class="fin-line"><input class="inp" list="${id}-dl" value="${esc(l.poste)}" placeholder="Poste" aria-label="Poste"><input class="inp" type="number" step="0.01" value="${esc(l.montant)}" placeholder="Montant €" aria-label="Montant"><button type="button" class="icon-btn del" data-finldel aria-label="Supprimer la ligne"><i class="ti ti-x"></i></button></div>`).join('')}</div>
+    <datalist id="${id}-dl">${postes.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+    <div class="toolbar"><button type="button" class="btn btn-sm" data-finladd="${id}"><i class="ti ti-plus"></i>Ligne</button><button type="button" class="btn btn-sm" data-finlpaste="${id}"><i class="ti ti-clipboard"></i>Coller depuis un tableur</button></div>`;
+}
+const readLines = id => [...document.querySelectorAll('#' + id + ' .fin-line')].map(r => { const [a, b] = r.querySelectorAll('input'); return {poste: a.value.trim(), montant: +String(b.value).replace(',', '.') || 0}; }).filter(l => l.poste || l.montant);
+function finForm(y) {
+  const f = finOf(y) || normFin({annee: y || anneeCour() - 1});
+  const isNew = !finOf(y);
+  openDialog(isNew ? 'Nouvel exercice' : 'Exercice ' + f.annee, `<div class="row"><label>Année<input class="inp" type="number" id="f-fy" value="${esc(f.annee)}" ${isNew ? '' : 'readonly'}></label><label>Adhérents à jour<input class="inp" type="number" id="f-fa" value="${esc(f.adherents)}"></label><label>Trésorerie au 31/12 (€)<input class="inp" type="number" step="0.01" id="f-ft" value="${esc(f.tresorerie)}"></label></div>
+    <h4 class="av-h">Recettes réalisées</h4>${finLines('fl-r', f.recettes, POSTES_R)}
+    <h4 class="av-h">Dépenses réalisées</h4>${finLines('fl-d', f.depenses, POSTES_D)}
+    <details class="points"><summary>Budget prévisionnel de cet exercice (${esc(f.annee)})</summary><h4 class="av-h">Recettes prévues</h4>${finLines('fl-br', f.budgetR, POSTES_R)}<h4 class="av-h">Dépenses prévues</h4>${finLines('fl-bd', f.budgetD, POSTES_D)}</details>
+    <label>Commentaires sur l'exercice<textarea class="inp" rows="3" id="f-fn">${esc(f.note)}</textarea></label>
+    <label>Source des chiffres<input class="inp" id="f-fs" value="${esc(f.source)}" placeholder="Ex. : compte de résultat validé par l'expert-comptable"></label>`, 'Enregistrer', () => {
+    const an = +$('f-fy').value; if (!an) { $('f-fy').focus(); return false; }
+    if (isNew && finOf(an)) { toast('Cet exercice existe déjà'); return false; }
+    const doc = {...f, id: 'fy-' + an, annee: an, adherents: $('f-fa').value === '' ? '' : +$('f-fa').value, tresorerie: $('f-ft').value === '' ? '' : +$('f-ft').value,
+      recettes: readLines('fl-r'), depenses: readLines('fl-d'), budgetR: readLines('fl-br'), budgetD: readLines('fl-bd'), note: $('f-fn').value.trim(), source: $('f-fs').value.trim()};
+    FINUI.y = an; putItem('finances', doc);
+  }, isNew ? null : () => delItem('finances', 'fy-' + f.annee), true);
+}
+form.addEventListener('click', e => {
+  const a = e.target.closest('[data-finladd]'); if (a) { const box = $(a.dataset.finladd); box.insertAdjacentHTML('beforeend', `<div class="fin-line"><input class="inp" list="${a.dataset.finladd}-dl" placeholder="Poste" aria-label="Poste"><input class="inp" type="number" step="0.01" placeholder="Montant €" aria-label="Montant"><button type="button" class="icon-btn del" data-finldel aria-label="Supprimer la ligne"><i class="ti ti-x"></i></button></div>`); box.lastElementChild.querySelector('input').focus(); return; }
+  const d = e.target.closest('[data-finldel]'); if (d) { d.closest('.fin-line').remove(); return; }
+  const p = e.target.closest('[data-finlpaste]'); if (p) {
+    const id = p.dataset.finlpaste, box = $(id);
+    if (box.nextElementSibling && box.nextElementSibling.classList.contains('fin-paste')) return;
+    box.insertAdjacentHTML('afterend', `<div class="fin-paste"><textarea class="inp" rows="4" placeholder="Une ligne par poste : Libellé ; montant (ou deux colonnes copiées d'Excel)"></textarea><button type="button" class="btn btn-sm" data-finlparse="${id}">Ajouter ces lignes</button></div>`);
+    return;
+  }
+  const q = e.target.closest('[data-finlparse]'); if (q) {
+    const id = q.dataset.finlparse, ta = q.previousElementSibling, box = $(id);
+    ta.value.split('\n').map(x => x.trim()).filter(Boolean).forEach(l => {
+      const m = l.match(/^(.*?)[\t;]+\s*(-?[\d\s .,]+)\s*€?\s*$/); if (!m) return;
+      const v = +m[2].replace(/[\s ]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+      box.insertAdjacentHTML('beforeend', `<div class="fin-line"><input class="inp" list="${id}-dl" value="${esc(m[1].trim())}" aria-label="Poste"><input class="inp" type="number" step="0.01" value="${v || 0}" aria-label="Montant"><button type="button" class="icon-btn del" data-finldel aria-label="Supprimer la ligne"><i class="ti ti-x"></i></button></div>`);
+    });
+    q.parentElement.remove();
+  }
+});
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('#btn-new-fy')) return finForm(0);
+  const ed = t.closest('[data-finedit]'); if (ed) return finForm(+ed.dataset.finedit);
+  const b = t.closest('[data-finbilan]'); if (!b) return;
+  const k = b.dataset.finbilan, y = FINUI.y, ta = $('fin-bilan');
+  const save = txt => { const f = finOf(y); if (f) putItem('finances', {...f, id: f.id || 'fy-' + y, bilan: txt}); };
+  if (k === 'tpl') { ta.value = bilanFinTexte(y); return save(ta.value); }
+  if (k === 'ai') return askAI(bilanFinPrompt(y), ta, save);
+  const txt = ta.value.trim() || bilanFinTexte(y);
+  if (k === 'copy') return copyText(txt);
+  if (k === 'print') return printDoc('Rapport financier ' + y, txt);
+});
+document.addEventListener('change', e => { if (e.target.id === 'fin-y') { FINUI.y = +e.target.value; renderFinances(); } });
+document.addEventListener('focusout', e => { if (e.target.id === 'fin-bilan') { const f = finOf(FINUI.y); if (f && f.bilan !== e.target.value) putItem('finances', {...f, id: f.id || 'fy-' + FINUI.y, bilan: e.target.value}); } });
+function renderAdhEvo() {
+  const el = $('adh-evo'); if (!el) return;
+  const A = adhParAnnee(); el.hidden = !A.length; if (!A.length) return;
+  const cot = A.map(a => { const f = finOf(a.y); const c = f ? (f.recettes.find(l => /cotisation/i.test(l.poste)) || {}).montant : null; return c || null; });
+  const first = A[0], last = A[A.length - 1];
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-chart-line"></i>Évolution du nombre d'adhérents</div><span class="tl-sub">${first.y} : ${first.n} · ${last.y} : ${last.n}</span></div>
+    ${svgBars(A.map((a, i) => ({l: String(a.y), v: [a.n]})), {cols: [{c: 'var(--fin-r)', l: 'Adhérents'}], lab: true, h: 220, aria: 'Nombre d\'adhérents par année'})}
+    ${cot.some(Boolean) ? `<h4 class="av-h">Cotisations encaissées</h4>${svgBars(A.map((a, i) => ({l: String(a.y), v: [cot[i]]})), {cols: [{c: 'var(--fin-d)', l: 'Cotisations'}], money: true, h: 160, aria: 'Cotisations par année'})}` : ''}
+    <p class="hint">Sources : rapports moraux 2022 et 2024, PV de l'AG du 31 mars 2025, puis les cotisations saisies dans l'onglet. Les chiffres se corrigent dans Finances, exercice par exercice.</p>`;
+}
 function renderAdherents() {
   if (!$('adh-table')) return;
   const all = S.adherents.map(normAdh).sort((x, y) => adhNom(x).localeCompare(adhNom(y)));
@@ -2199,7 +2381,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { if (e.target.id === 'adh-q') { ADUI.q = e.target.value.trim(); renderAdherents(); } });
 
 /* ---------- Navigation ---------- */
-const TITLES = {dashboard: 'Accueil', conseils: 'Conseils', partenariats: 'Partenariats', actions: 'Actions', commissions: 'Commissions', annuaire: 'Annuaire', planning: 'Planning', adherents: 'Adhérents'};
+const TITLES = {dashboard: 'Accueil', conseils: 'Conseils', partenariats: 'Partenariats', actions: 'Actions', commissions: 'Commissions', annuaire: 'Annuaire', planning: 'Planning', adherents: 'Adhérents', finances: 'Finances'};
 function showPage(id) {
   if (id === 'seance') id = 'conseils';
   if (id === 'ag') { id = 'conseils'; UI.kind = 'ag'; renderConseils(); }
