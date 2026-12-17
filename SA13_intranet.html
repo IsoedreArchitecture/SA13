@@ -360,6 +360,7 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .parrain-name{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
 .chip-btn{cursor:pointer;border:1px solid var(--line);font:inherit;transition:transform .12s,border-color .15s}
 .chip-btn:hover{transform:translateY(-1px);border-color:var(--orange)}
+.live-card{border-left:4px solid var(--line, #ddd)}.live-card.on{border-left-color:var(--orange)}.live-card .tl-sub{margin:4px 0 10px}
 .seance-meta{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
 .presence-item.visio{background:var(--t-green);border-color:var(--green);border-style:dashed}
 .presence-status .arr{display:block;font-size:11px;font-weight:600;color:var(--muted)}
@@ -1206,7 +1207,7 @@ try { UI.kind = localStorage.getItem('sa13-intranet-v2-kind') || 'ca'; } catch (
 const setKind = k => { UI.kind = k; try { localStorage.setItem('sa13-intranet-v2-kind', k); } catch (e) {} };
 try { UI.ca = localStorage.getItem(LS + '-ca'); UI.step = localStorage.getItem(LS + '-step') || 'odj'; } catch (e) {}
 const CAP = {mcp: null, sample: null, dict: null};
-const DICT = {on: false, target: null};
+const DICT = {on: false, target: null, live: null, fails: 0, busy: {}};
 const fmtLong = s => { const d = parseD(s); return d ? d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : ''; };
 const blankPoint = titre => ({id: uid(), titre: titre || '', porteur: '', duree: 10, notes: '', synthese: '', decision: '', votes: {pour: 0, contre: 0, abstention: 0}, statut: 'à traiter'});
 const ptD = (t, d) => ({...blankPoint(t), duree: d});
@@ -1365,6 +1366,11 @@ function stepSeance(c) {
   const mem = membresTri(), q = quorumOf(c);
   const cnt = s => mem.filter(m => c.presence[m.id] === s).length;
   const selM = (k, l) => `<label class="lbl-f" style="margin-top:0">${l}<select class="inp" data-cf="${k}"><option value="">—</option>${mem.map(m => `<option ${c[k] === m.nom ? 'selected' : ''}>${esc(m.nom)}</option>`).join('')}</select></label>`;
+  const liveOn = DICT.live === c.id;
+  const live = `<div class="card live-card ${liveOn ? 'on' : ''}" id="live-card"><div class="card-header"><div class="card-title"><i class="ti ti-microphone"></i>Dictée continue de la séance</div><span class="badge ${liveOn ? (DICT.on ? 'badge-red' : 'badge-amber') : 'badge-grey'}" id="live-state">${liveOn ? (DICT.on ? '● En écoute' : 'Reprise du micro…') : 'Arrêtée'}</span></div>
+    <p class="tl-sub">${CAP.dict ? 'Le micro reste ouvert pendant toute la séance. Ce qui est dit s\'ajoute aux notes du point affiché. En passant au point suivant, l\'IA rédige la synthèse du point qui vient de se terminer. À la fin, « Clore et rédiger le CR » synthétise les points restants et écrit le compte rendu.' : 'La dictée n\'est pas disponible sur cet appareil : prenez les notes au clavier, l\'IA fera quand même les synthèses et le compte rendu.'}</p>
+    <div class="toolbar">${CAP.dict ? `<button class="btn btn-sm ${liveOn ? '' : 'btn-primary'}" data-live><i class="ti ti-${liveOn ? 'player-stop' : 'microphone'}"></i>${liveOn ? 'Arrêter la dictée continue' : 'Démarrer la dictée continue'}</button>` : ''}
+      ${CAP.sample !== false ? `<button class="btn btn-sm ${liveOn ? 'btn-primary' : ''}" data-liveclose><i class="ti ti-file-text"></i>Clore et rédiger le CR</button>` : ''}</div></div>`;
   const opened = c.ouverture ? `<span class="badge badge-green">Séance ouverte à ${esc(c.ouverture)}</span>` : '<button class="btn btn-sm btn-primary" data-ouvrir><i class="ti ti-player-play"></i>Ouvrir la séance</button>';
   const i = Math.min(Math.max(+c.cur || 0, 0), Math.max(c.odj.length - 1, 0)), p = c.odj[i];
   const pres = mem.map(m => { const s = c.presence[m.id] || ''; return `<button class="presence-item ${s}" data-pres="${esc(m.id)}" style="text-align:left">
@@ -1379,7 +1385,7 @@ function stepSeance(c) {
     <label class="lbl-f">Notes de séance<textarea class="inp" rows="6" data-pf="notes" data-i="${i}" placeholder="Notes brutes : qui dit quoi, chiffres, propositions">${esc(p.notes)}</textarea></label>
     <p class="hint" id="dict-live" aria-live="polite"></p>
     <div class="toolbar">${micBtn()}${CAP.sample !== false ? '<button class="btn btn-sm" data-aiclean><i class="ti ti-sparkles"></i>Mettre au propre avec l\'IA</button>' : ''}</div>
-    <label class="lbl-f">Synthèse pour le compte rendu<textarea class="inp" rows="4" data-pf="synthese" data-i="${i}" placeholder="Rédigée par l'IA à partir des notes, ou à la main">${esc(p.synthese)}</textarea></label>
+    <label class="lbl-f">Synthèse pour le compte rendu${DICT.busy[p.id] ? ' <span class="tl-sub" style="font-weight:400">· rédaction en cours…</span>' : ''}<textarea class="inp" rows="4" data-pf="synthese" data-i="${i}" placeholder="Rédigée par l'IA à partir des notes, ou à la main">${esc(p.synthese)}</textarea></label>
     <label class="lbl-f">Décision<textarea class="inp" rows="2" data-pf="decision" data-i="${i}" placeholder="Laisser vide s'il n'y a pas de décision">${esc(p.decision)}</textarea></label>
     <div class="vote-mini">${['pour', 'contre', 'abstention'].map(k => `<div class="vm"><span>${vlabel[k]}</span><button class="icon-btn" data-vote="${k}|-1" aria-label="Retirer une voix ${vlabel[k]}">−</button><b>${p.votes[k] || 0}</b><button class="icon-btn" data-vote="${k}|1" aria-label="Ajouter une voix ${vlabel[k]}">+</button></div>`).join('')}</div>
     ${acts.length ? '<div class="pt-acts">' + acts.map(a => `<div class="action-item click" data-edit="actions" data-id="${esc(a.id)}"><i class="ti ti-arrow-right" style="color:var(--orange)"></i><div class="action-body"><div class="action-title">${esc(a.titre)}</div><div class="action-meta"><span>${esc(a.resp)}</span><span>${esc(fmtD(a.echeance))}</span></div></div></div>`).join('') + '</div>' : ''}
@@ -1390,7 +1396,7 @@ function stepSeance(c) {
       <div class="toolbar"><button class="btn btn-sm" data-pgo="${i - 1}" ${i <= 0 ? 'disabled' : ''}><i class="ti ti-chevron-left"></i>Précédent</button>
       <button class="btn btn-sm btn-primary" data-pgo="${i + 1}" ${i >= c.odj.length - 1 ? 'disabled' : ''}>Suivant<i class="ti ti-chevron-right"></i></button></div></div>
   </div>` : '<div class="card"><p class="empty">Aucun point à l\'ordre du jour. Ajoutez-en à l\'étape 1.</p></div>';
-  return `<div class="card"><div class="seance-meta">${selM('facilitateur', 'Facilitateur de séance')}${selM('greffier', 'Greffier')}<div>${opened}</div></div></div>
+  return `<div class="card"><div class="seance-meta">${selM('facilitateur', 'Facilitateur de séance')}${selM('greffier', 'Greffier')}<div>${opened}</div></div></div>${live}
   <div class="seance-grid"><div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Présences</div>
       <div class="toolbar"><span class="badge badge-green">${cnt('present') + cnt('visio')} présent${cnt('present') + cnt('visio') > 1 ? 's' : ''}${cnt('visio') ? ' dont ' + cnt('visio') + ' en visio' : ''}</span><span class="badge badge-amber">${cnt('pouvoir')} pouvoir${cnt('pouvoir') > 1 ? 's' : ''}</span><span class="badge badge-red">${cnt('absent')} absent${cnt('absent') > 1 ? 's' : ''}</span></div></div>
     <div class="presence-grid">${pres}</div>
@@ -1512,13 +1518,14 @@ async function initCaps() {
     CAP.dict = d;
     d.onFinal(({text}) => dictAppend(text));
     d.onPartial(({text}) => { const el = $('dict-live'); if (el) el.textContent = text; });
-    d.onState(({state}) => { DICT.on = state === 'listening'; if (!DICT.on) { const el = $('dict-live'); if (el) el.textContent = ''; } syncMic(); });
+    d.onState(({state}) => { DICT.on = state === 'listening'; if (DICT.on) DICT.fails = 0; if (!DICT.on) { const el = $('dict-live'); if (el) el.textContent = ''; if (DICT.live && state !== 'starting' && DICT.fails < 5) { DICT.fails++; setTimeout(() => { if (DICT.live && !DICT.on) d.start().catch(() => {}); }, 900); } } syncMic(); syncLive(); });
     syncMic(); renderConseils();
   }).catch(() => {});
 }
 function dictAppend(text) {
-  if (!text || !DICT.target) return;
-  const c = normCA(S.conseils.find(x => x.id === DICT.target.ca) || {}), p = c.odj && c.odj.find(x => x.id === DICT.target.p);
+  if (!text || !(DICT.target || DICT.live)) return;
+  const c = normCA(S.conseils.find(x => x.id === (DICT.live || DICT.target.ca)) || {});
+  const p = c.odj && (DICT.live ? c.odj[Math.min(Math.max(+c.cur || 0, 0), c.odj.length - 1)] : c.odj.find(x => x.id === DICT.target.p));
   if (!p) return;
   p.notes = (p.notes ? p.notes.replace(/\s+$/, '') + ' ' : '') + text.trim();
   const el = document.querySelector(`[data-pf="notes"][data-i="${c.odj.indexOf(p)}"]`);
@@ -1527,6 +1534,48 @@ function dictAppend(text) {
   saveCA(c);
 }
 
+function synthPrompt(p) {
+  return `Tu es secrétaire de séance du conseil d'administration du SA13, le Syndicat des Architectes des Bouches-du-Rhône.
+Voici les notes brutes prises pendant le point « ${p.titre} »${p.porteur ? ' (porteur : ' + p.porteur + ')' : ''}. Elles peuvent venir d'une dictée en direct : plusieurs voix, phrases coupées, hésitations, erreurs de reconnaissance.
+Rédige une synthèse claire pour le compte rendu : 2 à 6 phrases en français, au passé, ton factuel. Corrige les erreurs évidentes de dictée sans changer le sens.
+N'invente rien : pas de nom, de chiffre ou de décision absents des notes. Texte brut, sans Markdown ni titre.
+Si une décision ressort clairement des notes, termine par une ligne séparée qui commence par « Décision : ».
+
+Notes :
+${p.notes}`;
+}
+const syncLive = () => { const el = $('live-state'); if (el && DICT.live) { el.className = 'badge ' + (DICT.on ? 'badge-red' : 'badge-amber'); el.textContent = DICT.on ? '● En écoute' : 'Reprise du micro…'; } };
+// Synthèse automatique d'un point : seulement s'il y a des notes nouvelles et si la synthèse n'a pas été retouchée à la main.
+async function autoSynth(caId, pid) {
+  if (!CAP.sample || DICT.busy[pid]) return false;
+  const c = normCA(S.conseils.find(x => x.id === caId) || {}), p = c.odj && c.odj.find(x => x.id === pid);
+  if (!p || !(p.notes || '').trim() || p.synthNotes === p.notes) return false;
+  if ((p.synthese || '').trim() && p.synthese !== p.synthAI) return false;
+  DICT.busy[pid] = true; if (UI.page === 'conseils' || UI.ca === caId) renderConseils();
+  try {
+    const r = await CAP.sample(synthPrompt(p), {modelTier: 'default'});
+    const txt = (r && r.text || '').trim(); if (!txt) return false;
+    const c2 = normCA(S.conseils.find(x => x.id === caId)), p2 = c2.odj.find(x => x.id === pid); if (!p2) return false;
+    if ((p2.synthese || '').trim() && p2.synthese !== p2.synthAI) return false;
+    const m = txt.match(/\n\s*Décision\s*:\s*([\s\S]+)$/i);
+    p2.synthese = m ? txt.slice(0, m.index).trim() : txt; p2.synthAI = p2.synthese; p2.synthNotes = p.notes;
+    if (m && !p2.decision) p2.decision = m[1].trim();
+    saveCA(c2, true); return true;
+  } catch (e) { if (e && e.code === 'not_granted') CAP.sample = false; toast(errMsg(e)); return false; }
+  finally { delete DICT.busy[pid]; renderConseils(); }
+}
+async function liveClose(caId) {
+  if (DICT.live === caId) { DICT.live = null; if (CAP.dict) CAP.dict.stop().catch(() => {}); }
+  const c = normCA(S.conseils.find(x => x.id === caId) || {});
+  if (!c.heureFin) { c.heureFin = now(); saveCA(c, true); }
+  const todo = c.odj.filter(p => (p.notes || '').trim() && p.synthNotes !== p.notes);
+  toast(todo.length ? 'Synthèse des ' + todo.length + ' point' + (todo.length > 1 ? 's' : '') + ' restants…' : 'Rédaction du compte rendu…');
+  for (const p of todo) await autoSynth(caId, p.id);
+  const c2 = normCA(S.conseils.find(x => x.id === caId));
+  UI.ca = caId; UI.step = 'cr'; try { localStorage.setItem(LS + '-step', 'cr'); } catch (e) {} renderConseils();
+  if ((c2.cr || '').trim()) { toast('Un compte rendu existe déjà : il n\'est pas remplacé. Utilisez « Rédiger avec l\'IA » pour le refaire.'); return; }
+  setTimeout(() => { const b = document.querySelector('[data-aicr]'); if (b) b.click(); }, 80);
+}
 async function askAI(prompt, el, done) {
   if (!CAP.sample) { toast('L\'IA n\'est pas disponible sur cette page.'); return; }
   const before = el ? el.value : '';
@@ -1704,16 +1753,27 @@ function conseilClick(t) {
     saveCA(c, true); return true; }
   if (t.closest('[data-ouvrir]')) { c.ouverture = now().replace(':', 'h'); saveCA(c, true); toast('Séance ouverte à ' + c.ouverture); return true; }
   const go = t.closest('[data-pgo]');
-  if (go) { const j = +go.dataset.pgo; if (j >= 0 && j < c.odj.length) { if (DICT.on) CAP.dict.stop().catch(() => {}); c.cur = j; saveCA(c, true); } return true; }
+  if (go) { const j = +go.dataset.pgo; if (j >= 0 && j < c.odj.length) { const left = c.odj[+c.cur || 0]; if (DICT.on && DICT.live !== c.id) CAP.dict.stop().catch(() => {}); c.cur = j; saveCA(c, true); if (DICT.live === c.id && left) autoSynth(c.id, left.id); } return true; }
   const i = Math.min(Math.max(+c.cur || 0, 0), Math.max(c.odj.length - 1, 0)), p = c.odj[i];
   if (!p) return false;
   const vt = t.closest('[data-vote]');
   if (vt) { const [k, d] = vt.dataset.vote.split('|'); p.votes[k] = Math.max(0, (p.votes[k] || 0) + Number(d)); saveCA(c, true); return true; }
   const ps = t.closest('[data-pstat]');
-  if (ps) { const s = ps.dataset.pstat; p.statut = p.statut === s ? 'à traiter' : s; if (p.statut !== 'à traiter' && i < c.odj.length - 1) c.cur = i + 1; saveCA(c, true); return true; }
+  if (ps) { const s = ps.dataset.pstat; p.statut = p.statut === s ? 'à traiter' : s; if (p.statut !== 'à traiter' && i < c.odj.length - 1) c.cur = i + 1; saveCA(c, true); if (p.statut !== 'à traiter' && (DICT.live === c.id || CAP.sample)) autoSynth(c.id, p.id); return true; }
   if (t.closest('[data-paction]')) { openForm('actions', null, {seance: c.label, conseil: c.id, point: p.id}, () => renderConseils()); return true; }
+  if (t.closest('[data-live]')) {
+    if (!CAP.dict) return true;
+    if (DICT.live === c.id) { DICT.live = null; CAP.dict.stop().catch(() => {}); renderConseils(); return true; }
+    if (DICT.on) CAP.dict.stop().catch(() => {});
+    DICT.live = c.id; DICT.target = null; DICT.fails = 0;
+    if (!c.ouverture) { c.ouverture = now().replace(':', 'h'); saveCA(c, true); }
+    CAP.dict.start().catch(e => { DICT.live = null; renderConseils(); toast(e && e.code === 'not_granted' ? 'Micro refusé : continuez au clavier.' : errMsg(e)); });
+    renderConseils(); return true;
+  }
+  if (t.closest('[data-liveclose]')) { liveClose(c.id); return true; }
   if (t.closest('[data-dict]')) {
     if (!CAP.dict) return true;
+    if (DICT.live) { toast('La dictée continue est en cours : elle suit déjà le point affiché.'); return true; }
     if (DICT.on) { CAP.dict.stop().catch(() => {}); return true; }
     DICT.target = {ca: c.id, p: p.id};
     CAP.dict.start().catch(e => toast(e && e.code === 'not_granted' ? 'Micro refusé : continuez au clavier.' : errMsg(e)));
@@ -1722,17 +1782,10 @@ function conseilClick(t) {
   if (t.closest('[data-aiclean]')) {
     if (!(p.notes || '').trim()) { toast('Prenez d\'abord quelques notes'); return true; }
     const el = document.querySelector(`[data-pf="synthese"][data-i="${i}"]`);
-    askAI(`Tu es secrétaire de séance du conseil d'administration du SA13, le Syndicat des Architectes des Bouches-du-Rhône.
-Voici les notes brutes prises pendant le point « ${p.titre} »${p.porteur ? ' (porteur : ' + p.porteur + ')' : ''}.
-Rédige une synthèse claire pour le compte rendu : 2 à 6 phrases en français, au passé, ton factuel.
-N'invente rien : pas de nom, de chiffre ou de décision absents des notes. Texte brut, sans Markdown ni titre.
-Si une décision ressort clairement des notes, termine par une ligne séparée qui commence par « Décision : ».
-
-Notes :
-${p.notes}`, el, txt => {
+    askAI(synthPrompt(p), el, txt => {
       const c2 = caCur(), p2 = c2 && c2.odj.find(x => x.id === p.id); if (!p2) return;
       const m = txt.match(/\n\s*Décision\s*:\s*([\s\S]+)$/i);
-      p2.synthese = m ? txt.slice(0, m.index).trim() : txt;
+      p2.synthese = m ? txt.slice(0, m.index).trim() : txt; p2.synthAI = p2.synthese; p2.synthNotes = p2.notes;
       if (m && !p2.decision) p2.decision = m[1].trim();
       saveCA(c2, true);
     });
