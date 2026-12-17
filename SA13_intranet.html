@@ -313,6 +313,8 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .pie-n{font:700 22px Inter,sans-serif;fill:currentColor}.pie-l{font:11px Inter,sans-serif;fill:currentColor;opacity:.7}
 .pie-leg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center;font-size:13px}.pie-leg li{display:contents}.pie-leg .link-btn{display:inline-flex;align-items:center;gap:6px;min-height:28px}.pie-leg .link-btn.on{font-weight:700;text-decoration:underline}
 .typo-list{max-height:55vh;overflow:auto;display:grid;gap:6px}dialog label.typo-row{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;flex-direction:row}
+.dup-warn{display:flex;gap:10px;align-items:flex-start;background:light-dark(#FFF6E0,#2B2410);border:1px solid light-dark(#E8C15A,#6B5A20);border-radius:6px;padding:10px 12px;margin:6px 0 10px;font-size:13px}.dup-warn ul{margin:4px 0 0;padding-left:18px;display:grid;gap:4px}.dup-warn>.ti{color:#B7791F;font-size:18px}
+.drv-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;font-size:13px}.drv-list li{overflow-wrap:anywhere}
 .dem{border-top:1px solid var(--line,#E6E0D8);padding:10px 0}.dem:first-of-type{border-top:0}.dem-moi{border-left:4px solid #FF6900;padding-left:12px;background:light-dark(#FFF4EC,#2A1D14);border-radius:4px}
 .dem-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dem-h b{flex:1 1 260px}.dem-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
 .dem-it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;min-height:36px}.dem-it label{display:flex;gap:8px;align-items:center;flex:1 1 240px}.dem-it.ok span{text-decoration:line-through;opacity:.6}
@@ -419,6 +421,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     </div>
     <div class="cr-alert" id="cr-alert" hidden></div>
     <div class="card" id="dem-card" hidden></div>
+    <div class="card" id="drv-card" hidden></div>
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
@@ -479,6 +482,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     <div class="card act-viz" id="act-viz"></div>
     <div class="card" id="act-synd"></div>
     <div class="card">
+      <div class="toolbar" id="act-archbar"></div>
       <div class="scroll">
       <table>
         <thead><tr><th>Action</th><th class="hide-sm">Séance</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead>
@@ -499,7 +503,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     <div class="com-bar">
       <div class="seg" role="group" aria-label="Affichage"><button class="btn btn-sm" data-comview="liste"><i class="ti ti-list"></i>Vue d'ensemble</button><button class="btn btn-sm" data-comview="cartes"><i class="ti ti-layout-grid"></i>Fiches</button></div>
       <div class="seg" role="group" aria-label="Filtre"><button class="btn btn-sm" data-comfilt="toutes">Toutes</button><button class="btn btn-sm" data-comfilt="afaire">Point du mois à faire</button></div>
-      <input class="inp com-search" id="com-q" type="search" placeholder="Rechercher une commission, un membre">
+      <input class="inp com-search" id="com-q" type="search" placeholder="Rechercher une commission, un membre"><button class="btn btn-sm" data-comarchview hidden></button>
     </div>
     <div id="com-list"></div>
     <div class="com-grid" id="com-grid"></div>
@@ -663,9 +667,11 @@ const DEFAULTS = {
   ag: [],
   adherents: [],
   finances: [],
-  demandes: []
+  demandes: [],
+  config: [],
+  drive: []
 };
-const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances', 'demandes'];
+const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances', 'demandes', 'config', 'drive'];
 const S = {};
 COLLS.forEach(c => S[c] = DEFAULTS[c].map(x => ({...x})));
 
@@ -902,15 +908,62 @@ function syndTexte() {
 }
 document.addEventListener('input', e => { const id = e.target.id; if (id === 'sy-deb' || id === 'sy-fin' || id === 'sy-taux') { SYND[id.slice(3)] = e.target.value; if (id === 'sy-taux') try { localStorage.setItem('sa13-intranet-v2-taux', e.target.value); } catch (x) {} clearTimeout(SYND.t); SYND.t = setTimeout(() => { const f = document.activeElement && document.activeElement.id; renderSynd(); if (f && $(f)) { $(f).focus(); } }, 500); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-synd]'); if (!b) return; if (b.dataset.synd === 'copy') copyText(syndTexte()); else printDoc('Temps syndical – refacturation UNSFA', syndTexte()); });
+/* ---------- Archives et recoupements (actions, commissions) ---------- */
+const ARCH = {act: false};
+const STOPW = new Set('avec dans pour sans sous vers chez entre cette celui celle leur leurs nous vous plus moins tres sur des les une aux par que qui est sont mise faire point points suivi projet projets action actions commission commissions sa13 architectes architecte syndicat'.split(' '));
+const motsCles = t => new Set(normT(t).split(' ').filter(w => w.length >= 4 && !STOPW.has(w)).map(w => w.slice(0, 6)));
+function recoupe(texte, exclId) {
+  const A = motsCles(texte); if (!A.size) return [];
+  const out = [];
+  const test = (kind, x, txt) => { if (x.id === exclId) return; const B = motsCles(txt); if (!B.size) return;
+    const inter = [...A].filter(w => B.has(w)).length, mn = Math.min(A.size, B.size);
+    if (inter >= 2 || (inter === 1 && mn <= 2 && inter / mn === 1)) out.push({kind, x, score: inter / mn + inter / 10}); };
+  S.commissions.forEach(c => test('commission', c, [c.nom, c.echeanceObjet].join(' ')));
+  S.actions.forEach(a => test('action', a, a.titre));
+  return out.sort((a, b) => b.score - a.score).slice(0, 4);
+}
+function recoupeInfo(m) {
+  const x = m.x;
+  if (m.kind === 'commission') { const last = (x.points || [])[0];
+    return `<b>Commission « ${esc(x.nom)} »</b> · ${x.archive ? 'archivée' + (x.archiveLe ? ' le ' + esc(fmtD(x.archiveLe)) : '') : 'en cours'} · ${esc(x.responsable || 'sans responsable')} · ${(x.reunions || []).length} réunion(s)<br><span class="tl-sub">${esc((x.bilan || (last && last.texte) || x.avancement || 'Pas de bilan saisi.').slice(0, 300))}</span>`; }
+  return `<b>Action « ${esc(x.titre)} »</b> · ${esc(x.statut || '')}${x.faitLe ? ' le ' + esc(fmtD(x.faitLe)) : ''}${x.archive ? ' (archivée)' : ''} · ${esc(x.resp || 'sans responsable')}${x.seance ? ' · ' + esc(x.seance) : ''}${x.tempsNote ? `<br><span class="tl-sub">${esc(x.tempsNote.slice(0, 200))}</span>` : ''}`;
+}
+const recoupeHTML = L => L.length ? `<div class="dup-warn" role="status"><i class="ti ti-alert-triangle"></i><div><b>Ce sujet recoupe un travail déjà fait ou en cours :</b><ul>${L.map(m => `<li>${recoupeInfo(m)}</li>`).join('')}</ul></div></div>` : '';
+function dupWatch(c, exclId) {
+  const k = c === 'actions' ? 'titre' : 'nom', inp = $('f-' + k); if (!inp) return;
+  inp.insertAdjacentHTML('afterend', '<div id="dup-box"></div>');
+  const run = () => { $('dup-box').innerHTML = recoupeHTML(recoupe(inp.value + (c === 'commissions' && $('f-echeanceObjet') ? ' ' + $('f-echeanceObjet').value : ''), exclId)); };
+  let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 250); }); run();
+}
+const recoupeOf = x => (x.recoupe || []).map(r => (r.kind === 'commission' ? S.commissions : S.actions).find(y => y.id === r.id) ? {kind: r.kind, x: (r.kind === 'commission' ? S.commissions : S.actions).find(y => y.id === r.id)} : null).filter(Boolean);
+function archComForm(id) {
+  const c = S.commissions.find(x => x.id === id); if (!c) return;
+  const pts = (c.points || []).slice(0, 6).map(p => fmtD(p.date) + ' : ' + p.texte).join('\n');
+  openDialog('Archiver · ' + c.nom, `<p class="hint">La commission quitte la liste et les graphiques. Son bilan reste consultable dans les archives et sert d'alerte si un sujet proche revient.</p>
+    <label>Ce qui a été fait (bilan)<textarea class="inp" rows="7" id="f-cbil">${esc(c.bilan || [c.avancement, pts].filter(Boolean).join('\n'))}</textarea></label>`, 'Archiver', () => {
+    putItem('commissions', {...c, archive: true, archiveLe: todayISO(), bilan: $('f-cbil').value.trim()}); toast('Commission archivée');
+  });
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  const ca = t.closest('[data-comarch]'); if (ca) return archComForm(ca.dataset.comarch);
+  const cr = t.closest('[data-comunarch]'); if (cr) { const c = S.commissions.find(x => x.id === cr.dataset.comunarch); if (c) { putItem('commissions', {...c, archive: false}); toast('Commission réactivée'); } return; }
+  if (t.closest('[data-comarchview]')) { COMV.arch = !COMV.arch; renderCommissions(); return; }
+  if (t.closest('[data-actarchview]')) { ARCH.act = !ARCH.act; renderActions(); return; }
+  if (t.closest('[data-actarchall]')) { const L = S.actions.filter(a => a.statut === 'Fait' && !a.archive); L.forEach(a => putItem('actions', {...a, archive: true, archiveLe: todayISO()})); toast(L.length + ' action' + (L.length > 1 ? 's' : '') + ' archivée' + (L.length > 1 ? 's' : '')); return; }
+  const aa = t.closest('[data-actarch]'); if (aa) { e.stopPropagation(); const a = S.actions.find(x => x.id === aa.dataset.actarch); if (a) putItem('actions', {...a, archive: !a.archive, archiveLe: a.archive ? '' : todayISO()}); return; }
+}, true);
 function renderActions() {
   renderActViz(); renderSynd();
   const sel = $('filter-resp'), cur = sel.value;
   const resp = [...new Set(S.actions.map(a => a.resp).filter(Boolean))].sort();
   sel.innerHTML = '<option value="">Tous les responsables</option>' + resp.map(r => `<option ${r === cur ? 'selected' : ''}>${esc(r)}</option>`).join('');
   const fs = $('filter-status').value;
-  const rows = sorted(S.actions, 'echeance').filter(a => (!TYPF || (typeOf(a) || 'Non classé') === TYPF) && (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : fs === 'synd' ? a.syndicale : a.statut === fs)));
+  const nArch = S.actions.filter(a => a.archive).length, nFait = S.actions.filter(a => a.statut === 'Fait' && !a.archive).length;
+  $('act-archbar').innerHTML = `${nFait ? `<button class="btn btn-sm" data-actarchall><i class="ti ti-archive"></i>Archiver les ${nFait} action${nFait > 1 ? 's' : ''} faite${nFait > 1 ? 's' : ''}</button>` : ''}${nArch ? `<button class="btn btn-sm ${ARCH.act ? 'on' : ''}" data-actarchview aria-pressed="${ARCH.act}"><i class="ti ti-archive"></i>${ARCH.act ? 'Masquer' : 'Voir'} les archives (${nArch})</button>` : ''}`;
+  const rows = sorted(S.actions, 'echeance').filter(a => (ARCH.act ? a.archive : !a.archive) && (!TYPF || (typeOf(a) || 'Non classé') === TYPF) && (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : fs === 'synd' ? a.syndicale : a.statut === fs)));
   $('actions-table').innerHTML = rows.map(a => `<tr class="click" data-edit="actions" data-id="${esc(a.id)}">
-    <td style="font-weight:500">${esc(a.titre)}${typeOf(a) && typeOf(a) !== 'Syndical' ? `<span class="badge badge-grey" style="margin-left:6px">${esc(typeOf(a))}</span>` : ''}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
+    <td style="font-weight:500">${esc(a.titre)}${(a.recoupe || []).length ? `<span class="badge badge-amber" style="margin-left:6px" title="${esc(recoupeOf(a).map(m => m.kind + ' : ' + (m.x.titre || m.x.nom)).join(' ; '))}">Recoupe un travail existant</span>` : ''}${a.statut === 'Fait' || a.archive ? `<button class="link-btn" style="margin-left:6px;font-size:12px" data-actarch="${esc(a.id)}">${a.archive ? 'Désarchiver' : 'Archiver'}</button>` : ''}${typeOf(a) && typeOf(a) !== 'Syndical' ? `<span class="badge badge-grey" style="margin-left:6px">${esc(typeOf(a))}</span>` : ''}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
     <td class="hide-sm" style="color:var(--text-muted)">${esc(a.seance)}</td><td>${esc(a.resp)}</td>
     <td style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'};white-space:nowrap">${esc(fmtD(a.echeance))}</td>
     <td><button class="badge ${statBadgeA(a.statut)}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button></td></tr>`).join('')
@@ -943,7 +996,7 @@ function renderPlanning() {
 const moisISO = () => todayISO().slice(0, 7);
 const moisNom = () => new Date().toLocaleDateString('fr-FR', {month: 'long'});
 const pointDuMois = c => (c.points || []).some(p => (p.date || '').slice(0, 7) === moisISO());
-const COMV = {view: '', filt: 'toutes', q: '', open: '', type: ''};
+const COMV = {view: '', filt: 'toutes', q: '', open: '', type: '', arch: false};
 try { COMV.view = localStorage.getItem(LS + '-comview') || ''; } catch (e) {}
 document.addEventListener('change', e => { const sel = e.target.closest && e.target.closest('[data-crmodele]'); if (!sel) return;
   crModeles().forEach(m => { const on = m.id === sel.value; if (!!m.crModele !== on) saveCA({...m, crModele: on}, true); }); toast('Modèle de CR enregistré'); });
@@ -960,7 +1013,7 @@ function comRow(c, t) {
 }
 function renderComViz() {
   const el = $('com-viz'); if (!el) return;
-  const C = [...S.commissions].sort((a, b) => String(a.nom).localeCompare(b.nom)), n = C.length, t = todayISO();
+  const C = S.commissions.filter(c => !c.archive).sort((a, b) => String(a.nom).localeCompare(b.nom)), n = C.length, t = todayISO();
   el.hidden = !n; if (!n) return;
   const fait = C.filter(pointDuMois).length, afa = n - fait, late = C.filter(c => c.echeance && c.echeance < t).length;
   const seg = (k, v, l) => v ? `<span class="av-seg av-${k}" style="flex:${v}" title="${l} : ${v}"></span>` : '';
@@ -995,7 +1048,9 @@ function comTypoActions(C) {
 function renderCommissions() {
   renderComViz();
   const t = todayISO();
-  const all = [...S.commissions].sort((a, b) => (pointDuMois(a) - pointDuMois(b)) || String(a.nom).localeCompare(b.nom));
+  const nArchC = S.commissions.filter(c => c.archive).length;
+  const ab = document.querySelector('[data-comarchview]'); if (ab) { ab.hidden = !nArchC && !COMV.arch; ab.classList.toggle('on', COMV.arch); ab.innerHTML = `<i class="ti ti-archive"></i>${COMV.arch ? 'Commissions en cours' : 'Archives (' + nArchC + ')'}`; }
+  const all = S.commissions.filter(c => COMV.arch ? c.archive : !c.archive).sort((a, b) => (pointDuMois(a) - pointDuMois(b)) || String(a.nom).localeCompare(b.nom));
   const view = COMV.view || (all.length > 6 ? 'liste' : 'cartes');
   const q = COMV.q.toLowerCase();
   const list = all.filter(c => (!COMV.type || (c.type || 'Non classé') === COMV.type) && (COMV.filt !== 'afaire' || !pointDuMois(c)) && (!q || [c.nom, c.responsable, ...(c.membres || [])].join(' ').toLowerCase().includes(q)));
@@ -1030,6 +1085,8 @@ function comCard(c, t) {
         <div><small>Prochaine réunion</small><b>${next ? esc(fmtD(next)) : '—'}</b></div>
         <div><small>Échéance${c.echeanceObjet ? ' : ' + esc(c.echeanceObjet) : ''}</small><b style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtD(c.echeance)) : '—'}</b></div>
       </div>
+      ${c.archive ? `<div class="com-note"><small>Archivée le ${esc(fmtD(c.archiveLe))} · bilan</small>${esc(c.bilan || 'Pas de bilan saisi.')}</div>` : ''}
+      ${recoupeOf(c).length ? recoupeHTML(recoupeOf(c)) : ''}
       <div class="com-note"><small>${last ? 'Point du ' + esc(fmtD(last.date)) : 'Avancement'}</small>${esc(last ? last.texte : (c.avancement || 'Pas encore de point.'))}</div>
       ${(c.points || []).length > 1 || reu.length ? `<details class="points"><summary>Historique : ${(c.points || []).length} point(s), ${reu.length} réunion(s)</summary><ul>
         ${(c.points || []).slice(1).map(p => `<li><b>${esc(fmtD(p.date))}</b> · ${esc(p.texte)}</li>`).join('')}
@@ -1039,12 +1096,13 @@ function comCard(c, t) {
         <button class="btn btn-sm btn-primary" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>
         <button class="btn btn-sm" data-creu="${esc(c.id)}"><i class="ti ti-calendar-plus"></i>Réunion</button>
         <button class="btn btn-sm" data-edit="commissions" data-id="${esc(c.id)}"><i class="ti ti-pencil"></i>Modifier</button>
+        ${c.archive ? `<button class="btn btn-sm" data-comunarch="${esc(c.id)}"><i class="ti ti-archive-off"></i>Réactiver</button>` : `<button class="btn btn-sm" data-comarch="${esc(c.id)}"><i class="ti ti-archive"></i>Archiver</button>`}
       </div>
     </article>`;
   }
 }
 
-function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); }
+function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); renderDrive(); }
 
 /* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
 const respOpts = () => ['', ...membresTri().map(m => m.nom)];
@@ -1125,6 +1183,7 @@ function openForm(c, id, preset, after) {
     const v = readFields(fields);
     if (c === 'membres' && !v.initiales) v.initiales = v.nom.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
     const out = {...base, ...v, id: base.id || uid()};
+    if (!item && (c === 'actions' || c === 'commissions')) { const L = recoupe(c === 'actions' ? out.titre : [out.nom, out.echeanceObjet].join(' '), out.id); if (L.length) { out.recoupe = L.map(m => ({kind: m.kind, id: m.x.id})); setTimeout(() => toast('Attention : ce sujet recoupe ' + L.length + ' travail' + (L.length > 1 ? 'x' : '') + ' existant' + (L.length > 1 ? 's' : '')), 2300); } }
     if (c === 'agenda' && item && item.agendaSA13 === undefined && !v.agendaSA13) out.agendaSA13 = false;
     putItem(c, out);
     toast(item ? 'Modifié' : 'Ajouté');
@@ -1132,6 +1191,7 @@ function openForm(c, id, preset, after) {
     if (c === 'agenda' && out.agendaSA13 && out.date) pushAgenda(out);
     if (after) after(out);
   }, item ? () => { delItem(c, id); toast('Supprimé'); } : null);
+  if (c === 'actions' || c === 'commissions') dupWatch(c, base.id);
 }
 
 let toastT;
@@ -1443,7 +1503,7 @@ const errMsg = e => {
 
 async function initCaps() {
   if (!window.claude || !window.claude.use) { CAP.sample = false; renderConseils(); return; }
-  window.claude.use('mcp').then(m => { CAP.mcp = m; }).catch(() => {});
+  window.claude.use('mcp').then(m => { CAP.mcp = m; renderDrive(); setTimeout(autoDrive, 8000); }).catch(() => {});
   initMe();
   window.claude.use('downloads').then(d => { CAP.dl = d || null; }).catch(() => {});
   window.claude.use('sample').then(s => { CAP.sample = s || false; renderConseils(); }).catch(() => { CAP.sample = false; renderConseils(); });
@@ -2387,6 +2447,151 @@ document.addEventListener('change', e => {
   putItem('demandes', {...d, items, faitLe: items.every(x => x.fait) ? todayISO() : ''});
   if (items.every(x => x.fait)) toast('Demande terminée, merci');
 });
+/* ---------- Synchronisation avec le dossier Drive SA13 ---------- */
+// Lit le dossier Drive configuré (connecteur Google Drive de la personne connectée), importe ODJ, CR, bilans financiers et listes d'adhérents.
+// Ne remplace jamais une donnée déjà saisie : complète seulement ce qui est vide.
+const DRV = {busy: false, log: []};
+const drvCfg = () => S.config.find(x => x.id === 'drive') || {id: 'drive', folderId: '', folderUrl: '', lastSync: '', lastBy: ''};
+const drvFolderId = u => { const s = String(u || '').trim(); const m = s.match(/folders\/([\w-]{10,})/) || s.match(/[?&]id=([\w-]{10,})/) || s.match(/^([\w-]{20,})$/); return m ? m[1] : ''; };
+const DRV_KIND = f => { const t = f.title || '';
+  if (/rapport.?moral/i.test(t)) return 'moral';
+  if (/bilan|compte.?de.?r[ée]sultat|rapport.?financier|tr[ée]sorerie|budget|comptes?\s+\d{4}|grand.?livre/i.test(t)) return 'finance';
+  if (/adh[ée]rent|cotisation|liste.?des.?membres|annuaire/i.test(t)) return 'adherents';
+  if (/(?:^|[^a-z])ODJ(?![a-z])|ordre.?du.?jour|convocation/i.test(t)) return 'odj';
+  if (/(?:^|[^a-z])(?:CR|PV)(?![a-z])|compte.?rendu|proc[eè]s.?verbal/i.test(t)) return /(?:^|[^a-z])AG[EO]?(?![a-z])|assembl/i.test(t) ? 'cr-ag' : 'cr';
+  return 'autre'; };
+const DRV_LBL = {odj: 'Ordre du jour', cr: 'Compte rendu de CA', 'cr-ag': 'PV d\'AG', finance: 'Bilan financier', moral: 'Rapport moral', adherents: 'Liste des adhérents', autre: 'Autre document'};
+function drvDate(t, txt) {
+  const s = String(t || ''), m = s.match(/\b(\d{2})(\d{2})(\d{2})[_\s-]/);
+  if (m && +m[2] >= 1 && +m[2] <= 12) return `20${m[1]}-${m[2]}-${m[3]}`;
+  const m2 = s.match(/(20\d{2})[.\-_](\d{2})[.\-_](\d{2})/); if (m2) return `${m2[1]}-${m2[2]}-${m2[3]}`;
+  const MO = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+  const z = normT(String(txt || '').slice(0, 600)), m3 = z.match(/\b(\d{1,2}) (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre) (20\d{2})\b/);
+  if (m3) return `${m3[3]}-${pad(MO.indexOf(m3[2]) + 1)}-${pad(+m3[1])}`;
+  return '';
+}
+const drvNum = (t, txt) => { const m = (String(t || '') + ' ' + String(txt || '').slice(0, 300)).match(/(?:CA|CONSEIL|ODJ|CR)[\s_-]*(?:N[°o]\s*|\\?#\s*)?(\d{1,3})\b/i); return m ? +m[1] : 0; };
+const drvText = r => { const p = (r && r.payload) || {}; return String(p.fileContent || p.content || p.text || (typeof p === 'string' ? p : '')).replace(/\\([#\[\]_*])/g, '$1'); };
+function drvPoints(txt) {
+  const out = []; String(txt).split('\n').forEach(l => { const m = l.match(/^\s*(?:\d{1,2}\s*[-.)–]?|[-•])\s+(.{4,160})$/) || l.match(/^\s*\d{1,2}[-.)–](.{4,160})$/); if (m && !/SYNDICAT DES ARCHITECTES|avenue du Prado/i.test(m[1])) out.push(m[1].trim()); });
+  return out.slice(0, 20);
+}
+async function drvAI(prompt) { if (!CAP.sample) return null; try { const r = await CAP.sample(prompt, {modelTier: 'default'}); return r.text; } catch (e) { if (e && e.code === 'not_granted') CAP.sample = false; return null; } }
+const drvJSON = t => { if (!t) return null; const m = String(t).match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
+function drvConseil(num, date, label) {
+  let c = S.conseils.find(x => (num && caNum(x) === num && (!date || !x.date || x.date.slice(0, 4) === date.slice(0, 4))) || (date && x.date === date));
+  if (c) return normCA(c);
+  return normCA({id: 'drv-' + (num ? 'ca' + num + '-' + (date || 'x').slice(0, 4) : uid()), label: label || (num ? 'CA #' + num : 'CA du ' + fmtD(date)), date, source: 'drive', odj: []});
+}
+async function drvImport(f) {
+  const kind = DRV_KIND(f), rec = {id: f.id, titre: f.title, url: f.viewUrl || '', modifie: f.modifiedTime || '', kind, le: new Date().toISOString(), par: ME.name || '', statut: 'ignoré', cible: ''};
+  if (kind === 'autre' || kind === 'moral' && !CAP.sample) return rec;
+  let txt = '';
+  try { txt = drvText(await CAP.mcp.callTool('Google Drive', 'read_file_content', {fileId: f.id})); } catch (e) { rec.statut = 'illisible'; return rec; }
+  if (!txt.trim()) { rec.statut = 'vide'; return rec; }
+  if (kind === 'odj' || kind === 'cr') {
+    const date = drvDate(f.title, txt), num = drvNum(f.title, txt), c = drvConseil(num, date);
+    if (date && !c.date) c.date = date;
+    const src = {fileId: f.id, url: rec.url, titre: f.title};
+    if (kind === 'odj') {
+      const routine = !c.odj.length || c.odj.every(p => !p.titre || ROUTINE.test(p.titre) || /d[ée]signation/i.test(p.titre));
+      const pts = drvPoints(txt);
+      if (routine && pts.length >= 2 && !c.odjEnvoyeLe) c.odj = pts.map(t => blankPoint(t));
+      if (!c.odjTexte) c.odjTexte = txt.slice(0, 20000);
+      c.odjDrive = src;
+    } else {
+      if (!c.cr) { c.cr = txt.slice(0, 40000); c.crArchive = true; if (!c.crValideLe) c.crValideLe = c.date || date || todayISO(); }
+      c.crDrive = src;
+    }
+    saveCA(c, true); rec.statut = 'importé'; rec.cible = c.label; return rec;
+  }
+  if (kind === 'finance' || kind === 'moral') {
+    const j = drvJSON(await drvAI(`Extrais les chiffres de ce document du Syndicat des Architectes des Bouches-du-Rhône (SA13). Réponds uniquement en JSON, sans commentaire : une liste [{"annee":2024,"adherents":94 ou null,"tresorerie":12345 ou null,"recettes":[{"poste":"…","montant":123}],"depenses":[{"poste":"…","montant":123}]}] avec un objet par exercice cité (réalisé seulement, pas le budget prévisionnel). Montants en euros, nombres sans espace. N'invente rien : liste vide si le document ne donne pas de chiffres.\n\nTitre : ${f.title}\n\n${txt.slice(0, 30000)}`));
+    if (!Array.isArray(j)) { rec.statut = CAP.sample ? 'à vérifier' : 'IA indisponible'; return rec; }
+    const ans = [];
+    j.forEach(x => { const an = +x.annee; if (!an || an < 1990 || an > 2100) return;
+      const ex = finOf(an), cur = ex || normFin({annee: an, id: 'fy-' + an});
+      const R = (x.recettes || []).filter(l => l && l.poste && +l.montant).map(l => ({poste: String(l.poste).slice(0, 80), montant: +l.montant}));
+      const D = (x.depenses || []).filter(l => l && l.poste && +l.montant).map(l => ({poste: String(l.poste).slice(0, 80), montant: +l.montant}));
+      const next = {...cur, id: cur.id || 'fy-' + an};
+      let ch = false;
+      if (!finComplet(cur) && (R.length + D.length) > (cur.recettes.length + cur.depenses.length)) { if (R.length) next.recettes = R; if (D.length) next.depenses = D; ch = true; }
+      if ((cur.adherents === '' || cur.adherents == null) && +x.adherents) { next.adherents = +x.adherents; ch = true; }
+      if ((cur.tresorerie === '' || cur.tresorerie == null) && x.tresorerie != null && !isNaN(+x.tresorerie)) { next.tresorerie = +x.tresorerie; ch = true; }
+      if (ch) { next.source = [cur.source, 'Drive : ' + f.title].filter(Boolean).join(' ; ').slice(0, 300); putItem('finances', next); ans.push(an); }
+    });
+    rec.statut = ans.length ? 'importé' : 'rien de nouveau'; rec.cible = ans.length ? 'Finances ' + ans.join(', ') : ''; return rec;
+  }
+  if (kind === 'adherents') {
+    let tsv = '';
+    if (CAP.sample) { const j = drvJSON(await drvAI(`Convertis cette liste d'adhérents du SA13 en JSON, sans commentaire : [{"nom":"","prenom":"","email":"","agence":"","ville":"","annee":2026,"montant":180}] (annee = année de la dernière cotisation payée si elle est indiquée, sinon null). N'invente rien.\n\n${txt.slice(0, 30000)}`));
+      if (Array.isArray(j)) tsv = j.map(a => [a.nom, a.prenom, a.email, a.agence, a.ville, a.annee || '', a.montant || ''].map(v => String(v ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n'); }
+    if (!tsv) { rec.statut = 'à vérifier'; return rec; }
+    const r = importAdhLines(tsv); rec.statut = 'importé'; rec.cible = `Adhérents (${r.n} ajoutés, ${r.m} complétés)`; return rec;
+  }
+  if (kind === 'cr-ag') { rec.statut = 'à vérifier'; rec.cible = 'PV d\'AG : à rattacher dans Conseils'; return rec; }
+  return rec;
+}
+async function syncDrive(manual) {
+  const cfg = drvCfg(), st = $('drv-status');
+  if (!cfg.folderId) { if (manual) toast('Indiquez d\'abord le lien du dossier Drive SA13'); return; }
+  if (!CAP.mcp) { if (st) st.textContent = 'Le connecteur Google Drive n\'est pas accessible pour vous sur cette page.'; return; }
+  if (DRV.busy) return; DRV.busy = true; renderDrive();
+  const done = new Map(S.drive.map(d => [d.id, d]));
+  let files = [], token = '', n = 0, err = '';
+  try {
+    do {
+      const r = await CAP.mcp.callTool('Google Drive', 'search_files', {query: `'${cfg.folderId}' in ancestors and mimeType != 'application/vnd.google-apps.folder' and mimeType != 'application/vnd.google-apps.shortcut'`, excludeContentSnippets: true, pageSize: 100, orderBy: 'modifiedTime desc', ...(token ? {pageToken: token} : {})});
+      const p = (r && r.payload) || {}; files.push(...(p.files || [])); token = p.nextPageToken || '';
+    } while (token && files.length < 1000);
+  } catch (e) { err = errMsg(e); }
+  if (!err) {
+    const todo = files.filter(f => { const d = done.get(f.id); return !d || (f.modifiedTime && d.modifie && f.modifiedTime > d.modifie && d.kind !== 'autre'); })
+      .sort((a, b) => String(a.modifiedTime).localeCompare(String(b.modifiedTime)));
+    const MAX = manual ? 25 : 12;
+    for (const f of todo.slice(0, MAX)) {
+      if (st) st.textContent = `Lecture de « ${f.title} » (${n + 1}/${Math.min(todo.length, MAX)})…`;
+      let rec; try { rec = await drvImport(f); } catch (e) { console.error('drive', f.title, e); rec = {id: f.id, titre: f.title, url: f.viewUrl || '', modifie: f.modifiedTime || '', kind: DRV_KIND(f), le: new Date().toISOString(), statut: 'erreur', cible: String(e && e.message || e).slice(0, 120)}; }
+      putItem('drive', rec); n++;
+    }
+    const reste = Math.max(0, todo.length - MAX);
+    putItem('config', {...cfg, lastSync: new Date().toISOString(), lastBy: ME.name || '', lastCount: files.length, reste});
+  } else putItem('config', {...cfg, lastError: err, lastErrorLe: new Date().toISOString()});
+  DRV.busy = false; renderDrive();
+  if (manual) toast(err ? 'Lecture du Drive impossible : ' + err : `${n} document${n > 1 ? 's' : ''} traité${n > 1 ? 's' : ''}`);
+}
+function renderDrive() {
+  const el = $('drv-card'); if (!el) return;
+  const cfg = drvCfg(), D = [...S.drive].sort((a, b) => String(b.le).localeCompare(String(a.le)));
+  const imp = D.filter(d => d.statut === 'importé').length, av = D.filter(d => d.statut === 'à vérifier' || d.statut === 'IA indisponible');
+  el.hidden = false;
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-brand-google-drive"></i>Drive SA13</div>
+    <div class="toolbar">${cfg.folderId ? `<button class="btn btn-sm btn-primary" data-drvsync ${DRV.busy ? 'disabled' : ''}><i class="ti ti-refresh"></i>${DRV.busy ? 'Lecture…' : 'Synchroniser'}</button>` : ''}<button class="btn btn-sm" data-drvcfg><i class="ti ti-settings"></i>Dossier</button></div></div>
+    <p class="tl-sub" id="drv-status">${!cfg.folderId ? 'Aucun dossier relié. Collez le lien du dossier Drive SA13 avec « Dossier ».'
+      : DRV.busy ? 'Lecture du Drive…' : cfg.lastSync ? `Dernière lecture le ${new Date(cfg.lastSync).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}${cfg.lastBy ? ' par ' + esc(prenom(cfg.lastBy)) : ''} · ${cfg.lastCount || 0} fichiers dans le dossier · ${imp} importés${cfg.reste ? ` · ${cfg.reste} restent à lire` : ''}.` : 'Pas encore lu.'}${cfg.lastError && (!cfg.lastSync || cfg.lastErrorLe > cfg.lastSync) ? ` <span class="badge badge-red">Erreur : ${esc(cfg.lastError)}</span>` : ''}</p>
+    ${D.length ? `<ul class="drv-list">${D.filter(d => d.statut !== 'ignoré').slice(0, 8).map(d => `<li><span class="badge ${d.statut === 'importé' ? 'badge-green' : d.statut === 'rien de nouveau' ? 'badge-grey' : 'badge-amber'}">${esc(d.statut)}</span> ${/^https:\/\//.test(d.url) ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titre)}</a>` : esc(d.titre)} <span class="tl-sub">${esc(DRV_LBL[d.kind] || '')}${d.cible ? ' → ' + esc(d.cible) : ''}</span></li>`).join('')}</ul>` : ''}
+    ${av.length ? `<p class="hint">${av.length} document${av.length > 1 ? 's' : ''} à vérifier à la main (chiffres non reconnus ou PV d'AG).</p>` : ''}
+    <p class="hint">La lecture se fait avec le compte Google de la personne connectée, automatiquement à l'ouverture (toutes les 6 heures au plus). Rien de ce qui est déjà saisi n'est remplacé.</p>`;
+}
+function drvForm() {
+  const cfg = drvCfg();
+  openDialog('Dossier Drive SA13', `<label>Lien du dossier Google Drive<input class="inp" id="f-drv" value="${esc(cfg.folderUrl || '')}" placeholder="https://drive.google.com/drive/folders/…"></label>
+    <p class="hint">Toutes les personnes qui ouvrent l'intranet doivent avoir accès à ce dossier dans leur Drive et avoir branché le connecteur Google Drive à leur compte Claude. Les sous-dossiers sont lus aussi.</p>`, 'Enregistrer', () => {
+    const u = $('f-drv').value.trim(), id = drvFolderId(u);
+    if (u && !id) { toast('Lien de dossier non reconnu'); return false; }
+    putItem('config', {...cfg, folderUrl: u, folderId: id});
+    if (id) setTimeout(() => syncDrive(true), 50);
+  }, null);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-drvsync]')) return syncDrive(true);
+  if (e.target.closest('[data-drvcfg]')) return drvForm();
+});
+function autoDrive() {
+  const cfg = drvCfg(); if (!cfg.folderId || !CAP.mcp || DRV.busy || DRV.auto) return;
+  if (cfg.lastSync && Date.now() - new Date(cfg.lastSync).getTime() < 6 * 3600e3 && !cfg.reste) return;
+  DRV.auto = true; syncDrive(false);
+}
 function renderAdherents() {
   if (!$('adh-table')) return;
   const all = S.adherents.map(normAdh).sort((x, y) => adhNom(x).localeCompare(adhNom(y)));
@@ -2454,10 +2659,8 @@ form.addEventListener('click', e => {
     makeDraft('adhrel', [a.email], `SA13 · Votre adhésion ${an}`, [`Bonjour ${a.prenom || adhNom(a)},`, '', `Votre adhésion au SA13 arrive à échéance${adhEcheance(a) ? ' le ' + fmtD(adhEcheance(a)) : ''}. Pour continuer à bénéficier des services du syndicat et participer aux votes de nos assemblées, pensez à renouveler votre cotisation ${an}.`, '', 'Nous restons à votre disposition pour toute question.', '', 'Bien cordialement,', 'Le SA13'].join('\n'));
     a.historique = [...a.historique, {id: uid(), date: todayISO(), type: 'Relance', texte: 'Brouillon de relance préparé'}]; if (S.adherents.some(x => x.id === a.id)) saveAdh(a); }
 });
-function importAdh() {
-  openDialog('Importer des adhérents', `<p class="hint">Copiez les lignes depuis Excel ou un tableur, avec dans l'ordre : Nom, Prénom, E-mail, Agence, Ville, Année de la dernière cotisation, Montant. Les colonnes manquantes peuvent rester vides. Un adhérent déjà présent (même e-mail ou même nom) est complété, jamais dupliqué.</p>
-    <textarea class="inp" rows="12" id="f-imp" placeholder="DUPONT	Marie	marie@agence.fr	Atelier D	Marseille	2026	180"></textarea>`, 'Importer', () => {
-    const lines = $('f-imp').value.split('\n').map(l => l.split(/\t|;/).map(x => x.trim())).filter(c => c[0]);
+function importAdhLines(text) {
+    const lines = text.split('\n').map(l => l.split(/\t|;/).map(x => x.trim())).filter(c => c[0]);
     let n = 0, m = 0;
     lines.forEach(([nom, prenom, email, agence, ville, annee, montant]) => {
       if (/^nom$/i.test(nom)) return;
@@ -2467,6 +2670,12 @@ function importAdh() {
       if (+annee && !a.cotisations.some(c => +c.annee === +annee)) a.cotisations = [...a.cotisations, {id: uid(), annee: +annee, montant: +montant || 0, date: '', mode: ''}];
       putItem('adherents', a); ex ? m++ : n++;
     });
+    return {n, m};
+}
+function importAdh() {
+  openDialog('Importer des adhérents', `<p class="hint">Copiez les lignes depuis Excel ou un tableur, avec dans l'ordre : Nom, Prénom, E-mail, Agence, Ville, Année de la dernière cotisation, Montant. Les colonnes manquantes peuvent rester vides. Un adhérent déjà présent (même e-mail ou même nom) est complété, jamais dupliqué.</p>
+    <textarea class="inp" rows="12" id="f-imp" placeholder="DUPONT	Marie	marie@agence.fr	Atelier D	Marseille	2026	180"></textarea>`, 'Importer', () => {
+    const {n, m} = importAdhLines($('f-imp').value);
     toast(`${n} adhérent${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''}, ${m} complété${m > 1 ? 's' : ''}`);
   }, null, true);
 }
