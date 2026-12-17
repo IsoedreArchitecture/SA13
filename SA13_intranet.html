@@ -312,6 +312,10 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .pie-n{font:700 22px Inter,sans-serif;fill:currentColor}.pie-l{font:11px Inter,sans-serif;fill:currentColor;opacity:.7}
 .pie-leg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center;font-size:13px}.pie-leg li{display:contents}.pie-leg .link-btn{display:inline-flex;align-items:center;gap:6px;min-height:28px}.pie-leg .link-btn.on{font-weight:700;text-decoration:underline}
 .typo-list{max-height:55vh;overflow:auto;display:grid;gap:6px}dialog label.typo-row{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;flex-direction:row}
+.dem{border-top:1px solid var(--line,#E6E0D8);padding:10px 0}.dem:first-of-type{border-top:0}.dem-moi{border-left:4px solid #FF6900;padding-left:12px;background:light-dark(#FFF4EC,#2A1D14);border-radius:4px}
+.dem-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dem-h b{flex:1 1 260px}.dem-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.dem-it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;min-height:36px}.dem-it label{display:flex;gap:8px;align-items:center;flex:1 1 240px}.dem-it.ok span{text-decoration:line-through;opacity:.6}
+.dem-line{grid-template-columns:minmax(0,1fr) 150px 36px}
 .fin-svg{width:100%;height:auto;display:block;margin-top:6px}.fin-svg .g{stroke:light-dark(#E6E0D8,#2A3232);stroke-width:1}.fin-svg .g.z{stroke:light-dark(#9A9289,#6A7272)}
 .fin-svg .ax{font:11px Inter,sans-serif;fill:light-dark(#6B655E,#A9B0B0)}.fin-svg .vl{font:600 11px Inter,sans-serif;fill:currentColor}
 .fin-svg .ln{fill:none;stroke:light-dark(#090E0E,#F2EEE9);stroke-width:2}.fin-svg circle.pos{fill:light-dark(#090E0E,#F2EEE9)}.fin-svg circle.neg{fill:var(--red,#C62828)}
@@ -413,6 +417,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       </div>
     </div>
     <div class="cr-alert" id="cr-alert" hidden></div>
+    <div class="card" id="dem-card" hidden></div>
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
@@ -656,9 +661,10 @@ const DEFAULTS = {
   conseils: [],
   ag: [],
   adherents: [],
-  finances: []
+  finances: [],
+  demandes: []
 };
-const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances'];
+const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances', 'demandes'];
 const S = {};
 COLLS.forEach(c => S[c] = DEFAULTS[c].map(x => ({...x})));
 
@@ -1020,7 +1026,7 @@ function comCard(c, t) {
   }
 }
 
-function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); }
+function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); }
 
 /* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
 const respOpts = () => ['', ...membresTri().map(m => m.nom)];
@@ -1420,6 +1426,7 @@ const errMsg = e => {
 async function initCaps() {
   if (!window.claude || !window.claude.use) { CAP.sample = false; renderConseils(); return; }
   window.claude.use('mcp').then(m => { CAP.mcp = m; }).catch(() => {});
+  initMe();
   window.claude.use('downloads').then(d => { CAP.dl = d || null; }).catch(() => {});
   window.claude.use('sample').then(s => { CAP.sample = s || false; renderConseils(); }).catch(() => { CAP.sample = false; renderConseils(); });
   window.claude.use('dictation').then(d => {
@@ -2283,6 +2290,85 @@ function renderAdhEvo() {
     ${cot.some(Boolean) ? `<h4 class="av-h">Cotisations encaissées</h4>${svgBars(A.map((a, i) => ({l: String(a.y), v: [cot[i]]})), {cols: [{c: 'var(--fin-d)', l: 'Cotisations'}], money: true, h: 160, aria: 'Cotisations par année'})}` : ''}
     <p class="hint">Sources : rapports moraux 2022 et 2024, PV de l'AG du 31 mars 2025, puis les cotisations saisies dans l'onglet. Les chiffres se corrigent dans Finances, exercice par exercice.</p>`;
 }
+/* ---------- Demandes adressées à un membre (affichées à l'accueil) ---------- */
+const ME = {id: null, name: '', email: '', mid: null};
+const DEM_PAGES = [['', 'Aucune'], ['conseils', 'Conseils'], ['actions', 'Actions'], ['commissions', 'Commissions'], ['partenariats', 'Partenariats'], ['adherents', 'Adhérents'], ['finances', 'Finances'], ['planning', 'Planning'], ['annuaire', 'Annuaire']];
+const normDem = d => ({pour: '', de: '', titre: '', items: [], creeLe: '', vueLe: '', faitLe: '', ...d});
+function meMatch() {
+  if (!ME.id) return null;
+  const em = (ME.email || '').toLowerCase();
+  let m = em && S.membres.find(x => (x.email || '').toLowerCase() === em);
+  if (!m && ME.name) {
+    const full = normT(ME.name), first = full.split(' ')[0];
+    m = S.membres.find(x => normT(x.nom) === full);
+    if (!m && first) { const c = S.membres.filter(x => normT(x.nom).split(' ')[0] === first); if (c.length === 1) m = c[0]; }
+  }
+  return m || null;
+}
+async function initMe() {
+  try {
+    const u = await window.claude.use('user'); if (!u || !u.me) return;
+    const p = await u.me(); if (!p) return;
+    ME.id = p.id; ME.name = p.name || ''; ME.email = p.email || '';
+    const m = meMatch(); ME.mid = m ? m.id : null; renderDemandes();
+  } catch (e) { /* identité indisponible : les demandes restent visibles par tous */ }
+}
+const nomDe = id => { const m = S.membres.find(x => x.id === id); return m ? m.nom : (id || '—'); };
+const prenom = n => String(n || '').split(' ')[0];
+function renderDemandes() {
+  const el = $('dem-card'); if (!el) return;
+  if (ME.id && !ME.mid) { const m = meMatch(); if (m) ME.mid = m.id; }
+  const D = S.demandes.map(normDem).sort((a, b) => (b.creeLe || '').localeCompare(a.creeLe || ''));
+  const open = D.filter(d => !d.faitLe), mine = open.filter(d => ME.mid && d.pour === ME.mid), autres = open.filter(d => !mine.includes(d));
+  const done = D.length - open.length;
+  // première ouverture par la personne concernée
+  const nv = mine.filter(d => !d.vueLe); if (nv.length) { nv.forEach(d => putItem('demandes', {...d, vueLe: todayISO()})); return; }
+  const item = (d, it, i) => `<li class="dem-it${it.fait ? ' ok' : ''}"><label><input type="checkbox" data-demck="${esc(d.id)}" data-i="${i}" ${it.fait ? 'checked' : ''}> <span>${esc(it.t)}</span></label>${it.page ? `<button class="btn btn-sm" data-go="${esc(it.page)}">Ouvrir ${esc((DEM_PAGES.find(p => p[0] === it.page) || [, it.page])[1])}</button>` : ''}</li>`;
+  const bloc = (d, moi) => { const n = d.items.filter(x => x.fait).length;
+    return `<div class="dem${moi ? ' dem-moi' : ''}"><div class="dem-h"><b>${moi ? `Bonjour ${esc(prenom(nomDe(d.pour)))}, ${esc(prenom(nomDe(d.de)) || 'le bureau')} vous demande :` : `Pour ${esc(nomDe(d.pour))}${d.de ? ' · de ' + esc(prenom(nomDe(d.de))) : ''}`}</b>
+      <span class="tl-sub">${n}/${d.items.length} fait${d.vueLe ? ' · vue le ' + fmtD(d.vueLe) : ' · pas encore vue'}</span><button class="icon-btn" data-demedit="${esc(d.id)}" aria-label="Modifier la demande"><i class="ti ti-pencil"></i></button></div>
+      ${d.titre ? `<p class="tl-sub">${esc(d.titre)}</p>` : ''}<ul class="dem-list">${d.items.map((it, i) => item(d, it, i)).join('')}</ul></div>`; };
+  el.hidden = false;
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-checklist"></i>Demandes en cours</div><button class="btn btn-sm" data-demnew><i class="ti ti-plus"></i>Demande</button></div>
+    ${[...mine.map(d => bloc(d, true)), ...autres.map(d => bloc(d, false))].join('') || `<p class="tl-sub">Aucune demande en cours.${done ? ` ${done} terminée${done > 1 ? 's' : ''}.` : ''}</p>`}`;
+  if (!open.length && !D.length) el.hidden = !S.membres.length;
+}
+function demForm(id) {
+  const d = normDem(S.demandes.find(x => x.id === id) || {de: ME.mid || ''});
+  const lines = (d.items.length ? d.items : [{t: '', page: ''}, {t: '', page: ''}]);
+  const opt = sel => DEM_PAGES.map(p => `<option value="${p[0]}" ${p[0] === sel ? 'selected' : ''}>${p[1]}</option>`).join('');
+  const line = it => `<div class="fin-line dem-line"><input class="inp" value="${esc(it.t)}" placeholder="Ce qu'il faut faire" aria-label="Tâche"><select class="inp" aria-label="Onglet à ouvrir">${opt(it.page)}</select><button type="button" class="icon-btn del" data-finldel aria-label="Supprimer la ligne"><i class="ti ti-x"></i></button></div>`;
+  const mopts = membresTri().map(m => `<option value="${m.id}" ${m.id === d.pour ? 'selected' : ''}>${esc(m.nom)}</option>`).join('');
+  openDialog(id ? 'Modifier la demande' : 'Nouvelle demande', `<div class="row"><label>Pour<select class="inp" id="f-dp">${mopts}</select></label><label>De<select class="inp" id="f-dd"><option value="">—</option>${membresTri().map(m => `<option value="${m.id}" ${m.id === d.de ? 'selected' : ''}>${esc(m.nom)}</option>`).join('')}</select></label></div>
+    <label>Message (facultatif)<input class="inp" id="f-dt" value="${esc(d.titre)}"></label>
+    <h4 class="av-h">À faire</h4><div id="dem-lines">${lines.map(line).join('')}</div>
+    <div class="toolbar"><button type="button" class="btn btn-sm" data-demadd><i class="ti ti-plus"></i>Ligne</button></div>
+    <p class="hint">La demande s'affiche à l'accueil. Quand la personne se connecte avec son compte, elle voit « Bonjour … » en tête de page.</p>`, 'Enregistrer', () => {
+    const items = [...document.querySelectorAll('#dem-lines .dem-line')].map((r, i) => { const t = r.querySelector('input').value.trim(), page = r.querySelector('select').value; const old = d.items.find(x => x.t === t); return t ? {t, page, fait: old ? !!old.fait : false} : null; }).filter(Boolean);
+    if (!items.length) { toast('Ajoutez au moins une tâche'); return false; }
+    const doc = {...d, id: d.id || 'dem-' + Date.now().toString(36), pour: $('f-dp').value, de: $('f-dd').value, titre: $('f-dt').value.trim(), items, creeLe: d.creeLe || todayISO()};
+    doc.faitLe = items.every(x => x.fait) ? (d.faitLe || todayISO()) : '';
+    if (d.pour && d.pour !== doc.pour) doc.vueLe = '';
+    putItem('demandes', doc);
+  }, id ? () => delItem('demandes', id) : null, true);
+}
+form.addEventListener('click', e => {
+  if (!e.target.closest('[data-demadd]')) return;
+  const box = $('dem-lines'), first = box.querySelector('.dem-line');
+  const n = first ? first.cloneNode(true) : null; if (!n) return;
+  n.querySelector('input').value = ''; n.querySelector('select').value = ''; box.appendChild(n); n.querySelector('input').focus();
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-demnew]')) return demForm(null);
+  const ed = e.target.closest('[data-demedit]'); if (ed) return demForm(ed.dataset.demedit);
+});
+document.addEventListener('change', e => {
+  const c = e.target.closest('[data-demck]'); if (!c) return;
+  const d = normDem(S.demandes.find(x => x.id === c.dataset.demck) || {}); if (!d.id) return;
+  const items = d.items.map((x, i) => i === +c.dataset.i ? {...x, fait: c.checked} : x);
+  putItem('demandes', {...d, items, faitLe: items.every(x => x.fait) ? todayISO() : ''});
+  if (items.every(x => x.fait)) toast('Demande terminée, merci');
+});
 function renderAdherents() {
   if (!$('adh-table')) return;
   const all = S.adherents.map(normAdh).sort((x, y) => adhNom(x).localeCompare(adhNom(y)));
