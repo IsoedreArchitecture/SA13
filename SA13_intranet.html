@@ -210,6 +210,17 @@ dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-w
 dialog .foot .btn-danger{margin-right:auto}
 .multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}
 .multi label{flex-direction:row;align-items:center;gap:8px;font-weight:400;color:var(--ink);font-size:14px;min-height:32px}
+.chat-fab{position:fixed;right:20px;bottom:20px;z-index:60;width:56px;height:56px;border-radius:50%;border:none;background:var(--orange);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;transition:transform .15s}.chat-fab:hover{transform:translateY(-2px)}.chat-fab:focus-visible{outline:3px solid var(--head);outline-offset:3px}
+.chat-badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--head);color:#fff;font:700 12px/22px Inter,sans-serif}
+.chat-panel{position:fixed;right:20px;bottom:20px;z-index:60;width:min(380px,calc(100vw - 24px));height:min(540px,calc(100vh - 40px));display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden}
+.chat-top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--head);color:#fff;font:600 15px var(--disp);text-transform:uppercase;letter-spacing:.03em}.chat-top .icon-btn{color:#fff}
+.chat-tabs{display:flex;border-bottom:1px solid var(--border,#ddd)}.chat-tabs button{flex:1;border:none;background:none;padding:10px 4px;font:600 12px Inter,sans-serif;color:var(--text-muted);cursor:pointer;border-bottom:3px solid transparent;min-height:44px}.chat-tabs button.on{color:var(--text);border-bottom-color:var(--orange)}
+.chat-body{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px;min-height:0}.chat-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.chat-msg{padding:8px 11px;border-radius:12px;font-size:14px;line-height:1.45;max-width:88%}.chat-msg.me{align-self:flex-end;background:var(--orange);color:#fff}.chat-msg.ai{align-self:flex-start;background:light-dark(#F2EEE9,#232A2A)}.chat-msg .link-btn{display:block;margin-top:6px;font-size:12px}
+.chat-go{color:var(--orange);font-weight:600}
+.chat-form{display:flex;gap:8px;align-items:flex-end}.chat-form.col{flex-direction:column;align-items:stretch}.chat-form textarea{flex:1;resize:none}
+.rem-item{border:1px solid var(--border,#ddd);border-radius:10px;padding:9px 11px;font-size:14px;display:flex;flex-direction:column;gap:4px}.rem-item.done{opacity:.6}.rem-head{display:flex;justify-content:space-between;gap:8px}.rem-item .link-btn{align-self:flex-start;font-size:12px}
+@media print{#chat-root{display:none}}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--head);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
 
@@ -672,11 +683,11 @@ const DEFAULTS = {
   ag: [],
   adherents: [],
   finances: [],
-  demandes: [],
+  demandes: [], remarques: [],
   config: [],
   drive: []
 };
-const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances', 'demandes', 'config', 'drive'];
+const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances', 'demandes', 'config', 'drive', 'remarques'];
 const S = {};
 COLLS.forEach(c => S[c] = DEFAULTS[c].map(x => ({...x})));
 
@@ -1130,7 +1141,7 @@ function comCard(c, t) {
   }
 }
 
-function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); renderDrive(); }
+function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); renderDrive(); chatBubble(); }
 
 /* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
 const respOpts = () => ['', ...membresTri().map(m => m.nom)];
@@ -2725,6 +2736,104 @@ async function drvPull(files) {
   return n;
 }
 const drvLinkedIds = () => new Set([...S.conseils, ...S.ag].flatMap(o => Object.values(o.drvDocs || {}).map(l => l.fileId)));
+/* ---------- Bulle « Questions et remarques » ---------- */
+// Questions : l'IA répond à partir du guide de l'intranet. Remarques : enregistrées en base (collection remarques) pour le bureau.
+// L'intranet ne se modifie pas tout seul : une remarque est une demande que le secrétaire général fait ensuite appliquer.
+const CHAT = {open: false, tab: 'ask', msgs: [], busy: false, voir: 'ouvertes'};
+const normRem = r => ({type: 'remarque', texte: '', de: '', nom: '', page: '', le: '', statut: 'nouvelle', reponse: '', ...r});
+const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Architectes des Bouches-du-Rhône). Onglets :
+- Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
+- Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV.
+- Actions : suites à donner, responsable, échéance, urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
+- Commissions : fiche, réunions, point d'avancement mensuel obligatoire, typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
+- Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
+- Adhérents : cotisations par année, relance par brouillon Gmail, import copier-coller, évolution du nombre d'adhérents.
+- Finances : recettes et dépenses par exercice, graphique pluriannuel, bilan financier pour l'AG.
+- Planning : agenda partagé (Google Agenda SA13) et calendrier de communication. Annuaire : membres du conseil.
+Les e-mails ne partent jamais seuls : l'intranet crée des brouillons Gmail à relire. Les données sont partagées entre les membres du conseil.`;
+function chatBubble() {
+  let el = $('chat-root'); if (!el) { el = document.createElement('div'); el.id = 'chat-root'; document.body.appendChild(el); }
+  const R = S.remarques.map(normRem), ouvertes = R.filter(r => r.type === 'remarque' && r.statut !== 'traitée').length;
+  if (!CHAT.open) { el.innerHTML = `<button class="chat-fab" data-chat="open" aria-label="Questions et remarques${ouvertes ? ', ' + ouvertes + ' remarque(s) à traiter' : ''}"><i class="ti ti-message-circle"></i>${ouvertes ? `<span class="chat-badge">${ouvertes}</span>` : ''}</button>`; return; }
+  const tabs = [['ask', 'Poser une question'], ['rem', 'Faire une remarque'], ['list', 'Remarques' + (ouvertes ? ' (' + ouvertes + ')' : '')]];
+  let body = '';
+  if (CHAT.tab === 'ask') body = `<div class="chat-log" id="chat-log">${CHAT.msgs.length ? CHAT.msgs.map(m => `<div class="chat-msg ${m.who}">${m.who === 'ai' ? chatHTML(m.t) : esc(m.t).replace(/\n/g, '<br>')}${m.who === 'ai' && m.q ? `<button class="link-btn" data-chatrem="${CHAT.msgs.indexOf(m)}">Transmettre comme remarque</button>` : ''}</div>`).join('') : '<p class="tl-sub">Posez une question sur l\'intranet ou sur le syndicat. Exemples : « Qu\'a-t-on décidé sur le coworking ? », « Quelles actions sont en retard ? », « Comment j\'enregistre un pouvoir ? »</p>'}${CHAT.busy ? '<div class="chat-msg ai">…</div>' : ''}</div>
+    <form class="chat-form" data-chatform="ask"><textarea class="inp" id="chat-in" rows="2" placeholder="Votre question" aria-label="Votre question"></textarea><button class="btn btn-primary btn-sm" ${CHAT.busy || CAP.sample === false ? 'disabled' : ''}><i class="ti ti-send"></i>Envoyer</button></form>${CAP.sample === false ? '<p class="tl-sub">L\'IA n\'est pas disponible ici : passez par « Faire une remarque ».</p>' : ''}`;
+  else if (CHAT.tab === 'rem') body = `<p class="tl-sub">Une correction, un ajout, une idée : la remarque est enregistrée avec votre nom et la page affichée. Le bureau la voit dans l'onglet « Remarques » et fait appliquer la modification.</p>
+    <form class="chat-form col" data-chatform="rem"><textarea class="inp" id="chat-rem" rows="5" placeholder="Votre remarque" aria-label="Votre remarque"></textarea>${ME.mid ? '' : `<input class="inp" id="chat-nom" placeholder="Votre prénom" aria-label="Votre prénom" value="${esc(prenom(ME.name))}">`}<button class="btn btn-primary btn-sm"><i class="ti ti-send"></i>Enregistrer la remarque</button></form>`;
+  else { const L = R.filter(r => r.type === 'remarque' && (CHAT.voir === 'toutes' || r.statut !== 'traitée')).sort((a, b) => (b.le || '').localeCompare(a.le || ''));
+    body = `<div class="toolbar"><button class="btn btn-sm ${CHAT.voir === 'ouvertes' ? 'btn-primary' : ''}" data-chatvoir="ouvertes">À traiter</button><button class="btn btn-sm ${CHAT.voir === 'toutes' ? 'btn-primary' : ''}" data-chatvoir="toutes">Toutes</button></div>
+    <div class="chat-log">${L.map(r => `<div class="rem-item ${r.statut === 'traitée' ? 'done' : ''}"><div class="rem-head"><b>${esc(r.nom || nomDe(r.de))}</b><span class="tl-sub">${esc(fmtD((r.le || '').slice(0, 10)))}${r.le ? ' ' + esc(new Date(r.le).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})) : ''}${r.page ? ' · ' + esc(TITLES[r.page] || r.page) : ''}</span></div><div>${esc(r.texte).replace(/\n/g, '<br>')}</div>
+      <button class="link-btn" data-remstat="${esc(r.id)}">${r.statut === 'traitée' ? 'Rouvrir' : 'Marquer comme traitée'}</button></div>`).join('') || '<p class="tl-sub">Aucune remarque' + (CHAT.voir === 'ouvertes' ? ' à traiter' : '') + '.</p>'}</div>`; }
+  el.innerHTML = `<section class="chat-panel" role="dialog" aria-label="Questions et remarques"><div class="chat-top"><b>Questions et remarques</b><button class="icon-btn" data-chat="close" aria-label="Fermer"><i class="ti ti-x"></i></button></div>
+    <div class="chat-tabs">${tabs.map(([k, l]) => `<button class="${CHAT.tab === k ? 'on' : ''}" data-chattab="${k}">${l}</button>`).join('')}</div><div class="chat-body">${body}</div></section>`;
+  const log = $('chat-log'); if (log) log.scrollTop = log.scrollHeight;
+}
+// Contexte donné à l'IA : un condensé des données de l'intranet (lecture seule).
+function dataDigest() {
+  const cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
+  const L = [];
+  L.push('CONSEILS (du plus récent) :');
+  caSorted().slice().reverse().slice(0, 14).forEach(c0 => { const c = normCA(c0);
+    L.push(`- ${c.label} du ${c.date || '?'}${c.lieu ? ', ' + c.lieu : ''}${c.crValideLe ? ', CR validé' : c.cr ? ', CR rédigé non validé' : ''} [conseils]`);
+    (c.odj || []).forEach(p => { if (p.titre) L.push(`  · ${cut(p.titre, 90)}${p.statut && p.statut !== 'à traiter' ? ' (' + p.statut + ')' : ''}${p.decision ? ' → décision : ' + cut(p.decision, 160) : p.synthese ? ' → ' + cut(p.synthese, 160) : ''}`); }); });
+  L.push('ACTIONS [actions] :');
+  S.actions.forEach(a => L.push(`- ${cut(a.titre, 100)} | resp. ${a.resp || '—'} | échéance ${a.echeance || a.echeanceTxt || '—'} | ${a.statut}${a.statut === 'Fait' && a.faitLe ? ' le ' + a.faitLe : ''} | urgence ${urgOf(a)}${a.seance ? ' | ' + a.seance : ''}${a.archive ? ' | archivée' : ''}${a.lien ? ' | lien ' + a.lien : ''}`));
+  L.push('COMMISSIONS [commissions] :');
+  S.commissions.forEach(c => L.push(`- ${c.nom} | resp. ${c.resp || '—'}${(c.membres || []).length ? ' | membres ' + [].concat(c.membres).join(', ') : ''} | réunions ${(c.reunions || []).slice(-4).join(', ') || '—'} | échéance ${c.echeance || '—'}${c.archive ? ' | archivée' : ''} | avancement : ${cut(c.avancement || (c.points || [])[0]?.texte, 200)}`));
+  L.push('PARTENAIRES [partenariats] :');
+  S.partenaires.forEach(x => L.push(`- ${x.nom} | pack ${x.pack || '?'} | ${x.statut || ''} | référent ${x.parrain || '—'} | contact ${x.contact || '—'} | renouvellement ${x.renouv || '—'}${(x.actions || []).length ? ' | actions : ' + x.actions.slice(-3).map(a => (a.date || '') + ' ' + cut(a.titre, 60)).join(' ; ') : ''}`));
+  const A = S.adherents.map(normAdh);
+  if (A.length) { L.push(`ADHÉRENTS [adherents] : ${A.length} fiches.`); A.slice(0, 400).forEach(a => { const d = derniereCot(a); L.push(`- ${adhNom(a)}${a.agence ? ' (' + a.agence + ')' : ''} | dernière cotisation ${d ? d.annee : 'aucune'}${a.radie ? ' | radié' : ''}`); }); }
+  if (S.finances.length) { L.push('FINANCES [finances] :'); S.finances.slice().sort((a, b) => a.annee - b.annee).forEach(f => L.push(`- ${f.annee} : ${f.adherents || '?'} adhérents, recettes ${sumL(f.recettes || [])} €, dépenses ${sumL(f.depenses || [])} €`)); }
+  L.push('AGENDA À VENIR [planning] :'); sorted(agendaAll(), 'date').filter(e => e.date >= todayISO()).slice(0, 12).forEach(e => L.push(`- ${e.date} ${e.heure || ''} ${cut(e.titre, 80)}`));
+  L.push('CONSEIL D\'ADMINISTRATION [annuaire] : ' + membresTri().map(m => m.nom + ' (' + m.role + ')').join(', '));
+  return L.join('\n').slice(0, 60000);
+}
+const PAGE_RX = /\[(conseils|actions|commissions|partenariats|adherents|finances|planning|annuaire|dashboard)\]/g;
+const chatHTML = t => esc(t).replace(/\n/g, '<br>').replace(PAGE_RX, (m, k) => `<a href="#${k}" class="chat-go" data-chatgo="${k}">${esc(TITLES[k] || k)}</a>`);
+const curPage = () => (location.hash.slice(1) || 'dashboard');
+function saveRem(texte, nom) {
+  const r = {id: 'rem-' + uid(), type: 'remarque', texte, de: ME.mid || '', nom: ME.mid ? nomDe(ME.mid) : (nom || ME.name || ''), page: curPage(), le: new Date().toISOString(), statut: 'nouvelle'};
+  putItem('remarques', r); return r;
+}
+async function chatAsk(q) {
+  CHAT.msgs.push({who: 'me', t: q}); CHAT.busy = true; chatBubble();
+  const hist = CHAT.msgs.slice(-7, -1).map(m => (m.who === 'me' ? 'Question : ' : 'Réponse : ') + m.t).join('\n');
+  try {
+    const r = await CAP.sample(`Tu es l'assistant de l'intranet du SA13 et tu réponds aux conseillers. Deux sortes de questions :
+1. Sur le fonctionnement de l'intranet : réponds à partir du GUIDE.
+2. Sur le syndicat (actions, décisions des CA, commissions, partenaires, adhérents, finances, agenda) : réponds uniquement à partir des DONNÉES ci-dessous, avec les dates, noms et chiffres exacts qu'elles contiennent.
+Règles : français, 2 à 8 phrases ou une courte liste, texte brut sans Markdown. N'invente rien : si l'information n'est pas dans les données, dis-le et indique où elle devrait être saisie. Termine par le renvoi vers l'onglet concerné, écrit exactement entre crochets, par exemple [actions] ou [conseils] (onglets possibles : conseils, actions, commissions, partenariats, adherents, finances, planning, annuaire). Si la question demande une modification de l'intranet ou une fonction qui n'existe pas, dis-le franchement et propose de la transmettre comme remarque au bureau.
+Date du jour : ${todayISO()}. Page affichée : ${TITLES[curPage()] || curPage()}.
+GUIDE :
+${GUIDE}
+DONNÉES :
+${dataDigest()}
+${hist ? 'Échange précédent :\n' + hist + '\n' : ''}Question : ${q}`, {modelTier: 'default'});
+    CHAT.msgs.push({who: 'ai', t: (r && r.text || '').trim() || 'Pas de réponse.', q});
+  } catch (e) { if (e && e.code === 'not_granted') CAP.sample = false; CHAT.msgs.push({who: 'ai', t: errMsg(e), q}); }
+  CHAT.busy = false; chatBubble(); setTimeout(() => { const i = $('chat-in'); if (i) i.focus(); }, 0);
+}
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest('#chat-root')) return;
+  const c = t.closest('[data-chat]'); if (c) { CHAT.open = c.dataset.chat === 'open'; chatBubble(); if (CHAT.open) setTimeout(() => { const i = $('chat-in') || $('chat-rem'); if (i) i.focus(); }, 0); return; }
+  const go = t.closest('[data-chatgo]'); if (go) { e.preventDefault(); showPage(go.dataset.chatgo); if (innerWidth < 700) { CHAT.open = false; chatBubble(); } return; }
+  const tb = t.closest('[data-chattab]'); if (tb) { CHAT.tab = tb.dataset.chattab; chatBubble(); return; }
+  const v = t.closest('[data-chatvoir]'); if (v) { CHAT.voir = v.dataset.chatvoir; chatBubble(); return; }
+  const st = t.closest('[data-remstat]'); if (st) { const r = S.remarques.find(x => x.id === st.dataset.remstat); if (r) putItem('remarques', {...r, statut: r.statut === 'traitée' ? 'nouvelle' : 'traitée', traiteeLe: r.statut === 'traitée' ? '' : new Date().toISOString()}); return; }
+  const tr = t.closest('[data-chatrem]'); if (tr) { const m = CHAT.msgs[+tr.dataset.chatrem]; if (m) { saveRem('Question posée à l\'assistant : ' + m.q + '\nRéponse donnée : ' + m.t); m.q = ''; toast('Remarque transmise au bureau'); chatBubble(); } return; }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-chatform]'); if (!f) return; e.preventDefault();
+  if (f.dataset.chatform === 'ask') { const q = ($('chat-in').value || '').trim(); if (q && !CHAT.busy) chatAsk(q); return; }
+  const tx = ($('chat-rem').value || '').trim(); if (!tx) return;
+  saveRem(tx, $('chat-nom') ? $('chat-nom').value.trim() : ''); toast('Remarque enregistrée, merci'); CHAT.tab = 'list'; chatBubble();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && CHAT.open && e.target.closest && e.target.closest('#chat-root')) { CHAT.open = false; chatBubble(); }
+  if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'chat-in') { e.preventDefault(); e.target.closest('form').requestSubmit(); }
+});
 function renderAdherents() {
   if (!$('adh-table')) return;
   const all = S.adherents.map(normAdh).sort((x, y) => adhNom(x).localeCompare(adhNom(y)));
