@@ -260,7 +260,7 @@ textarea.mail{font-size:14px;line-height:1.55}
 .btn:disabled{opacity:.4;cursor:default;transform:none}
 dialog.wide{width:min(720px,96vw)}
 .cr-alert{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#E2A3A3,#7A2E2E);background:light-dark(#FDF1F1,#2A1414);color:light-dark(#8A1F1F,#F3B4B4);border-radius:var(--r);padding:12px 14px;margin-bottom:16px}
-.cr-alert[hidden]{display:none}
+.cr-alert[hidden],.card[hidden]{display:none}
 .cr-alert>.ti{font-size:22px;margin-top:2px}
 .cr-alert-body{display:flex;flex-direction:column;gap:4px;min-width:0}
 .cr-alert-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -301,6 +301,13 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .av-legend b{color:var(--ink,inherit);margin-left:4px}
 .av-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .av-late{color:var(--red)}.av-late b{color:var(--red)}
+.hm{overflow-x:auto}.hm-row{display:grid;grid-template-columns:170px minmax(240px,1fr) 52px 74px;gap:10px;align-items:center;min-height:26px;font-size:13px}
+.hm-head{color:var(--text-muted);font-size:11px;min-height:20px}.hm-cells{display:grid;grid-template-columns:repeat(12,minmax(14px,1fr));gap:3px}
+.hm-m{text-align:center;text-transform:capitalize}.hm-sm{display:none}.hm-c{position:relative;height:18px;border-radius:3px;background:light-dark(#EEE9E3,#1C2323);display:block}
+.hm-c.on{background:light-dark(#2E7D4F,#4CAF7A)}.hm-c.cur{outline:2px dashed var(--orange,#FF6900);outline-offset:-2px}
+.hm-c>i{position:absolute;inset:0;margin:auto;width:6px;height:6px;border-radius:50%;background:light-dark(#090E0E,#fff)}
+.hm-key{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}.hm-ech{font-size:12px;text-align:right}.hm-ech.late{color:var(--red);font-weight:600}
+@media(max-width:800px){.hm-row{grid-template-columns:92px minmax(0,1fr);gap:6px}.hm .av-num,.hm .hm-ech{display:none}.hm-cells{grid-template-columns:repeat(12,minmax(0,1fr))}.hm-lg{display:none}.hm-sm{display:inline}.hm-cells{gap:2px}}
 .av-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:14px}
 .av-h{font:700 13px/1.2 var(--disp);text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:0 0 10px}
 .av-row{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:10px;align-items:center;min-height:26px;font-size:13px}
@@ -470,6 +477,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <div><h2>Commissions</h2><p>Chaque commission fait un point d'avancement par mois.</p></div>
       <button class="btn btn-primary" data-add="commissions"><i class="ti ti-plus"></i>Commission</button>
     </div>
+    <div class="card act-viz" id="com-viz"></div>
     <div class="com-bar">
       <div class="seg" role="group" aria-label="Affichage"><button class="btn btn-sm" data-comview="liste"><i class="ti ti-list"></i>Vue d'ensemble</button><button class="btn btn-sm" data-comview="cartes"><i class="ti ti-layout-grid"></i>Fiches</button></div>
       <div class="seg" role="group" aria-label="Filtre"><button class="btn btn-sm" data-comfilt="toutes">Toutes</button><button class="btn btn-sm" data-comfilt="afaire">Point du mois à faire</button></div>
@@ -870,7 +878,32 @@ function comRow(c, t) {
     <td class="hide-sm com-last" title="${esc(txt)}">${esc(txt || '—')}</td>
     <td><button class="btn btn-sm" data-cpoint="${esc(c.id)}" title="Faire le point"><i class="ti ti-message-2"></i><span class="hide-sm">Point</span></button></td></tr>`;
 }
+function renderComViz() {
+  const el = $('com-viz'); if (!el) return;
+  const C = [...S.commissions].sort((a, b) => String(a.nom).localeCompare(b.nom)), n = C.length, t = todayISO();
+  el.hidden = !n; if (!n) return;
+  const fait = C.filter(pointDuMois).length, afa = n - fait, late = C.filter(c => c.echeance && c.echeance < t).length;
+  const seg = (k, v, l) => v ? `<span class="av-seg av-${k}" style="flex:${v}" title="${l} : ${v}"></span>` : '';
+  const mois = []; const d0 = new Date(); d0.setDate(1);
+  for (let i = 11; i >= 0; i--) { const d = new Date(d0.getFullYear(), d0.getMonth() - i, 1); mois.push({k: d.getFullYear() + '-' + pad(d.getMonth() + 1), l: d.toLocaleDateString('fr-FR', {month: 'short'}).replace('.', '')}); }
+  const row = c => {
+    const pts = new Set((c.points || []).map(p => (p.date || '').slice(0, 7))), reu = new Set((c.reunions || []).map(d => String(d).slice(0, 7)));
+    const nb = mois.filter(m => pts.has(m.k)).length, lateE = c.echeance && c.echeance < t;
+    return `<div class="hm-row"><span class="av-name" title="${esc(c.nom)}${c.responsable ? ' · ' + esc(c.responsable) : ''}">${esc(c.nom)}</span>
+      <span class="hm-cells">${mois.map(m => `<span class="hm-c ${pts.has(m.k) ? 'on' : m.k === moisISO() ? 'cur' : ''}" title="${esc(c.nom)} · ${m.l} : ${pts.has(m.k) ? 'point fait' : 'pas de point'}${reu.has(m.k) ? ', réunion' : ''}">${reu.has(m.k) ? '<i></i>' : ''}</span>`).join('')}</span>
+      <span class="av-num">${nb}/12</span><span class="hm-ech ${lateE ? 'late' : ''}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</span></div>`;
+  };
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-chart-bar"></i>Avancement des commissions</div><span class="tl-sub">${fait} sur ${n} ont fait le point de ${moisNom()}</span></div>
+    <div class="av-bar" role="img" aria-label="${fait} commissions à jour, ${afa} sans point ce mois-ci">${seg('f', fait, 'Point fait')}${seg('a', afa, 'Point à faire')}</div>
+    <div class="av-legend"><span><i class="av-dot av-f"></i>Point de ${moisNom()} fait <b>${fait}</b></span><span><i class="av-dot av-a"></i>À faire <b>${afa}</b></span>${late ? `<span class="av-late"><i class="ti ti-alert-triangle"></i>Échéance dépassée <b>${late}</b></span>` : ''}</div>
+    <h4 class="av-h" style="margin-top:14px">Points mensuels, 12 derniers mois</h4>
+    <div class="hm" role="img" aria-label="Points mensuels de chaque commission sur 12 mois">
+      <div class="hm-row hm-head"><span></span><span class="hm-cells">${mois.map(m => `<span class="hm-m"><span class="hm-lg">${m.l}</span><span class="hm-sm" aria-hidden="true">${m.l[0].toUpperCase()}</span></span>`).join('')}</span><span class="av-num">Points</span><span class="hm-ech">Échéance</span></div>
+      ${C.map(row).join('')}</div>
+    <div class="av-legend"><span><i class="hm-c on hm-key"></i>Point fait</span><span><i class="hm-c hm-key"></i>Pas de point</span><span><i class="hm-c hm-key"><i></i></i>Réunion</span></div>`;
+}
 function renderCommissions() {
+  renderComViz();
   const t = todayISO();
   const all = [...S.commissions].sort((a, b) => (pointDuMois(a) - pointDuMois(b)) || String(a.nom).localeCompare(b.nom));
   const view = COMV.view || (all.length > 6 ? 'liste' : 'cartes');
