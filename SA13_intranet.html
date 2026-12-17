@@ -361,6 +361,8 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .chip-btn{cursor:pointer;border:1px solid var(--line);font:inherit;transition:transform .12s,border-color .15s}
 .chip-btn:hover{transform:translateY(-1px);border-color:var(--orange)}
 .live-card{border-left:4px solid var(--line, #ddd)}.live-card.on{border-left-color:var(--orange)}.live-card .tl-sub{margin:4px 0 10px}
+.act-link{margin-left:8px;font-size:12px;font-weight:500;color:var(--orange);text-decoration:none;display:inline-flex;align-items:center;gap:3px}.act-link:hover{text-decoration:underline}
+.th-sort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;text-transform:inherit;letter-spacing:inherit}.th-sort i{opacity:.45;font-size:14px}.th-sort.on i{opacity:1;color:var(--orange)}.th-sort:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .seance-meta{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
 .presence-item.visio{background:var(--t-green);border-color:var(--green);border-style:dashed}
 .presence-status .arr{display:block;font-size:11px;font-weight:600;color:var(--muted)}
@@ -468,7 +470,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <!-- ACTIONS -->
   <section class="page" id="page-actions">
     <div class="page-head">
-      <div><h2>Actions</h2><p>Décisions du conseil et suites à donner, triées par échéance.</p></div>
+      <div><h2>Actions</h2><p>Décisions du conseil et suites à donner. Triez par urgence ou par échéance en cliquant sur l'en-tête de colonne.</p></div>
       <div class="toolbar">
         <select id="filter-resp" class="inp" aria-label="Responsable"><option value="">Tous les responsables</option></select>
         <select id="filter-status" class="inp" aria-label="Statut">
@@ -476,7 +478,9 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
           <option value="open">Non terminées</option>
           <option>À faire</option><option>En cours</option><option>Fait</option>
           <option value="synd">Actions syndicales</option>
+          <option value="urg">Urgence haute</option>
         </select>
+        <select id="filter-sort" class="inp" aria-label="Tri"><option value="echeance">Tri par échéance</option><option value="urgence">Tri par urgence</option></select>
         <button class="btn btn-primary" data-add="actions"><i class="ti ti-plus"></i>Action</button>
       </div>
     </div>
@@ -486,7 +490,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <div class="toolbar" id="act-archbar"></div>
       <div class="scroll">
       <table>
-        <thead><tr><th>Action</th><th class="hide-sm">Séance</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead>
+        <thead id="actions-head"></thead>
         <tbody id="actions-table"></tbody>
       </table>
       </div>
@@ -954,6 +958,27 @@ document.addEventListener('click', e => {
   if (t.closest('[data-actarchall]')) { const L = S.actions.filter(a => a.statut === 'Fait' && !a.archive); L.forEach(a => putItem('actions', {...a, archive: true, archiveLe: todayISO()})); toast(L.length + ' action' + (L.length > 1 ? 's' : '') + ' archivée' + (L.length > 1 ? 's' : '')); return; }
   const aa = t.closest('[data-actarch]'); if (aa) { e.stopPropagation(); const a = S.actions.find(x => x.id === aa.dataset.actarch); if (a) putItem('actions', {...a, archive: !a.archive, archiveLe: a.archive ? '' : todayISO()}); return; }
 }, true);
+/* ---------- Urgence et tri des actions ---------- */
+const URGS = ['Haute', 'Normale', 'Basse'], URG_R = {Haute: 0, Normale: 1, Basse: 2}, URG_B = {Haute: 'badge-red', Normale: 'badge-amber', Basse: 'badge-grey'};
+const urgOf = a => URGS.includes(a.urgence) ? a.urgence : 'Normale';
+const ACTS = {k: 'echeance', dir: 1};
+try { Object.assign(ACTS, JSON.parse(localStorage.getItem(LS + '-actsort') || '{}')); } catch (e) {}
+const echKey = a => a.echeance || '9999-99-99';
+function actSort(list) {
+  const d = ACTS.dir, byEch = (a, b) => echKey(a).localeCompare(echKey(b)), byUrg = (a, b) => URG_R[urgOf(a)] - URG_R[urgOf(b)];
+  return [...list].sort((a, b) => ACTS.k === 'urgence' ? (byUrg(a, b) * d || byEch(a, b)) : (byEch(a, b) * d || byUrg(a, b)));
+}
+function actSortHead() {
+  const th = (k, l) => `<th><button class="th-sort ${ACTS.k === k ? 'on' : ''}" data-actsort="${k}" aria-label="Trier par ${l.toLowerCase()}">${l}<i class="ti ti-${ACTS.k === k ? (ACTS.dir > 0 ? 'sort-ascending' : 'sort-descending') : 'arrows-sort'}"></i></button></th>`;
+  return `<tr><th>Action</th><th class="hide-sm">Séance</th><th>Responsable</th>${th('urgence', 'Urgence')}${th('echeance', 'Échéance')}<th>Statut</th></tr>`;
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-actsort]');
+  if (s) { const k = s.dataset.actsort; if (ACTS.k === k) ACTS.dir = -ACTS.dir; else { ACTS.k = k; ACTS.dir = 1; } try { localStorage.setItem(LS + '-actsort', JSON.stringify(ACTS)); } catch (er) {} const sel = $('filter-sort'); if (sel) sel.value = ACTS.k; renderActions(); return; }
+  if (e.target.closest('[data-actlink]')) { e.stopPropagation(); return; }
+  const u = e.target.closest('[data-urg]');
+  if (u) { e.stopPropagation(); const a = S.actions.find(x => x.id === u.dataset.urg); if (a) putItem('actions', {...a, urgence: URGS[(URG_R[urgOf(a)] + 1) % 3]}); }
+}, true);
 function renderActions() {
   renderActViz(); renderSynd();
   const sel = $('filter-resp'), cur = sel.value;
@@ -962,13 +987,15 @@ function renderActions() {
   const fs = $('filter-status').value;
   const nArch = S.actions.filter(a => a.archive).length, nFait = S.actions.filter(a => a.statut === 'Fait' && !a.archive).length;
   $('act-archbar').innerHTML = `${nFait ? `<button class="btn btn-sm" data-actarchall><i class="ti ti-archive"></i>Archiver les ${nFait} action${nFait > 1 ? 's' : ''} faite${nFait > 1 ? 's' : ''}</button>` : ''}${nArch ? `<button class="btn btn-sm ${ARCH.act ? 'on' : ''}" data-actarchview aria-pressed="${ARCH.act}"><i class="ti ti-archive"></i>${ARCH.act ? 'Masquer' : 'Voir'} les archives (${nArch})</button>` : ''}`;
-  const rows = sorted(S.actions, 'echeance').filter(a => (ARCH.act ? a.archive : !a.archive) && (!TYPF || (typeOf(a) || 'Non classé') === TYPF) && (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : fs === 'synd' ? a.syndicale : a.statut === fs)));
+  $('actions-head').innerHTML = actSortHead();
+  const rows = actSort(S.actions).filter(a => (ARCH.act ? a.archive : !a.archive) && (!TYPF || (typeOf(a) || 'Non classé') === TYPF) && (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : fs === 'synd' ? a.syndicale : fs === 'urg' ? urgOf(a) === 'Haute' && a.statut !== 'Fait' : a.statut === fs)));
   $('actions-table').innerHTML = rows.map(a => `<tr class="click" data-edit="actions" data-id="${esc(a.id)}">
-    <td style="font-weight:500">${esc(a.titre)}${(a.recoupe || []).length ? `<span class="badge badge-amber" style="margin-left:6px" title="${esc(recoupeOf(a).map(m => m.kind + ' : ' + (m.x.titre || m.x.nom)).join(' ; '))}">Recoupe un travail existant</span>` : ''}${a.statut === 'Fait' || a.archive ? `<button class="link-btn" style="margin-left:6px;font-size:12px" data-actarch="${esc(a.id)}">${a.archive ? 'Désarchiver' : 'Archiver'}</button>` : ''}${typeOf(a) && typeOf(a) !== 'Syndical' ? `<span class="badge badge-grey" style="margin-left:6px">${esc(typeOf(a))}</span>` : ''}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
+    <td style="font-weight:500">${esc(a.titre)}${/^https?:\/\//.test(a.lien || '') ? `<a class="act-link" href="${esc(a.lien)}" target="_blank" rel="noopener" data-actlink title="${esc(a.lien)}"><i class="ti ti-external-link"></i>Ouvrir le lien</a>` : ''}${(a.recoupe || []).length ? `<span class="badge badge-amber" style="margin-left:6px" title="${esc(recoupeOf(a).map(m => m.kind + ' : ' + (m.x.titre || m.x.nom)).join(' ; '))}">Recoupe un travail existant</span>` : ''}${a.statut === 'Fait' || a.archive ? `<button class="link-btn" style="margin-left:6px;font-size:12px" data-actarch="${esc(a.id)}">${a.archive ? 'Désarchiver' : 'Archiver'}</button>` : ''}${typeOf(a) && typeOf(a) !== 'Syndical' ? `<span class="badge badge-grey" style="margin-left:6px">${esc(typeOf(a))}</span>` : ''}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
     <td class="hide-sm" style="color:var(--text-muted)">${esc(a.seance)}</td><td>${esc(a.resp)}</td>
-    <td style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'};white-space:nowrap">${esc(fmtD(a.echeance))}</td>
+    <td><button class="badge ${URG_B[urgOf(a)]}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-urg="${esc(a.id)}" title="Changer l'urgence">${urgOf(a)}</button></td>
+    <td style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'};white-space:nowrap">${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || '—')}</td>
     <td><button class="badge ${statBadgeA(a.statut)}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button></td></tr>`).join('')
-    || '<tr><td colspan="5">' + empty('Aucune action pour ce filtre.') + '</td></tr>';
+    || '<tr><td colspan="6">' + empty('Aucune action pour ce filtre.') + '</td></tr>';
 }
 
 function renderAnnuaire() {
@@ -1111,8 +1138,8 @@ const FORMS = {
   actions: {title: 'Action', fields: () => [
     {k: 'titre', l: 'Intitulé', req: 1}, {k: 'resp', l: 'Responsable', type: 'select', opts: respOpts()},
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceTxt', l: 'Échéance en clair (si pas de date)'}, {k: 'statut', l: 'Statut', type: 'select', opts: ['À faire', 'En cours', 'Fait']},
-    {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'seance', l: 'Séance'}, {k: 'syndicale', l: 'Action syndicale (temps refacturable à l\'UNSFA)', type: 'checkbox'},
-    {k: 'heures', l: 'Temps passé, en heures (action syndicale)', type: 'number', step: '0.25'}, {k: 'tempsNote', l: 'Détail du temps (dates, réunions, déplacements)'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', type: '', seance: '', syndicale: false, heures: 0, tempsNote: ''})},
+    {k: 'urgence', l: 'Urgence', type: 'select', opts: URGS}, {k: 'lien', l: 'Lien (sondage, document, page…)', type: 'url'}, {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'seance', l: 'Séance'}, {k: 'syndicale', l: 'Action syndicale (temps refacturable à l\'UNSFA)', type: 'checkbox'},
+    {k: 'heures', l: 'Temps passé, en heures (action syndicale)', type: 'number', step: '0.25'}, {k: 'tempsNote', l: 'Détail du temps (dates, réunions, déplacements)'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', urgence: 'Normale', type: '', seance: '', syndicale: false, heures: 0, tempsNote: ''})},
   partenaires: {title: 'Partenaire', fields: () => [
     {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze', ['', 'À préciser']]},
     {k: 'pole', l: 'Pôle', type: 'select', opts: ['Pôle 1', 'Pôle 2', 'Pôle 3', 'Pôle 4', 'Pôle 5']},
@@ -2859,6 +2886,7 @@ document.addEventListener('focusout', e => { if (e.target.closest && e.target.cl
 form.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'f-pati' || e.target.id === 'f-pano')) { e.preventDefault(); form.querySelector('[data-paadd]').click(); } });
 $('filter-resp').addEventListener('change', renderActions);
 $('filter-status').addEventListener('change', renderActions);
+$('filter-sort').value = ACTS.k; $('filter-sort').addEventListener('change', e => { ACTS.k = e.target.value; ACTS.dir = 1; try { localStorage.setItem(LS + '-actsort', JSON.stringify(ACTS)); } catch (er) {} renderActions(); });
 
 $('btn-cal').onclick = syncCal;
 $('btn-new-ca').onclick = () => caForm(null);
