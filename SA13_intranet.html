@@ -308,6 +308,7 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .hm-c>i{position:absolute;inset:0;margin:auto;width:6px;height:6px;border-radius:50%;background:light-dark(#090E0E,#fff)}
 .hm-key{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}.hm-ech{font-size:12px;text-align:right}.hm-ech.late{color:var(--red);font-weight:600}
 @media(max-width:800px){.hm-row{grid-template-columns:92px minmax(0,1fr);gap:6px}.hm .av-num,.hm .hm-ech{display:none}.hm-cells{grid-template-columns:repeat(12,minmax(0,1fr))}.hm-lg{display:none}.hm-sm{display:inline}.hm-cells{gap:2px}}
+.com-typo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px;border-top:1px solid var(--line,#E6E0D8);padding-top:12px}.tbl-sm{font-size:13px}.tbl-sm td,.tbl-sm th{padding:6px 8px}.tbl-sm td:first-child{white-space:nowrap}
 .pie-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.pie{width:150px;height:150px;flex:none}.pie path,.pie g{cursor:pointer;stroke:var(--surface,#fff);stroke-width:1.5}.pie path.dim{opacity:.3}
 .pie-n{font:700 22px Inter,sans-serif;fill:currentColor}.pie-l{font:11px Inter,sans-serif;fill:currentColor;opacity:.7}
 .pie-leg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center;font-size:13px}.pie-leg li{display:contents}.pie-leg .link-btn{display:inline-flex;align-items:center;gap:6px;min-height:28px}.pie-leg .link-btn.on{font-weight:700;text-decoration:underline}
@@ -809,42 +810,49 @@ function renderPartenariats() {
 }
 
 
-const TYPOS = [['Syndical', '#E8650A'], ['Administratif', '#3A6EA5'], ['Formation', '#2E8B57'], ['Événementiel', '#C99A0E'], ['Communication', '#8C5A3C'], ['Partenariats', '#1F9AA6'], ['Juridique', '#B23A48'], ['Autre', '#7D8590']];
+const TYPOS = [['Syndical', '#E8650A'], ['Administratif', '#3A6EA5'], ['Formation', '#2E8B57'], ['Événementiel', '#C99A0E'], ['Communication', '#8C5A3C'], ['Partenariats', '#1F9AA6'], ['Juridique', '#B23A48'], ['Service aux adhérents', '#6E8B2E'], ['Autre', '#7D8590']];
 const TYPO_NC = ['Non classé', 'light-dark(#D6CFC6,#3A4242)'];
 const typeOf = a => a.type || (a.syndicale ? 'Syndical' : '');
 const TYPO_RX = [['Partenariats', /partenai|sponsor|m[ée]c[ée]n|\bpack\b/i], ['Événementiel', /f[êe]te|soir[ée]e|[ée]v[ée]nement|salon|petit.d[ée]j|visite|inaugur|ap[ée]ro|repas|c[ée]r[ée]monie|voeux|vœux/i],
   ['Formation', /formation|atelier|webinaire|conf[ée]rence|cours\b|[ée]cole|ensa|\bcycle\b/i], ['Communication', /linkedin|newsletter|communic|presse|article|site internet|\bpost\b|r[ée]seaux/i],
+  ['Service aux adhérents', /service aux adh|permanence|hotline|assistance|accompagnement des adh|avantages? adh|offre adh|annuaire des adh|aide aux adh|question d.adh|conseil aux adh/i],
   ['Juridique', /juridi|avocat|contentieux|d[ée]ontolog|litige|signature de complaisance|r[ée]glement/i], ['Syndical', /unsfa|syndic|cotis|adh[ée]r|\bag[eo]?\b|assembl[ée]e|statuts?|ordre des architectes|mandat|[ée]lection|repr[ée]sent/i],
   ['Administratif', /tr[ée]sor|compta|banque|budget|factur|assurance|administr|courrier|archiv|compte.rendu|\bcr\b|\bodj\b|mail|drive|bureau|locaux/i]];
-const typoGuess = a => { const t = [a.titre, a.tempsNote].join(' '); const m = TYPO_RX.find(([, rx]) => rx.test(t)); return m ? m[0] : 'Autre'; };
+const typoGuess = a => { const t = [a.titre, a.tempsNote, a.nom, a.echeanceObjet, a.avancement].filter(Boolean).join(' '); const m = TYPO_RX.find(([, rx]) => rx.test(t)); return m ? m[0] : 'Autre'; };
 let TYPF = '';
-function typoPie() {
-  const A = S.actions, n = A.length; if (!n) return '';
+function pieTypo(A, o) {
+  // o: {noun, attr, sel, scope, auto}
+  const n = A.length; if (!n) return '';
   const cats = [...TYPOS, TYPO_NC].map(([k, col]) => ({k, col, v: A.filter(a => (typeOf(a) || 'Non classé') === k).length})).filter(c => c.v);
-  let ang = 0; const R = 60, r = 34, cx = 70, cy = 70;
+  let ang = 0; const R = 60, r = 34, cx = 70, cy = 70, sel = o.sel;
   const pt = (a, rad) => [cx + rad * Math.sin(a), cy - rad * Math.cos(a)].map(x => x.toFixed(2)).join(' ');
   const arcs = cats.map(c => { const a0 = ang, a1 = ang + c.v / n * Math.PI * 2; ang = a1;
-    if (c.v === n) return `<g data-acttype="${esc(c.k)}"><circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="${c.col}" stroke-width="${R - r}"><title>${esc(c.k)} : ${c.v}</title></circle></g>`;
+    if (c.v === n) return `<g ${o.attr}="${esc(c.k)}"><circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="${c.col}" stroke-width="${R - r}"><title>${esc(c.k)} : ${c.v}</title></circle></g>`;
     const big = a1 - a0 > Math.PI ? 1 : 0;
-    return `<path data-acttype="${esc(c.k)}" class="${TYPF && TYPF !== c.k ? 'dim' : ''}" fill="${c.col}" d="M ${pt(a0, R)} A ${R} ${R} 0 ${big} 1 ${pt(a1, R)} L ${pt(a1, r)} A ${r} ${r} 0 ${big} 0 ${pt(a0, r)} Z"><title>${esc(c.k)} : ${c.v} (${Math.round(c.v * 100 / n)} %)</title></path>`; }).join('');
+    return `<path ${o.attr}="${esc(c.k)}" class="${sel && sel !== c.k ? 'dim' : ''}" fill="${c.col}" d="M ${pt(a0, R)} A ${R} ${R} 0 ${big} 1 ${pt(a1, R)} L ${pt(a1, r)} A ${r} ${r} 0 ${big} 0 ${pt(a0, r)} Z"><title>${esc(c.k)} : ${c.v} (${Math.round(c.v * 100 / n)} %)</title></path>`; }).join('');
   const nc = A.filter(a => !typeOf(a)).length;
-  return `<div><h4 class="av-h">Répartition par typologie</h4><div class="pie-wrap"><svg class="pie" viewBox="0 0 140 140" role="img" aria-label="Répartition des ${n} actions par typologie">${arcs}<text x="70" y="68" text-anchor="middle" class="pie-n">${n}</text><text x="70" y="84" text-anchor="middle" class="pie-l">actions</text></svg>
-    <ul class="pie-leg">${cats.map(c => `<li><button class="link-btn ${TYPF === c.k ? 'on' : ''}" data-acttype="${esc(c.k)}" aria-pressed="${TYPF === c.k}"><i class="av-dot" style="background:${c.col}"></i>${esc(c.k)}</button><b>${c.v}</b><span class="tl-sub">${Math.round(c.v * 100 / n)} %</span></li>`).join('')}</ul></div>
-    ${TYPF ? `<p class="hint">Tableau filtré sur « ${esc(TYPF)} ». <button class="link-btn" data-acttype="">Tout afficher</button></p>` : '<p class="hint">Cliquez une typologie pour filtrer le tableau.</p>'}
-    ${nc ? `<p class="hint">${nc} action${nc > 1 ? 's' : ''} sans typologie. <button class="btn btn-sm" data-typoauto><i class="ti ti-wand"></i>Proposer une typologie d'après l'intitulé</button></p>` : ''}</div>`;
+  return `<div><h4 class="av-h">Répartition par typologie</h4><div class="pie-wrap"><svg class="pie" viewBox="0 0 140 140" role="img" aria-label="Répartition des ${n} ${o.noun} par typologie">${arcs}<text x="70" y="68" text-anchor="middle" class="pie-n">${n}</text><text x="70" y="84" text-anchor="middle" class="pie-l">${o.noun}</text></svg>
+    <ul class="pie-leg">${cats.map(c => `<li><button class="link-btn ${sel === c.k ? 'on' : ''}" ${o.attr}="${esc(c.k)}" aria-pressed="${sel === c.k}"><i class="av-dot" style="background:${c.col}"></i>${esc(c.k)}</button><b>${c.v}</b><span class="tl-sub">${Math.round(c.v * 100 / n)} %</span></li>`).join('')}</ul></div>
+    ${sel ? `<p class="hint">${o.scope} filtrée sur « ${esc(sel)} ». <button class="link-btn" ${o.attr}="">Tout afficher</button></p>` : `<p class="hint">Cliquez une typologie pour filtrer ${o.scope.toLowerCase()}.</p>`}
+    ${nc ? `<p class="hint">${nc} ${o.noun.replace(/s$/, '')}${nc > 1 ? 's' : ''} sans typologie. <button class="btn btn-sm" ${o.auto}><i class="ti ti-wand"></i>Proposer une typologie d'après l'intitulé</button></p>` : ''}</div>`;
 }
+const typoPie = () => pieTypo(S.actions, {noun: 'actions', attr: 'data-acttype', sel: TYPF, scope: 'La liste', auto: 'data-typoauto'});
+function typoDialog(coll, list, label) {
+  const g = list.map(a => ({a, t: typoGuess(a)}));
+  openDialog('Typologie proposée', `<p class="hint">Proposition d'après l'intitulé de chaque ${label}. Corrigez avant d'enregistrer.</p><div class="typo-list">${g.map(({a, t}, i) => `<label class="typo-row"><span>${esc(a.titre || a.nom)}</span><select class="inp" data-typo-i="${i}">${TYPOS.map(([k]) => `<option ${k === t ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>`).join('')}</div>`, 'Enregistrer ' + g.length + ' typologie' + (g.length > 1 ? 's' : ''), () => {
+    document.querySelectorAll('[data-typo-i]').forEach(s => { const {a} = g[+s.dataset.typoI]; putItem(coll, {...a, type: s.value}); });
+    toast('Typologies enregistrées');
+  }, null, true);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-comtype]');
+  if (b && b.closest('#com-viz')) { const k = b.dataset.comtype; COMV.type = COMV.type === k ? '' : k; renderCommissions(); return; }
+  if (e.target.closest('[data-comtypoauto]')) { const todo = S.commissions.filter(c => !c.type); if (todo.length) typoDialog('commissions', todo, 'commission'); }
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-acttype]');
   if (b && b.closest('#act-viz')) { const k = b.dataset.acttype; TYPF = TYPF === k ? '' : k; renderActions(); return; }
-  if (e.target.closest('[data-typoauto]')) {
-    const todo = S.actions.filter(a => !typeOf(a));
-    if (!todo.length) return;
-    const g = todo.map(a => ({a, t: typoGuess(a)}));
-    openDialog('Typologie proposée', `<p class="hint">Proposition d'après l'intitulé de chaque action. Corrigez avant d'enregistrer.</p><div class="typo-list">${g.map(({a, t}, i) => `<label class="typo-row"><span>${esc(a.titre)}</span><select class="inp" data-typo-i="${i}">${TYPOS.map(([k]) => `<option ${k === t ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>`).join('')}</div>`, 'Enregistrer ' + g.length + ' typologie' + (g.length > 1 ? 's' : ''), () => {
-      document.querySelectorAll('[data-typo-i]').forEach(s => { const {a} = g[+s.dataset.typoI]; putItem('actions', {...a, type: s.value}); });
-      toast('Typologies enregistrées');
-    }, null, true);
-  }
+  if (e.target.closest('[data-typoauto]')) { const todo = S.actions.filter(a => !typeOf(a)); if (todo.length) typoDialog('actions', todo, 'action'); }
 });
 function renderActViz() {
   const el = $('act-viz'); if (!el) return;
@@ -935,7 +943,7 @@ function renderPlanning() {
 const moisISO = () => todayISO().slice(0, 7);
 const moisNom = () => new Date().toLocaleDateString('fr-FR', {month: 'long'});
 const pointDuMois = c => (c.points || []).some(p => (p.date || '').slice(0, 7) === moisISO());
-const COMV = {view: '', filt: 'toutes', q: '', open: ''};
+const COMV = {view: '', filt: 'toutes', q: '', open: '', type: ''};
 try { COMV.view = localStorage.getItem(LS + '-comview') || ''; } catch (e) {}
 document.addEventListener('change', e => { const sel = e.target.closest && e.target.closest('[data-crmodele]'); if (!sel) return;
   crModeles().forEach(m => { const on = m.id === sel.value; if (!!m.crModele !== on) saveCA({...m, crModele: on}, true); }); toast('Modèle de CR enregistré'); });
@@ -943,7 +951,7 @@ document.addEventListener('input', e => { if (e.target.id === 'com-q') { COMV.q 
 function comRow(c, t) {
   const done = pointDuMois(c), reu = [...(c.reunions || [])].sort(), next = reu.find(d => d >= t), last = (c.points || [])[0];
   const lateE = c.echeance && c.echeance < t, nb = (c.membres || []).length, txt = last ? last.texte : (c.avancement || '');
-  return `<tr class="${COMV.open === c.id ? 'open' : ''}"><td><button class="link-btn" data-comopen="${esc(c.id)}" aria-expanded="${COMV.open === c.id}"><i class="ti ti-chevron-${COMV.open === c.id ? 'down' : 'right'}"></i>${esc(c.nom)}</button></td>
+  return `<tr class="${COMV.open === c.id ? 'open' : ''}"><td><button class="link-btn" data-comopen="${esc(c.id)}" aria-expanded="${COMV.open === c.id}"><i class="ti ti-chevron-${COMV.open === c.id ? 'down' : 'right'}"></i>${esc(c.nom)}</button>${c.type ? ` <span class="badge badge-grey">${esc(c.type)}</span>` : ''}</td>
     <td class="hide-sm">${esc(c.responsable || '—')}</td><td class="hide-sm">${nb}</td>
     <td>${next ? esc(fmtShort(next)) : '—'}</td><td class="hide-sm" style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</td>
     <td><span class="badge ${done ? 'badge-green' : 'badge-red'}">${done ? 'Fait' : 'À faire'}</span></td>
@@ -972,7 +980,17 @@ function renderComViz() {
     <div class="hm" role="img" aria-label="Points mensuels de chaque commission sur 12 mois">
       <div class="hm-row hm-head"><span></span><span class="hm-cells">${mois.map(m => `<span class="hm-m"><span class="hm-lg">${m.l}</span><span class="hm-sm" aria-hidden="true">${m.l[0].toUpperCase()}</span></span>`).join('')}</span><span class="av-num">Points</span><span class="hm-ech">Échéance</span></div>
       ${C.map(row).join('')}</div>
-    <div class="av-legend"><span><i class="hm-c on hm-key"></i>Point fait</span><span><i class="hm-c hm-key"></i>Pas de point</span><span><i class="hm-c hm-key"><i></i></i>Réunion</span></div>`;
+    <div class="av-legend"><span><i class="hm-c on hm-key"></i>Point fait</span><span><i class="hm-c hm-key"></i>Pas de point</span><span><i class="hm-c hm-key"><i></i></i>Réunion</span></div>
+    <div class="com-typo">${pieTypo(C, {noun: 'commissions', attr: 'data-comtype', sel: COMV.type, scope: 'La liste', auto: 'data-comtypoauto'})}${comTypoActions(C)}</div>`;
+}
+function comTypoActions(C) {
+  // temps et actions syndicales rattachés par typologie : nombre de commissions, membres mobilisés, points faits sur 12 mois
+  const y = new Date(); y.setFullYear(y.getFullYear() - 1); const lim = y.toISOString().slice(0, 10);
+  const rows = [...TYPOS, TYPO_NC].map(([k, col]) => { const L = C.filter(c => (typeOf(c) || 'Non classé') === k); if (!L.length) return null;
+    const mb = new Set(L.flatMap(c => [c.responsable, ...(c.membres || [])].filter(Boolean))).size, pts = L.reduce((t, c) => t + (c.points || []).filter(p => (p.date || '') >= lim).length, 0);
+    return {k, col, n: L.length, mb, pts}; }).filter(Boolean);
+  if (!rows.length) return '';
+  return `<div><h4 class="av-h">Engagement par typologie</h4><div class="scroll"><table class="tbl-sm"><thead><tr><th>Typologie</th><th>Commissions</th><th>Membres</th><th>Points (12 mois)</th></tr></thead><tbody>${rows.map(r => `<tr><td><i class="av-dot" style="background:${r.col}"></i> ${esc(r.k)}</td><td>${r.n}</td><td>${r.mb}</td><td>${r.pts}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function renderCommissions() {
   renderComViz();
@@ -980,7 +998,7 @@ function renderCommissions() {
   const all = [...S.commissions].sort((a, b) => (pointDuMois(a) - pointDuMois(b)) || String(a.nom).localeCompare(b.nom));
   const view = COMV.view || (all.length > 6 ? 'liste' : 'cartes');
   const q = COMV.q.toLowerCase();
-  const list = all.filter(c => (COMV.filt !== 'afaire' || !pointDuMois(c)) && (!q || [c.nom, c.responsable, ...(c.membres || [])].join(' ').toLowerCase().includes(q)));
+  const list = all.filter(c => (!COMV.type || (c.type || 'Non classé') === COMV.type) && (COMV.filt !== 'afaire' || !pointDuMois(c)) && (!q || [c.nom, c.responsable, ...(c.membres || [])].join(' ').toLowerCase().includes(q)));
   document.querySelectorAll('[data-comview]').forEach(b => b.classList.toggle('on', b.dataset.comview === view));
   document.querySelectorAll('[data-comfilt]').forEach(b => b.classList.toggle('on', b.dataset.comfilt === COMV.filt));
   const aFaire = all.filter(c => !pointDuMois(c)).length;
@@ -1054,11 +1072,11 @@ const FORMS = {
     {k: 'type', l: 'Support', type: 'select', opts: ['Newsletter', 'LinkedIn', 'Instagram', 'Document', 'Site web', 'Courrier']},
     {k: 'statut', l: 'Statut', type: 'select', opts: ['À rédiger', 'En validation', 'Publié']}, {k: 'texte', l: 'Texte', type: 'textarea'}], blank: () => ({action: '', date: todayISO(), type: 'Newsletter', statut: 'À rédiger', texte: ''})},
   commissions: {title: 'Commission', fields: () => [
-    {k: 'nom', l: 'Nom de la commission', req: 1}, {k: 'responsable', l: 'Responsable', type: 'select', opts: respOpts()},
+    {k: 'nom', l: 'Nom de la commission', req: 1}, {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'responsable', l: 'Responsable', type: 'select', opts: respOpts()},
     {k: 'membres', l: 'Membres', type: 'multi', opts: respOpts().filter(Boolean)},
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceObjet', l: 'Objet de l\'échéance'},
     {k: 'avancement', l: 'Avancement ou remarques', type: 'textarea'}],
-    blank: () => ({nom: '', responsable: '', membres: [], echeance: '', echeanceObjet: '', avancement: '', reunions: [], points: []})},
+    blank: () => ({nom: '', type: '', responsable: '', membres: [], echeance: '', echeanceObjet: '', avancement: '', reunions: [], points: []})},
   membres: {title: 'Membre du CA', fields: () => [
     {k: 'nom', l: 'Nom', req: 1}, {k: 'initiales', l: 'Initiales'}, {k: 'role', l: 'Fonction'},
     {k: 'email', l: 'E-mail', type: 'email'}, {k: 'tel', l: 'Téléphone', type: 'tel'}, {k: 'ordre', l: 'Ordre d\'affichage', type: 'number'},
