@@ -1825,7 +1825,7 @@ function renderAG() {
   const ae = document.activeElement; if (ae && el.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   if (!cur) { el.innerHTML = '<div class="card"><p class="empty">Créez une assemblée générale pour préparer la convocation, les résolutions et le bilan moral.</p></div>'; return; }
   AGUI.id = cur.id;
-  const q = agQuorum(cur), d = bilanData(cur);
+  const q = agQuorum(cur), d = cur.type === 'AGE' ? null : bilanData(cur);
   el.innerHTML = `<div class="card ca-head"><div class="seance-bar"><div><h2>${esc(agLabel(cur))}</h2>
       <p class="tl-sub">${cur.titre ? esc(cur.titre) + ' · ' : ''}${cur.date ? esc(fmtLong(cur.date)) : 'Date à fixer'}${cur.heure ? ' · ' + esc(cur.heure) : ''} · ${esc(cur.lieu || SIEGE)}</p></div>
       <div class="toolbar"><button class="btn btn-sm" data-agedit><i class="ti ti-pencil"></i>Modifier</button></div></div>
@@ -1850,13 +1850,13 @@ function renderAG() {
       <div class="toolbar"><button class="btn btn-sm" data-agdoc="convocation|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm btn-primary" data-agdoc="convocation|draft"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button><button class="btn btn-sm" data-agdoc="convocation|print"><i class="ti ti-printer"></i>Imprimer / PDF</button><button class="btn btn-sm" data-agsent><i class="ti ti-${cur.convocEnvoyeeLe ? 'arrow-back-up' : 'check'}"></i>${cur.convocEnvoyeeLe ? 'Annuler « envoyée »' : 'Marquer comme envoyée'}</button></div>
       <p class="hint" id="draft-agconv">${draftHint('agconv')}</p></div>
 
-    <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-report"></i>Bilan moral</div><span class="tl-sub">${d.acts.length} actions menées · ${d.evts.length} actions partenaires · ${d.cas.length} CA</span></div>
+    ${cur.type === 'AGE' ? '' : `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-report"></i>Bilan moral</div><span class="tl-sub">${d.acts.length} actions menées · ${d.evts.length} actions partenaires · ${d.cas.length} CA</span></div>
       <div class="res-votes"><label>Du<input class="inp" type="date" data-agf="bilanDebut" value="${esc(d.p.deb)}"></label><label>Au<input class="inp" type="date" data-agf="bilanFin" value="${esc(d.p.fin)}"></label></div>
       <details class="points"><summary>Liste des ${d.acts.length} actions menées sur la période</summary><ul>${d.acts.map(x => `<li><b>${esc(fmtShort(actDate(x)))}</b> · ${esc(x.titre)}${x.resp ? ' <span class="tl-sub">(' + esc(x.resp) + ')</span>' : ''}</li>`).join('') || '<li>Aucune action terminée sur la période.</li>'}</ul></details>
       <div class="toolbar">${CAP.sample !== false ? '<button class="btn btn-sm btn-primary" data-agdoc="bilanMoral|ai"><i class="ti ti-sparkles"></i>Synthétiser avec l\'IA</button>' : ''}<button class="btn btn-sm" data-agdoc="bilanMoral|tpl"><i class="ti ti-template"></i>Bilan sans IA</button></div>
       <textarea class="inp mail" rows="16" data-agf="bilanMoral" placeholder="Le bilan moral reprend les CA, les décisions, les actions menées, les événements partenaires et les commissions de la période.">${esc(cur.bilanMoral)}</textarea>
       <div class="toolbar"><button class="btn btn-sm" data-agdoc="bilanMoral|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-agdoc="bilanMoral|draft"><i class="ti ti-mail-forward"></i>Brouillon Gmail aux adhérents</button><button class="btn btn-sm" data-agdoc="bilanMoral|print"><i class="ti ti-printer"></i>Imprimer / PDF</button><button class="btn btn-sm" data-agdoc="actions|print"><i class="ti ti-list-check"></i>Publier la liste des actions</button></div>
-      <p class="hint" id="draft-agbilan">${draftHint('agbilan')}</p></div>
+      <p class="hint" id="draft-agbilan">${draftHint('agbilan')}</p></div>`}
 
     <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Procès-verbal</div></div>
       <div class="toolbar"><button class="btn btn-sm" data-agdoc="pv|tpl"><i class="ti ti-template"></i>Générer le PV</button></div>
