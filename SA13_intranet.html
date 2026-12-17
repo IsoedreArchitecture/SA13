@@ -210,7 +210,8 @@ dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-w
 dialog .foot .btn-danger{margin-right:auto}
 .multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}
 .multi label{flex-direction:row;align-items:center;gap:8px;font-weight:400;color:var(--ink);font-size:14px;min-height:32px}
-.page.locked>:not(.bureau-lock){display:none!important}.lock-card{max-width:460px;margin:40px auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.lock-card>i{font-size:34px;color:var(--orange)}.lock-card h3{font:600 20px var(--disp);text-transform:uppercase;margin:0}.lock-form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}.pw-show{display:flex!important;flex-direction:row!important;gap:8px;align-items:center;font-size:13px;color:var(--text-muted);cursor:pointer;justify-content:flex-start}.pw-show input{width:18px;height:18px;accent-color:var(--orange)}
+.page.locked>:not(.bureau-lock){display:none!important}.lock-card{max-width:460px;margin:40px auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.lock-card>i{font-size:34px;color:var(--orange)}.lock-card h3{font:600 20px var(--disp);text-transform:uppercase;margin:0}.lock-form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}.lock-note{display:flex;gap:6px;align-items:center;margin-top:10px}
+.pw-show{display:flex!important;flex-direction:row!important;gap:8px;align-items:center;font-size:13px;color:var(--text-muted);cursor:pointer;justify-content:flex-start}.pw-show input{width:18px;height:18px;accent-color:var(--orange)}
 .lock-err{color:var(--red);font-weight:600;margin:0}
 .lock-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:14px;border-radius:10px;background:light-dark(#F2EEE9,#232A2A);font-size:13px}.lock-bar i{color:var(--orange);margin-right:6px}
 .anciens summary{cursor:pointer;padding:4px 0}.anciens .action-item{align-items:center}.elus-res{border-top:1px solid var(--border,#ddd);padding-top:10px;display:flex;flex-direction:column;gap:6px}.elus-res .chk{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;font-weight:400;font-size:14px;color:var(--text)}.elus-res .chk input{width:18px;height:18px;flex:none;accent-color:var(--orange)}
@@ -623,11 +624,12 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <!-- ANNUAIRE -->
   <section class="page" id="page-annuaire">
     <div class="page-head">
-      <div><h2>Annuaire du conseil</h2><p id="badge-conseillers">—</p></div>
+      <div><h2>Annuaire</h2><p id="badge-conseillers">—</p></div>
       <div class="toolbar"><button class="btn" data-elus><i class="ti ti-checkbox"></i>Vérifier d'après l'AG élective</button><button class="btn btn-primary" data-add="membres"><i class="ti ti-plus"></i>Membre</button></div>
     </div>
     <div class="annuaire-grid" id="annuaire-grid"></div>
     <div id="annuaire-anciens"></div>
+    <div id="annuaire-adh"></div>
   </section>
 
 </main>
@@ -688,11 +690,11 @@ const DEFAULTS = {
   ag: [],
   adherents: [],
   finances: [],
-  demandes: [], remarques: [], bureau: [],
+  demandes: [], remarques: [], bureau: [], adhpublic: [],
   config: [],
   drive: []
 };
-const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances', 'demandes', 'config', 'drive', 'remarques', 'bureau'];
+const COLLS = ['membres', 'partenaires', 'actions', 'agenda', 'comm', 'commissions', 'conseils', 'ag', 'adherents', 'finances', 'demandes', 'config', 'drive', 'remarques', 'bureau', 'adhpublic'];
 const S = {};
 COLLS.forEach(c => S[c] = DEFAULTS[c].map(x => ({...x})));
 
@@ -732,6 +734,7 @@ async function connect() {
   COLLS.forEach(c => db.collection(c).onSnapshot(snap => {
     const rows = snap.docs.map(d => ({...JSON.parse(JSON.stringify(d.data())), id: d.data().id || d.id}));
     if (rows.length || !(snap.metadata && snap.metadata.fromCache)) S[c] = rows;
+    if (c === 'adherents' && !(snap.metadata && snap.metadata.fromCache) && rows.length) BUREAU.adhServer = true;
     if (RESTRICTED.includes(c) && !(snap.metadata && snap.metadata.fromCache)) { BUREAU.empty[c] = !rows.length; if (RESTRICTED.every(k => BUREAU.empty[k] === true)) bureauDenied(); }
     seen.add(c); ready(); render();
   }, e => { if (RESTRICTED.includes(c)) { seen.add(c); ready(); bureauDenied(); render(); } else fail(e); }));
@@ -1025,9 +1028,29 @@ function renderAnnuaire() {
       ${m.email ? `<div class="contact-meta">${esc(m.email)}</div>` : ''}${m.tel ? `<div class="contact-meta">${esc(m.tel)}</div>` : ''}</div>
     </div>`).join('');
   const anc = S.membres.filter(m => m.ancien).sort((a, b) => (b.ancienDepuis || '').localeCompare(a.ancienDepuis || '') || a.nom.localeCompare(b.nom));
+  renderAnnuaireAdh();
   $('annuaire-anciens').innerHTML = anc.length ? `<details class="card anciens"><summary><b>Anciens conseillers (${anc.length})</b> <span class="tl-sub">hors quorum, conservés pour l'historique</span></summary>
     ${anc.map(m => `<div class="action-item"><div class="action-body click" data-edit="membres" data-id="${esc(m.id)}"><div class="action-title">${esc(m.nom)}</div><div class="action-meta"><span>${esc(m.role || '')}</span><span>${esc(m.ancienMotif || 'Ancien conseiller')}${m.ancienDepuis ? ' · ' + esc(fmtD(m.ancienDepuis)) : ''}</span></div></div><button class="btn btn-sm" data-reintegrer="${esc(m.id)}">Réintégrer</button></div>`).join('')}</details>` : '';
 }
+
+// Tous les adhérents (liste publique nom + e-mail), les membres du conseil signalés à part.
+const ANN = {q: ''};
+function membreDeAdh(a) {
+  const em = (a.email || '').toLowerCase(), nn = normT(adhNom(a));
+  return membresTri().find(m => (em && (m.email || '').toLowerCase() === em) || (() => { const parts = normT(m.nom).split(' ').filter(w => w.length > 2); return parts.length > 1 && parts.every(p => nn.includes(p)); })()) || null;
+}
+function renderAnnuaireAdh() {
+  const el = $('annuaire-adh'); if (!el) return;
+  const all = S.adhpublic.filter(a => !a.radie).map(a => ({a, m: membreDeAdh(a)})).sort((x, y) => (!!y.m - !!x.m) || adhNom(x.a).localeCompare(adhNom(y.a)));
+  const q = normT(ANN.q), L = q ? all.filter(({a}) => normT(adhNom(a) + ' ' + a.email).includes(q)) : all;
+  const nCA = all.filter(x => x.m).length, horsListe = membresTri().filter(m => m.votant !== false && !all.some(x => x.m && x.m.id === m.id));
+  el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-address-book"></i>Tous les adhérents</div><span class="tl-sub">${all.length} adhérent${all.length > 1 ? 's' : ''}, dont ${nCA} au conseil</span></div>
+    ${all.length ? `<input class="inp" id="ann-q" type="search" placeholder="Rechercher un nom ou un e-mail" aria-label="Rechercher un adhérent" value="${esc(ANN.q)}" style="margin-bottom:10px">
+    <div class="table-wrap"><table><thead><tr><th>Adhérent</th><th>E-mail</th></tr></thead><tbody>${L.map(({a, m}) => `<tr><td style="font-weight:500">${esc(adhNom(a))}${m ? `<span class="badge badge-orange" style="margin-left:6px" title="${esc(m.role || 'Conseil')}">Conseil · ${esc(m.role || 'conseiller')}</span>` : ''}</td><td>${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : '—'}</td></tr>`).join('') || `<tr><td colspan="2">${empty('Aucun adhérent ne correspond.')}</td></tr>`}</tbody></table></div>
+    ${horsListe.length ? `<p class="hint">Conseillers non retrouvés dans la liste des adhérents : ${horsListe.map(m => esc(m.nom)).join(', ')}. Vérifiez l'orthographe ou l'e-mail dans les deux fiches.</p>` : ''}
+    <p class="hint">Les cotisations et les autres coordonnées sont dans l'onglet Adhérents, réservé au bureau.</p>` : empty('La liste des adhérents apparaîtra ici dès qu\'un membre du bureau aura ouvert l\'onglet Adhérents.')}</div>`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'ann-q') { ANN.q = e.target.value; const pos = e.target.selectionStart; renderAnnuaireAdh(); const i = $('ann-q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
 
 function renderPlanning() {
   const t = todayISO();
@@ -1150,7 +1173,7 @@ function comCard(c, t) {
   }
 }
 
-function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); renderDrive(); chatBubble(); applyBureau(); }
+function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); renderDrive(); chatBubble(); applyBureau(); syncAdhPublic(); }
 
 /* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
 const respOpts = () => ['', ...membresTri().map(m => m.nom)];
@@ -2814,7 +2837,7 @@ document.addEventListener('click', e => {
 // Deux verrous. 1) Règles de la base : les collections adherents, finances et bureau ne sont lisibles que par les éditeurs de l'artefact (le bureau) ;
 // pour les autres conseillers, la lecture est refusée par le serveur et les onglets disparaissent. 2) Mot de passe du bureau, demandé à l'ouverture des onglets
 // (empreinte SHA-256 salée dans bureau/acces, jamais le mot de passe lui-même).
-const RESTRICTED = ['adherents', 'finances', 'bureau'], BUREAU_PAGES = ['adherents', 'finances'];
+const RESTRICTED = ['adherents', 'finances', 'bureau'], BUREAU_PAGES = ['adherents', 'finances'], HIDDEN_PAGES = ['finances'];
 // La base renvoie une liste vide (et non une erreur) à qui n'a pas le droit de lire : les trois collections vides côté serveur = pas membre du bureau.
 const BUREAU = {denied: false, unlocked: false, err: '', empty: {}};
 try { BUREAU.unlocked = sessionStorage.getItem(LS + '-bureau') === '1'; } catch (e) {}
@@ -2825,20 +2848,21 @@ async function pwdHash(pwd, salt) {
 }
 const bureauOuvert = () => !BUREAU.denied && BUREAU.unlocked;
 function bureauDenied() {
-  if (BUREAU.denied) return; BUREAU.denied = true; BUREAU.unlocked = false;
+  if (BUREAU.denied) return; BUREAU.denied = true; BUREAU.unlocked = false; BUREAU.adhServer = false;
   RESTRICTED.forEach(c => S[c] = []); saveLocal(); applyBureau();
 }
 function applyBureau() {
-  document.querySelectorAll('.nav-item').forEach(n => { if (BUREAU_PAGES.includes(n.dataset.page)) n.hidden = BUREAU.denied; });
+  document.querySelectorAll('.nav-item').forEach(n => { if (HIDDEN_PAGES.includes(n.dataset.page)) n.hidden = BUREAU.denied; });
   BUREAU_PAGES.forEach(id => {
     const sec = $('page-' + id); if (!sec) return;
     let lock = sec.querySelector('.bureau-lock'); if (!lock) { lock = document.createElement('div'); lock.className = 'bureau-lock'; sec.prepend(lock); }
     const acc = bureauAcces();
     sec.classList.toggle('locked', !bureauOuvert());
     let h;
-    if (BUREAU.denied) h = `<div class="card lock-card"><i class="ti ti-lock"></i><h3>Réservé au bureau</h3><p>Cet onglet n'est accessible qu'aux membres du bureau.</p></div>`;
-    else if (!BUREAU.unlocked) h = `<div class="card lock-card"><i class="ti ti-lock"></i><h3>Espace bureau</h3>
-      <p>${acc ? 'Saisissez le mot de passe du bureau pour ouvrir les onglets Adhérents et Finances.' : 'Aucun mot de passe n\'est encore défini. Choisissez-le maintenant : il sera demandé à chaque membre du bureau, une fois par session.'}</p>
+    const pub = id === 'adherents' && !bureauOuvert() ? adhPublicHTML() : '';
+    if (BUREAU.denied) h = id === 'adherents' ? pub + `<p class="hint lock-note"><i class="ti ti-lock"></i> Les cotisations et les autres coordonnées sont réservées au bureau.</p>` : `<div class="card lock-card"><i class="ti ti-lock"></i><h3>Réservé au bureau</h3><p>Cet onglet n'est accessible qu'aux membres du bureau.</p></div>`;
+    else if (!BUREAU.unlocked) h = pub + `<div class="card lock-card"><i class="ti ti-lock"></i><h3>Espace bureau</h3>
+      <p>${acc ? (id === 'adherents' ? 'Saisissez le mot de passe du bureau pour voir les cotisations et toutes les coordonnées.' : 'Saisissez le mot de passe du bureau pour ouvrir les onglets Adhérents et Finances.') : 'Aucun mot de passe n\'est encore défini. Choisissez-le maintenant : il sera demandé à chaque membre du bureau, une fois par session.'}</p>
       <form class="lock-form" data-bureauform="${acc ? 'unlock' : 'set'}"><input class="inp" type="password" id="bur-pwd-${id}" autocomplete="${acc ? 'current-password' : 'new-password'}" placeholder="${acc ? 'Mot de passe' : 'Nouveau mot de passe (8 caractères au moins)'}" aria-label="Mot de passe du bureau" required>
       ${acc ? '' : `<input class="inp" type="password" id="bur-pwd2-${id}" autocomplete="new-password" placeholder="Confirmez le mot de passe" aria-label="Confirmation du mot de passe" required>`}
       <label class="pw-show"><input type="checkbox" data-pwshow> Afficher le mot de passe</label>
@@ -2846,6 +2870,23 @@ function applyBureau() {
     else h = `<div class="lock-bar"><span><i class="ti ti-lock-open"></i>Espace bureau ouvert pour cette session</span><span class="toolbar"><button class="btn btn-sm" data-bureau="change">Changer le mot de passe</button><button class="btn btn-sm" data-bureau="lock"><i class="ti ti-lock"></i>Verrouiller</button></span></div>`;
     if (lock._h !== h) { lock._h = h; lock.innerHTML = h; }
   });
+}
+// Liste publique des adhérents (nom et e-mail uniquement) : collection adhpublic, lisible par tous les conseillers, écrite par le bureau.
+const adhPub = a => ({id: a.id, nom: a.nom || '', prenom: a.prenom || '', email: a.email || '', radie: !!a.radie});
+function adhPublicHTML() {
+  const L = S.adhpublic.filter(a => !a.radie).sort((x, y) => adhNom(x).localeCompare(adhNom(y)));
+  return `<div class="page-head"><div><h2>Adhérents</h2><p>${L.length} adhérent${L.length > 1 ? 's' : ''}. Seuls le nom et l\'e-mail sont visibles par tout le conseil.</p></div></div>
+    <div class="card table-wrap"><table><thead><tr><th>Adhérent</th><th>E-mail</th></tr></thead><tbody>${L.map(a => `<tr><td style="font-weight:500">${esc(adhNom(a))}</td><td>${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : '—'}</td></tr>`).join('') || `<tr><td colspan="2">${empty('La liste sera disponible dès qu\'un membre du bureau aura ouvert l\'onglet.')}</td></tr>`}</tbody></table></div>`;
+}
+let adhPubT = null;
+function syncAdhPublic() {
+  // Le bureau tient la liste publique à jour à partir du détail. Jamais de suppression sur une liste vide ou en cache.
+  if (BUREAU.denied || !S.adherents.length || (mode === 'db' && !BUREAU.adhServer)) return;
+  clearTimeout(adhPubT); adhPubT = setTimeout(() => {
+    const want = new Map(S.adherents.map(a => [a.id, adhPub(a)])), have = new Map(S.adhpublic.map(a => [a.id, a]));
+    want.forEach((v, id) => { if (JSON.stringify(have.get(id) ? adhPub(have.get(id)) : null) !== JSON.stringify(v)) putItem('adhpublic', v); });
+    have.forEach((v, id) => { if (!want.has(id)) delItem('adhpublic', id); });
+  }, 1500);
 }
 async function bureauSet(pwd) {
   const salt = uid() + uid(), hash = await pwdHash(pwd, salt);
@@ -2891,7 +2932,7 @@ const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Archit
 - Actions : suites à donner, responsable, échéance, urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
 - Commissions : fiche, réunions, point d'avancement mensuel obligatoire, typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
-- Adhérents et Finances : réservés au bureau, protégés par un mot de passe ; si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
+- Adhérents : noms et e-mails visibles par tous ; cotisations et autres coordonnées réservées au bureau (mot de passe). Finances : réservées au bureau. Si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
 - Adhérents : cotisations par année, relance par brouillon Gmail, import copier-coller, évolution du nombre d'adhérents.
 - Finances : recettes et dépenses par exercice, graphique pluriannuel, bilan financier pour l'AG.
 - Planning : agenda partagé (Google Agenda SA13) et calendrier de communication. Annuaire : membres du conseil.
@@ -2929,6 +2970,7 @@ function dataDigest() {
   L.push('PARTENAIRES [partenariats] :');
   S.partenaires.forEach(x => L.push(`- ${x.nom} | pack ${x.pack || '?'} | ${x.statut || ''} | référent ${x.parrain || '—'} | contact ${x.contact || '—'} | renouvellement ${x.renouv || '—'}${(x.actions || []).length ? ' | actions : ' + x.actions.slice(-3).map(a => (a.date || '') + ' ' + cut(a.titre, 60)).join(' ; ') : ''}`));
   const A = bureauOuvert() ? S.adherents.map(normAdh) : [];
+  if (!A.length && S.adhpublic.length) { L.push(`ADHÉRENTS [adherents] : ${S.adhpublic.filter(a => !a.radie).length} (noms et e-mails seulement ; cotisations et autres coordonnées réservées au bureau).`); S.adhpublic.filter(a => !a.radie).slice(0, 400).forEach(a => L.push(`- ${adhNom(a)}${a.email ? ' | ' + a.email : ''}`)); }
   if (A.length) { L.push(`ADHÉRENTS [adherents] : ${A.length} fiches.`); A.slice(0, 400).forEach(a => { const d = derniereCot(a); L.push(`- ${adhNom(a)}${a.agence ? ' (' + a.agence + ')' : ''} | dernière cotisation ${d ? d.annee : 'aucune'}${a.radie ? ' | radié' : ''}`); }); }
   if (bureauOuvert() && S.finances.length) { L.push('FINANCES [finances] :'); S.finances.slice().sort((a, b) => a.annee - b.annee).forEach(f => L.push(`- ${f.annee} : ${f.adherents || '?'} adhérents, recettes ${sumL(f.recettes || [])} €, dépenses ${sumL(f.depenses || [])} €`)); }
   L.push('AGENDA À VENIR [planning] :'); sorted(agendaAll(), 'date').filter(e => e.date >= todayISO()).slice(0, 12).forEach(e => L.push(`- ${e.date} ${e.heure || ''} ${cut(e.titre, 80)}`));
@@ -3085,7 +3127,7 @@ const TITLES = {dashboard: 'Accueil', conseils: 'Conseils', partenariats: 'Parte
 function showPage(id) {
   if (id === 'seance') id = 'conseils';
   if (id === 'ag') { id = 'conseils'; UI.kind = 'ag'; renderConseils(); }
-  if (!TITLES[id] || (BUREAU.denied && BUREAU_PAGES.includes(id))) id = 'dashboard';
+  if (!TITLES[id] || (BUREAU.denied && HIDDEN_PAGES.includes(id))) id = 'dashboard';
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + id));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === id));
   if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
