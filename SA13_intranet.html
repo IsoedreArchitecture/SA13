@@ -1311,7 +1311,7 @@ function caDetail(c) {
 }
 
 const draftHint = k => { const d = UI.draft[k]; if (!d) return ''; return d.ok ? 'Brouillon créé dans Gmail, rien n\'est envoyé.' + (d.url ? ` <a href="${esc(d.url)}" target="_blank" rel="noopener">Ouvrir le brouillon</a>` : '') : esc(d.msg); };
-const mailTools = (k, sent) => `<div class="toolbar" style="margin-top:10px">
+const mailTools = (k, sent, c) => `<div class="toolbar" style="margin-top:10px">${c ? drvBtn('ca', c, k === 'odj' ? 'odjTexte' : 'cr') : ''}
   <button class="btn btn-sm" data-copy="${k}"><i class="ti ti-copy"></i>Copier</button>
   <button class="btn btn-sm" data-docx="${k}"><i class="ti ti-printer"></i>Imprimer / PDF / Word</button>
   <button class="btn btn-sm btn-primary" data-draft="${k}"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button>
@@ -1358,7 +1358,7 @@ function stepODJ(c) {
     <label class="lbl-f">Message<textarea class="inp mail" rows="14" data-cf="odjTexte">${esc(c.odjTexte || odjMail(c))}</textarea></label>
     <p class="hint">${destHint()} Le message suit les points tant que vous ne le modifiez pas.</p>
     <div class="toolbar" style="margin-top:10px"><button class="btn btn-sm" data-regen="odj"><i class="ti ti-refresh"></i>Repartir des points</button></div>
-    ${mailTools('odj', c.odjEnvoyeLe)}</div>`;
+    ${mailTools('odj', c.odjEnvoyeLe, c)}</div>`;
 }
 
 function stepSeance(c) {
@@ -1483,7 +1483,7 @@ function stepCR(c) {
     <label class="lbl-f">Objet<input class="inp" data-cf="crObjet" value="${esc(crObjet(c))}"></label>
     <label class="lbl-f">Texte<textarea class="inp mail" rows="22" data-cf="cr" placeholder="Cliquez sur « Rédiger avec l'IA » ou « Modèle sans IA » pour partir des notes de séance.">${esc(c.cr)}</textarea></label>
     <p class="hint">${destHint()}</p>
-    ${mailTools('cr', c.crEnvoyeLe)}
+    ${mailTools('cr', c.crEnvoyeLe, c)}
     <div class="cr-valid ${crEnRetard(c) ? 'late' : ''}"><div><b>Validation du compte rendu</b><br><span class="tl-sub">${c.crValideLe ? 'Validé le ' + esc(fmtD(c.crValideLe)) + '.' : crEnRetard(c) ? 'Pas encore validé, ' + crJours(c) + ' jours après le conseil. Le délai est de ' + CR_DELAI + ' jours.' : 'À valider dans les ' + CR_DELAI + ' jours qui suivent le conseil. Passé ce délai, une alerte s\'affiche sur le tableau de bord.'}</span></div>
     <button class="btn btn-sm ${c.crValideLe ? '' : 'btn-primary'}" data-crval><i class="ti ti-${c.crValideLe ? 'arrow-back-up' : 'circle-check'}"></i>${c.crValideLe ? 'Annuler la validation' : 'Marquer le CR comme validé'}</button></div></div>`;
 }
@@ -2031,7 +2031,7 @@ function renderAG() {
       <div class="toolbar"><button class="btn btn-sm" data-agdoc="convocation|tpl"><i class="ti ti-template"></i>Générer la convocation</button></div>
       <textarea class="inp mail" rows="12" data-agf="convocation" placeholder="Générez la convocation : ordre du jour, conditions de vote, quorum, résolutions et procuration.">${esc(cur.convocation)}</textarea>
       <label class="lbl-f">Destinataires (liste des adhérents)<input class="inp" data-agto value="${esc(adhTo)}" placeholder="adresse de la liste des adhérents"></label>
-      <div class="toolbar"><button class="btn btn-sm" data-agdoc="convocation|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm btn-primary" data-agdoc="convocation|draft"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button><button class="btn btn-sm" data-agdoc="convocation|print"><i class="ti ti-printer"></i>Imprimer / PDF</button><button class="btn btn-sm" data-agsent><i class="ti ti-${cur.convocEnvoyeeLe ? 'arrow-back-up' : 'check'}"></i>${cur.convocEnvoyeeLe ? 'Annuler « envoyée »' : 'Marquer comme envoyée'}</button></div>
+      <div class="toolbar">${drvBtn('ag', cur, 'convocation')}<button class="btn btn-sm" data-agdoc="convocation|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm btn-primary" data-agdoc="convocation|draft"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button><button class="btn btn-sm" data-agdoc="convocation|print"><i class="ti ti-printer"></i>Imprimer / PDF</button><button class="btn btn-sm" data-agsent><i class="ti ti-${cur.convocEnvoyeeLe ? 'arrow-back-up' : 'check'}"></i>${cur.convocEnvoyeeLe ? 'Annuler « envoyée »' : 'Marquer comme envoyée'}</button></div>
       <p class="hint" id="draft-agconv">${draftHint('agconv')}</p></div>
 
     ${cur.type === 'AGE' ? '' : `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-report"></i>Bilan moral</div><span class="tl-sub">${d.acts.length} actions menées · ${d.evts.length} actions partenaires · ${d.cas.length} CA</span></div>
@@ -2039,14 +2039,14 @@ function renderAG() {
       <details class="points"><summary>Liste des ${d.acts.length} actions menées sur la période</summary><ul>${d.acts.map(x => `<li><b>${esc(fmtShort(actDate(x)))}</b> · ${esc(x.titre)}${x.resp ? ' <span class="tl-sub">(' + esc(x.resp) + ')</span>' : ''}</li>`).join('') || '<li>Aucune action terminée sur la période.</li>'}</ul></details>
       <div class="toolbar">${CAP.sample !== false ? '<button class="btn btn-sm btn-primary" data-agdoc="bilanMoral|ai"><i class="ti ti-sparkles"></i>Synthétiser avec l\'IA</button>' : ''}<button class="btn btn-sm" data-agdoc="bilanMoral|tpl"><i class="ti ti-template"></i>Bilan sans IA</button></div>
       <textarea class="inp mail" rows="16" data-agf="bilanMoral" placeholder="Le bilan moral reprend les CA, les décisions, les actions menées, les événements partenaires et les commissions de la période.">${esc(cur.bilanMoral)}</textarea>
-      <div class="toolbar"><button class="btn btn-sm" data-agdoc="bilanMoral|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-agdoc="bilanMoral|draft"><i class="ti ti-mail-forward"></i>Brouillon Gmail aux adhérents</button><button class="btn btn-sm" data-agdoc="bilanMoral|print"><i class="ti ti-printer"></i>Imprimer / PDF</button><button class="btn btn-sm" data-agdoc="actions|print"><i class="ti ti-list-check"></i>Publier la liste des actions</button></div>
+      <div class="toolbar">${drvBtn('ag', cur, 'bilanMoral')}<button class="btn btn-sm" data-agdoc="bilanMoral|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-agdoc="bilanMoral|draft"><i class="ti ti-mail-forward"></i>Brouillon Gmail aux adhérents</button><button class="btn btn-sm" data-agdoc="bilanMoral|print"><i class="ti ti-printer"></i>Imprimer / PDF</button><button class="btn btn-sm" data-agdoc="actions|print"><i class="ti ti-list-check"></i>Publier la liste des actions</button></div>
       <p class="hint" id="draft-agbilan">${draftHint('agbilan')}</p></div>`}
 
     <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Procès-verbal</div></div>
       <div class="toolbar"><button class="btn btn-sm" data-agdoc="pv|tpl"><i class="ti ti-template"></i>Générer le PV</button></div>
       <p class="hint">Le PV suit la trame des CR du SA13 : en-tête, tableau de quorum, bureau, résolutions avec leurs votes, récapitulatif et signatures. « Imprimer / PDF » ouvre la mise en page.</p>
       <textarea class="inp mail" rows="12" data-agf="pv" placeholder="Le PV reprend le quorum et le résultat de chaque résolution.">${esc(cur.pv)}</textarea>
-      <div class="toolbar"><button class="btn btn-sm" data-agdoc="pv|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-agdoc="pv|draft"><i class="ti ti-mail-forward"></i>Brouillon Gmail aux adhérents</button><button class="btn btn-sm" data-agdoc="pv|print"><i class="ti ti-printer"></i>Imprimer / PDF</button></div>
+      <div class="toolbar">${drvBtn('ag', cur, 'pv')}<button class="btn btn-sm" data-agdoc="pv|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-agdoc="pv|draft"><i class="ti ti-mail-forward"></i>Brouillon Gmail aux adhérents</button><button class="btn btn-sm" data-agdoc="pv|print"><i class="ti ti-printer"></i>Imprimer / PDF</button></div>
       <p class="hint" id="draft-agpv">${draftHint('agpv')}</p></div>`;
 }
 /* ---------- Documents mis en page SA13 (PDF / Word) ---------- */
@@ -2498,10 +2498,10 @@ async function drvImport(f) {
       const pts = drvPoints(txt);
       if (routine && pts.length >= 2 && !c.odjEnvoyeLe) c.odj = pts.map(t => blankPoint(t));
       if (!c.odjTexte) c.odjTexte = txt.slice(0, 20000);
-      c.odjDrive = src;
+      c.drvDocs = {...(c.drvDocs || {}), odjTexte: {fileId: f.id, url: rec.url, modified: f.modifiedTime || '', from: 'drive'}};
     } else {
       if (!c.cr) { c.cr = txt.slice(0, 40000); c.crArchive = true; if (!c.crValideLe) c.crValideLe = c.date || date || todayISO(); }
-      c.crDrive = src;
+      c.drvDocs = {...(c.drvDocs || {}), cr: {fileId: f.id, url: rec.url, modified: f.modifiedTime || '', from: 'drive'}};
     }
     saveCA(c, true); rec.statut = 'importé'; rec.cible = c.label; return rec;
   }
@@ -2546,7 +2546,8 @@ async function syncDrive(manual) {
     } while (token && files.length < 1000);
   } catch (e) { err = errMsg(e); }
   if (!err) {
-    const todo = files.filter(f => { const d = done.get(f.id); return !d || (f.modifiedTime && d.modifie && f.modifiedTime > d.modifie && d.kind !== 'autre'); })
+    const pulled = await drvPull(files), linked = drvLinkedIds();
+    const todo = files.filter(f => { if (linked.has(f.id)) return false; const d = done.get(f.id); return !d || (f.modifiedTime && d.modifie && f.modifiedTime > d.modifie && d.kind !== 'autre'); })
       .sort((a, b) => String(a.modifiedTime).localeCompare(String(b.modifiedTime)));
     const MAX = manual ? 25 : 12;
     for (const f of todo.slice(0, MAX)) {
@@ -2555,7 +2556,7 @@ async function syncDrive(manual) {
       putItem('drive', rec); n++;
     }
     const reste = Math.max(0, todo.length - MAX);
-    putItem('config', {...cfg, lastSync: new Date().toISOString(), lastBy: ME.name || '', lastCount: files.length, reste});
+    putItem('config', {...cfg, lastSync: new Date().toISOString(), lastBy: ME.name || '', lastCount: files.length, reste, lastPulled: pulled});
   } else putItem('config', {...cfg, lastError: err, lastErrorLe: new Date().toISOString()});
   DRV.busy = false; renderDrive();
   if (manual) toast(err ? 'Lecture du Drive impossible : ' + err : `${n} document${n > 1 ? 's' : ''} traité${n > 1 ? 's' : ''}`);
@@ -2571,7 +2572,7 @@ function renderDrive() {
       : DRV.busy ? 'Lecture du Drive…' : cfg.lastSync ? `Dernière lecture le ${new Date(cfg.lastSync).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}${cfg.lastBy ? ' par ' + esc(prenom(cfg.lastBy)) : ''} · ${cfg.lastCount || 0} fichiers dans le dossier · ${imp} importés${cfg.reste ? ` · ${cfg.reste} restent à lire` : ''}.` : 'Pas encore lu.'}${cfg.lastError && (!cfg.lastSync || cfg.lastErrorLe > cfg.lastSync) ? ` <span class="badge badge-red">Erreur : ${esc(cfg.lastError)}</span>` : ''}</p>
     ${D.length ? `<ul class="drv-list">${D.filter(d => d.statut !== 'ignoré').slice(0, 8).map(d => `<li><span class="badge ${d.statut === 'importé' ? 'badge-green' : d.statut === 'rien de nouveau' ? 'badge-grey' : 'badge-amber'}">${esc(d.statut)}</span> ${/^https:\/\//.test(d.url) ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titre)}</a>` : esc(d.titre)} <span class="tl-sub">${esc(DRV_LBL[d.kind] || '')}${d.cible ? ' → ' + esc(d.cible) : ''}</span></li>`).join('')}</ul>` : ''}
     ${av.length ? `<p class="hint">${av.length} document${av.length > 1 ? 's' : ''} à vérifier à la main (chiffres non reconnus ou PV d'AG).</p>` : ''}
-    <p class="hint">La lecture se fait avec le compte Google de la personne connectée, automatiquement à l'ouverture (toutes les 6 heures au plus). Rien de ce qui est déjà saisi n'est remplacé.</p>`;
+    <p class="hint">La lecture se fait avec le compte Google de la personne connectée, automatiquement à l'ouverture (toutes les 30 minutes au plus). Les nouveaux documents complètent l'intranet sans rien remplacer. Un ODJ, un CR, une convocation ou un PV lié au Drive se met à jour dans les deux sens : « Enregistrer dans le Drive » envoie la version de l'intranet, une modification faite dans le Drive revient dans l'intranet.</p>`;
 }
 function drvForm() {
   const cfg = drvCfg();
@@ -2587,11 +2588,63 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-drvsync]')) return syncDrive(true);
   if (e.target.closest('[data-drvcfg]')) return drvForm();
 });
+setInterval(() => { DRV.auto = false; autoDrive(); }, 31 * 60e3);
 function autoDrive() {
   const cfg = drvCfg(); if (!cfg.folderId || !CAP.mcp || DRV.busy || DRV.auto) return;
-  if (cfg.lastSync && Date.now() - new Date(cfg.lastSync).getTime() < 6 * 3600e3 && !cfg.reste) return;
+  if (cfg.lastSync && Date.now() - new Date(cfg.lastSync).getTime() < 30 * 60e3 && !cfg.reste) return;
   DRV.auto = true; syncDrive(false);
 }
+/* ---------- Drive dans les deux sens : documents liés ---------- */
+// Un document lié = {fileId, url, modified} rangé dans obj.drvDocs[champ]. Intranet → Drive : « Enregistrer dans le Drive » crée un Google Doc
+// mis en page (le précédent est renommé « ancienne version »). Drive → intranet : à chaque lecture, un document lié modifié dans le Drive remplace le texte du champ.
+const DRV_FIELDS = {ca: {odjTexte: c => [odjObjet(c), c.odjTexte || odjMail(c)], cr: c => [crObjet(c), c.cr || crTemplate(c)]},
+  ag: {convocation: a => ['Convocation – ' + agLabel(a), a.convocation || convocTemplate(a)], bilanMoral: a => ['Bilan moral – ' + agLabel(a), a.bilanMoral || bilanTexte(a)], pv: a => ['Procès-verbal – ' + agLabel(a), a.pv || pvTemplate(a)]}};
+const drvObj = (kind, id) => kind === 'ca' ? (S.conseils.find(x => x.id === id) ? normCA(S.conseils.find(x => x.id === id)) : null) : (S.ag.find(x => x.id === id) ? normAG(S.ag.find(x => x.id === id)) : null);
+const drvSaveObj = (kind, o) => kind === 'ca' ? saveCA(o, true) : saveAG(o);
+const drvLink = (o, f) => (o && o.drvDocs && o.drvDocs[f]) || null;
+function drvBtn(kind, o, f) {
+  const l = drvLink(o, f), cfg = drvCfg();
+  return `<button class="btn btn-sm" data-drvsave="${kind}|${esc(o.id)}|${f}"><i class="ti ti-brand-google-drive"></i>${l ? 'Mettre à jour dans le Drive' : 'Enregistrer dans le Drive'}</button>${l && /^https:\/\//.test(l.url) ? ` <a class="tl-sub" href="${esc(l.url)}" target="_blank" rel="noopener">Ouvrir dans le Drive</a>${l.from === 'drive' ? ' <span class="badge badge-grey">repris du Drive</span>' : ''}` : cfg.folderId ? '' : ' <span class="tl-sub">(reliez d\'abord le dossier Drive sur l\'accueil)</span>'}`;
+}
+async function drvSave(kind, id, f) {
+  const cfg = drvCfg(); if (!cfg.folderId) return toast('Reliez d\'abord le dossier Drive SA13 sur l\'accueil');
+  if (!CAP.mcp) return toast('Le connecteur Google Drive n\'est pas accessible pour vous ici');
+  const o = drvObj(kind, id); if (!o) return;
+  const [titre, txt] = DRV_FIELDS[kind][f](o), old = drvLink(o, f);
+  toast('Enregistrement dans le Drive…');
+  try {
+    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>${DOC_CSS}</style></head><body>${docBody(titre, txt)}</body></html>`;
+    const r = await CAP.mcp.callTool('Google Drive', 'create_file', {title: titre, parentId: cfg.folderId, textContent: html, contentMimeType: 'text/html'});
+    const p = (r && r.payload) || {}, file = p.file || p;
+    if (!file.id) throw new Error('réponse du Drive sans identifiant');
+    if (old && old.fileId && old.fileId !== file.id) { try { await CAP.mcp.callTool('Google Drive', 'update_file', {fileId: old.fileId, title: '[ancienne version] ' + titre}); } catch (e) { /* le Drive peut refuser de renommer un fichier qu'il n'a pas créé */ } }
+    const o2 = drvObj(kind, id) || o;
+    o2.drvDocs = {...(o2.drvDocs || {}), [f]: {fileId: file.id, url: file.viewUrl || file.webViewLink || ('https://docs.google.com/document/d/' + file.id + '/edit'), modified: file.modifiedTime || new Date().toISOString(), savedAt: new Date().toISOString(), from: 'intranet'}};
+    drvSaveObj(kind, o2);
+    putItem('drive', {id: file.id, titre, url: o2.drvDocs[f].url, modifie: o2.drvDocs[f].modified, kind: kind === 'ca' ? (f === 'cr' ? 'cr' : 'odj') : 'ag', le: new Date().toISOString(), par: ME.name || '', statut: 'lié', cible: (o2.label || agLabel(o2))});
+    toast('Enregistré dans le Drive');
+  } catch (e) { toast('Le Drive a refusé l\'enregistrement : ' + errMsg(e)); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-drvsave]'); if (!b) return; e.stopPropagation(); const [k, id, f] = b.dataset.drvsave.split('|'); drvSave(k, id, f); }, true);
+// Drive → intranet : documents liés modifiés dans le Drive
+async function drvPull(files) {
+  const byId = new Map(files.map(f => [f.id, f])); let n = 0;
+  const objs = [...S.conseils.map(c => ['ca', c]), ...S.ag.map(a => ['ag', a])];
+  for (const [kind, raw] of objs) {
+    for (const [f, l] of Object.entries(raw.drvDocs || {})) {
+      const df = byId.get(l.fileId); if (!df || !df.modifiedTime || !l.modified) continue;
+      if (new Date(df.modifiedTime) - new Date(l.modified) < 90e3) continue;
+      let txt = ''; try { txt = drvText(await CAP.mcp.callTool('Google Drive', 'read_file_content', {fileId: l.fileId})).trim(); } catch (e) { continue; }
+      if (!txt) continue;
+      const o = drvObj(kind, raw.id); if (!o) continue;
+      o[f] = txt.replace(/\n{3,}/g, '\n\n'); o.drvDocs = {...o.drvDocs, [f]: {...l, modified: df.modifiedTime, pulledAt: new Date().toISOString()}};
+      drvSaveObj(kind, o); n++;
+      putItem('drive', {id: l.fileId, titre: df.title, url: l.url, modifie: df.modifiedTime, kind: kind === 'ca' ? (f === 'cr' ? 'cr' : 'odj') : 'ag', le: new Date().toISOString(), par: ME.name || '', statut: 'mis à jour depuis le Drive', cible: o.label || agLabel(o)});
+    }
+  }
+  return n;
+}
+const drvLinkedIds = () => new Set([...S.conseils, ...S.ag].flatMap(o => Object.values(o.drvDocs || {}).map(l => l.fileId)));
 function renderAdherents() {
   if (!$('adh-table')) return;
   const all = S.adherents.map(normAdh).sort((x, y) => adhNom(x).localeCompare(adhNom(y)));
