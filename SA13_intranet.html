@@ -325,7 +325,9 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .res-votes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .res-votes label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
 #print-area{display:none}
-@media print{body.printing>*:not(#print-area){display:none!important}body.printing #print-area{display:block;color:#000;background:#fff;font:11pt/1.5 Inter,sans-serif}
+.doc-prev{background:#fff;color:#111;border:1px solid var(--line,#ddd);border-radius:4px;padding:18px;max-height:60vh;overflow:auto;margin-top:10px}
+.doc-prev .sa13-doc{max-width:none}
+@media print{body.printing>*:not(#print-area){display:none!important}body.printing #print-area{display:block;color:#000;background:#fff}
 #print-area .print-head{display:flex;gap:12px;align-items:center;border-bottom:2px solid #FF6900;padding-bottom:10px;margin-bottom:16px}#print-area .print-head img{width:48px;height:48px}
 #print-area h1{font:700 18pt 'Josefin Sans',sans-serif;text-transform:uppercase;margin:0 0 12px}#print-area pre{white-space:pre-wrap;font:inherit;margin:0}}
 .parrain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
@@ -1128,6 +1130,7 @@ function caDetail(c) {
 const draftHint = k => { const d = UI.draft[k]; if (!d) return ''; return d.ok ? 'Brouillon créé dans Gmail, rien n\'est envoyé.' + (d.url ? ` <a href="${esc(d.url)}" target="_blank" rel="noopener">Ouvrir le brouillon</a>` : '') : esc(d.msg); };
 const mailTools = (k, sent) => `<div class="toolbar" style="margin-top:10px">
   <button class="btn btn-sm" data-copy="${k}"><i class="ti ti-copy"></i>Copier</button>
+  <button class="btn btn-sm" data-docx="${k}"><i class="ti ti-printer"></i>Imprimer / PDF / Word</button>
   <button class="btn btn-sm btn-primary" data-draft="${k}"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button>
   <button class="btn btn-sm" data-sent="${k}"><i class="ti ti-${sent ? 'arrow-back-up' : 'check'}"></i>${sent ? 'Annuler « envoyé »' : 'Marquer comme envoyé'}</button></div>
   <p class="hint" id="draft-${k}">${draftHint(k)}</p>`;
@@ -1318,6 +1321,7 @@ const errMsg = e => {
 async function initCaps() {
   if (!window.claude || !window.claude.use) { CAP.sample = false; renderConseils(); return; }
   window.claude.use('mcp').then(m => { CAP.mcp = m; }).catch(() => {});
+  window.claude.use('downloads').then(d => { CAP.dl = d || null; }).catch(() => {});
   window.claude.use('sample').then(s => { CAP.sample = s || false; renderConseils(); }).catch(() => { CAP.sample = false; renderConseils(); });
   window.claude.use('dictation').then(d => {
     if (!d) return;
@@ -1495,6 +1499,8 @@ function conseilClick(t) {
   }
   const rg = t.closest('[data-regen]');
   if (rg) { if (rg.dataset.regen === 'odj') { c.odjTexte = ''; c.odjObjet = ''; } else c.cr = crTemplate(c); saveCA(c, true); return true; }
+  const dx = t.closest('[data-docx]');
+  if (dx) { const k = dx.dataset.docx; printDoc(k === 'odj' ? odjObjet(c) : crObjet(c), k === 'odj' ? (c.odjTexte || odjMail(c)) : (c.cr || crTemplate(c))); return true; }
   const cp = t.closest('[data-copy]');
   if (cp) { const k = cp.dataset.copy; copyText(k === 'odj' ? odjObjet(c) + '\n\n' + (c.odjTexte || odjMail(c)) : crObjet(c) + '\n\n' + c.cr); return true; }
   const dr = t.closest('[data-draft]');
@@ -1713,7 +1719,7 @@ ${(p.actions || []).map(a => `- ${fmtD(a.date)}, ${a.type} : ${a.titre}${a.notes
 /* ---------- Assemblées générales : convocation, résolutions, quorum, bilan moral, PV ---------- */
 const AGUI = {id: null};
 const blankRes = (titre, texte) => ({id: uid(), titre: titre || '', texte: texte || '', pour: 0, contre: 0, abstention: 0});
-const normAG = a => ({type: 'AGO', titre: '', date: '', heure: '18h30', lieu: SIEGE, odj: '', resolutions: [], adherents: 0, presents: 0, pouvoirs: 0, convocation: '', convocEnvoyeeLe: '', bilanDebut: '', bilanFin: '', bilanMoral: '', pv: '', calEventId: '', ...a, resolutions: (a.resolutions || []).map(r => ({...blankRes(), ...r}))});
+const normAG = a => ({type: 'AGO', titre: '', date: '', heure: '18h30', lieu: SIEGE, odj: '', resolutions: [], adherents: 0, presents: 0, pouvoirs: 0, convocation: '', convocEnvoyeeLe: '', bilanDebut: '', bilanFin: '', bilanMoral: '', pv: '', calEventId: '', presidentSeance: '', secretaireSeance: '', ouverture: '', cloture: '', ...a, resolutions: (a.resolutions || []).map(r => ({...blankRes(), ...r}))});
 const agSorted = () => [...S.ag].map(normAG).sort((x, y) => (y.date || '9999').localeCompare(x.date || '9999'));
 const agCur = () => { const l = agSorted(); return l.find(a => a.id === AGUI.id) || l.find(a => a.date && a.date >= todayISO()) || l[0] || null; };
 const agLabel = a => (a.type === 'AGE' ? 'Assemblée générale extraordinaire' : 'Assemblée générale ordinaire');
@@ -1784,12 +1790,32 @@ function convocTemplate(a) {
     'À ……………… le ………………', '(signature)', '', 'Le Conseil d\'administration du SA13'].join('\n');
 }
 function pvTemplate(a) {
-  const q = agQuorum(a);
-  return [`PROCÈS-VERBAL DE L'${agLabel(a).toUpperCase()}`, 'Syndicat des Architectes des Bouches-du-Rhône (SA13)', `${a.date ? fmtLong(a.date) : '___'}${a.heure ? ' – ' + a.heure : ''} – ${a.lieu || SIEGE}`, '',
-    'QUORUM', `Adhérents à jour de cotisation : ${q.n || '___'}. Présents : ${a.presents || 0}. Pouvoirs : ${a.pouvoirs || 0}. Votants : ${q.v}.`, `Quorum requis : ${q.req || '___'}. Quorum ${q.ok ? 'atteint' : 'non atteint'}.`, '',
-    'ORDRE DU JOUR', ...(a.odj ? a.odj.split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/^[-•\s]+/, '')) : []), '',
-    ...a.resolutions.flatMap((r, i) => [`RÉSOLUTION ${i + 1} – ${r.titre}`, ...(r.texte ? [r.texte] : []), `Pour : ${r.pour} Contre : ${r.contre} Abstentions : ${r.abstention}${resAdoptee(r) ? ' – Résolution ' + resAdoptee(r) + '.' : ''}`, '']),
-    'L\'ordre du jour étant épuisé, la séance est levée.', '', 'Le Président, Olivier ARMAND · Le Secrétaire général'].join('\n');
+  const q = agQuorum(a), mem = membresTri ? membresTri() : [];
+  const pres = a.presidentSeance || ((mem.find(m => /^président$/i.test(m.role || '')) || {}).nom) || '___';
+  const sec = a.secretaireSeance || ((mem.find(m => /^secrétaire général/i.test(m.role || '')) || {}).nom) || '___';
+  const res = a.resolutions;
+  const vu = r => +r.pour || +r.contre || +r.abstention;
+  const L = [DOC_ORG, `PROCÈS-VERBAL DE L'${agLabel(a).toUpperCase()}`, `${a.date ? fmtLong(a.date) : '___'}${a.heure ? ' – ' + a.heure : ''}`, a.lieu || SIEGE, '',
+    'Composition et quorum', 'Adhérents à jour | Présents | Pouvoirs | Total votants | Quorum requis',
+    `${q.n || '___'} | ${a.presents || 0} | ${a.pouvoirs || 0} | ${q.v} | ${q.req || '___'}`,
+    q.n ? (q.ok ? `Le quorum est atteint (${q.v} votants sur ${q.req} requis) : l'assemblée peut délibérer valablement.` : `Le quorum n'est pas atteint (${q.v} votants sur ${q.req} requis).`) : 'Quorum : ___',
+    'La feuille d\'émargement et les pouvoirs sont annexés au présent procès-verbal.', '',
+    `${a.ouverture || '___'} : ouverture de la séance.`, '',
+    'Bureau de l\'assemblée', `Président de séance : ${pres}`, `Secrétaire de séance : ${sec}`, ''];
+  const odj = (a.odj || '').split('\n').map(x => x.replace(/^[-•\d.\s]+/, '').trim()).filter(Boolean);
+  if (odj.length || res.length) L.push('Ordre du jour', ...(odj.length ? odj : res.map(r => r.titre)).map((x, i) => `${i + 1}. ${x}`), '');
+  res.forEach((r, i) => {
+    L.push(`Résolution ${i + 1} – ${r.titre || '___'}`);
+    if (r.texte) L.push(...r.texte.split('\n').filter(x => x.trim()));
+    if (vu(r)) L.push(`Pour : ${r.pour} Contre : ${r.contre} Abstentions : ${r.abstention}`, `Résultat : la résolution ${i + 1} est ${resAdoptee(r) || '___'}.`);
+    else L.push('Pour : ___ Contre : ___ Abstentions : ___');
+    L.push('');
+  });
+  if (res.length) L.push('Récapitulatif des votes', 'N° | Résolution | Pour | Contre | Abstentions | Résultat',
+    ...res.map((r, i) => `${i + 1} | ${r.titre || '___'} | ${vu(r) ? r.pour : '___'} | ${vu(r) ? r.contre : '___'} | ${vu(r) ? r.abstention : '___'} | ${vu(r) ? (resAdoptee(r) || '___') : '___'}`), '');
+  L.push('Clôture', `L'ordre du jour étant épuisé, la séance est levée à ${a.cloture || '___'}.`, '',
+    'Signatures', 'Le Président de séance | Le Secrétaire de séance', `${pres} | ${sec}`, 'Signature : | Signature :');
+  return L.join('\n');
 }
 
 function renderAG() {
@@ -1813,7 +1839,9 @@ function renderAG() {
 
     <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Émargement et quorum</div><span class="badge ${q.ok ? 'badge-green' : 'badge-amber'}">${q.n ? 'Quorum ' + (q.ok ? 'atteint' : 'non atteint') + ' · ' + q.v + ' / ' + q.req : 'À renseigner'}</span></div>
       <div class="res-votes"><label>Adhérents à jour<input class="inp" type="number" min="0" data-agf="adherents" value="${esc(cur.adherents)}"></label><label>Présents<input class="inp" type="number" min="0" data-agf="presents" value="${esc(cur.presents)}"></label><label>Pouvoirs<input class="inp" type="number" min="0" data-agf="pouvoirs" value="${esc(cur.pouvoirs)}"></label></div>
-      <p class="hint">Quorum : la moitié des adhérents à jour, pouvoirs compris. Deux pouvoirs au plus par adhérent.</p></div>
+      <p class="hint">Quorum : la moitié des adhérents à jour, pouvoirs compris. Deux pouvoirs au plus par adhérent.</p>
+      <div class="res-votes"><label>Président de séance<input class="inp" data-agf="presidentSeance" value="${esc(cur.presidentSeance)}" placeholder="Président du SA13 par défaut"></label><label>Secrétaire de séance<input class="inp" data-agf="secretaireSeance" value="${esc(cur.secretaireSeance)}" placeholder="Secrétaire général par défaut"></label></div>
+      <div class="res-votes"><label>Ouverture<input class="inp" data-agf="ouverture" value="${esc(cur.ouverture)}" placeholder="18h40"></label><label>Clôture<input class="inp" data-agf="cloture" value="${esc(cur.cloture)}" placeholder="20h15"></label></div></div>
 
     <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-mail"></i>Convocation</div>${cur.convocEnvoyeeLe ? `<span class="badge badge-green">Envoyée le ${esc(fmtD(cur.convocEnvoyeeLe))}</span>` : ''}</div>
       <div class="toolbar"><button class="btn btn-sm" data-agdoc="convocation|tpl"><i class="ti ti-template"></i>Générer la convocation</button></div>
@@ -1832,15 +1860,102 @@ function renderAG() {
 
     <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Procès-verbal</div></div>
       <div class="toolbar"><button class="btn btn-sm" data-agdoc="pv|tpl"><i class="ti ti-template"></i>Générer le PV</button></div>
+      <p class="hint">Le PV suit la trame des CR du SA13 : en-tête, tableau de quorum, bureau, résolutions avec leurs votes, récapitulatif et signatures. « Imprimer / PDF » ouvre la mise en page.</p>
       <textarea class="inp mail" rows="12" data-agf="pv" placeholder="Le PV reprend le quorum et le résultat de chaque résolution.">${esc(cur.pv)}</textarea>
       <div class="toolbar"><button class="btn btn-sm" data-agdoc="pv|copy"><i class="ti ti-copy"></i>Copier</button><button class="btn btn-sm" data-agdoc="pv|draft"><i class="ti ti-mail-forward"></i>Brouillon Gmail aux adhérents</button><button class="btn btn-sm" data-agdoc="pv|print"><i class="ti ti-printer"></i>Imprimer / PDF</button></div>
       <p class="hint" id="draft-agpv">${draftHint('agpv')}</p></div>`;
 }
-function printDoc(titre, txt) {
-  const pa = $('print-area');
-  pa.innerHTML = `<div class="print-head"><img src="${document.querySelector('.logo') ? document.querySelector('.logo').src : ''}" alt=""><div><b>SA13</b><br>Syndicat des Architectes des Bouches-du-Rhône</div></div><h1>${esc(titre)}</h1><pre>${esc(txt)}</pre>`;
-  document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 50);
+/* ---------- Documents mis en page SA13 (PDF / Word) ---------- */
+const DOC_ORG = 'SYNDICAT DES ARCHITECTES DES BOUCHES-DU-RHÔNE [SA13]';
+const DOC_PIED = '130 avenue du Prado 13008 Marseille | info@sa13.fr | www.sa13.fr';
+const DOC_CSS = `.sa13-doc{font:10.5pt/1.5 Inter,Arial,Helvetica,sans-serif;color:#111;background:#fff;max-width:180mm;margin:0 auto;text-align:left}
+.sa13-doc .d-head{text-align:center;border-bottom:2px solid #FF6900;padding-bottom:10px;margin-bottom:16px}
+.sa13-doc .d-logo{height:58px;width:58px;display:block;margin:0 auto 6px}
+.sa13-doc .d-org{font-weight:700;letter-spacing:.04em;font-size:10.5pt;text-transform:uppercase}
+.sa13-doc .d-title{font:700 15pt 'Josefin Sans',Arial,sans-serif;text-transform:uppercase;margin:4px 0 2px;color:#090E0E}
+.sa13-doc .d-sub{color:#333}
+.sa13-doc h2{font:700 11.5pt 'Josefin Sans',Arial,sans-serif;text-transform:uppercase;color:#B84A00;margin:18px 0 6px;padding-bottom:2px;border-bottom:1px solid #ddd;page-break-after:avoid}
+.sa13-doc h3{font-weight:700;font-size:10.5pt;margin:14px 0 4px;page-break-after:avoid}
+.sa13-doc p{margin:0 0 5px}
+.sa13-doc ul,.sa13-doc ol{margin:0 0 6px;padding-left:22px}
+.sa13-doc table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:6px 0 10px;page-break-inside:auto}
+.sa13-doc th,.sa13-doc td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}
+.sa13-doc th{background:#F6EEE7;font-weight:700}
+.sa13-doc td.c{text-align:center;font-size:11pt}
+.sa13-doc .d-sum{font-weight:600;margin:4px 0 8px}
+.sa13-doc .d-sum span{margin-right:18px}
+.sa13-doc .d-vote{display:inline-block;border:1px solid #FF6900;padding:1px 8px;border-radius:4px;font-weight:600;margin:2px 0 6px}
+.sa13-doc .d-note{font-style:italic;color:#444}
+.sa13-doc .d-foot{margin-top:24px;border-top:1px solid #FF6900;padding-top:6px;font-size:8.5pt;color:#555;text-align:center}`;
+(() => { const st = document.createElement('style'); st.textContent = DOC_CSS; document.head.appendChild(st); })();
+function docBody(titre, txt) {
+  let lines = String(txt || '').replace(/\r/g, '').split('\n');
+  while (lines.length && !lines[0].trim()) lines.shift();
+  if (!/^SYNDICAT DES ARCHITECTES/i.test(lines[0] || '')) lines = [DOC_ORG, titre, '', ...lines];
+  const logo = document.querySelector('.logo') ? document.querySelector('.logo').src : '';
+  const out = []; let i = 0; const head = [];
+  while (i < lines.length && lines[i].trim()) head.push(lines[i++]);
+  out.push(`<div class="d-head">${logo ? `<img class="d-logo" src="${logo}" alt="">` : ''}${head.map((l, k) => `<div class="${k === 0 ? 'd-org' : k === 1 ? 'd-title' : 'd-sub'}">${esc(l)}</div>`).join('')}</div>`);
+  const cell = s => /^[☒☐]$/.test(s) ? `<td class="c">${s}</td>` : /^Signature/.test(s) ? `<td style="height:70px">${esc(s)}</td>` : `<td>${esc(s)}</td>`;
+  while (i < lines.length) {
+    const tl = lines[i].trim();
+    if (!tl) { i++; continue; }
+    if (tl.includes(' | ')) {
+      const rows = []; while (i < lines.length && lines[i].includes(' | ')) rows.push(lines[i++].split(' | ').map(s => s.trim()));
+      if (rows.length === 1) { out.push(`<p class="d-sum">${rows[0].map(s => `<span>${esc(s)}</span>`).join('')}</p>`); continue; }
+      const n = Math.max(...rows.map(r => r.length));
+      out.push(`<table><thead><tr>${rows[0].map(s => `<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map(cell).join('')}${'<td></td>'.repeat(n - r.length)}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    if (/^[-•]\s/.test(tl)) { const it = []; while (i < lines.length && /^\s*[-•]\s/.test(lines[i])) it.push(lines[i++].trim().replace(/^[-•]\s+/, '')); out.push(`<ul>${it.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); continue; }
+    if (/^\d+\.\s/.test(tl)) { const it = []; while (i < lines.length && /^\s*\d+\.\s/.test(lines[i])) it.push(lines[i++].trim().replace(/^\d+\.\s+/, '')); out.push(`<ol>${it.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`); continue; }
+    const prevBlank = !lines[i - 1] || !lines[i - 1].trim(), next = (lines[i + 1] || '').trim();
+    if (/^(Point \d+|Résolution \d+|RÉSOLUTION \d+)\b/.test(tl)) out.push(`<h3>${esc(tl)}</h3>`);
+    else if (/^Pour : \d+/.test(tl)) out.push(`<p><span class="d-vote">${esc(tl)}</span></p>`);
+    else if (/^(Décisions?|Vote|Résultat) :/.test(tl)) { const k = tl.indexOf(':'); out.push(`<p><b>${esc(tl.slice(0, k + 1))}</b>${esc(tl.slice(k + 1))}</p>`); }
+    else if (prevBlank && next && tl.length < 80 && !/[.:;,!?)]$/.test(tl) && !/ : /.test(tl)) out.push(`<h2>${esc(tl)}</h2>`);
+    else out.push(`<p>${esc(tl)}</p>`);
+    i++;
+  }
+  out.push(`<div class="d-foot">${esc(DOC_PIED)}</div>`);
+  return `<div class="sa13-doc">${out.join('')}</div>`;
 }
+function docFichier(titre, txt, word) {
+  const css = DOC_CSS + (word ? '' : `@page{size:A4;margin:16mm 15mm}body{margin:0;background:#eee}.sa13-doc{padding:16mm 15mm;margin:12px auto;box-shadow:0 1px 6px #0002}.bar{max-width:180mm;margin:12px auto 0;font:14px Arial;display:flex;gap:12px;align-items:center}.bar button{font:600 14px Arial;padding:8px 14px;background:#FF6900;color:#fff;border:0;border-radius:4px;cursor:pointer}@media print{body{background:#fff}.bar{display:none}.sa13-doc{box-shadow:none;margin:0;padding:0;max-width:none}}`);
+  const bar = word ? '' : '<div class="bar"><button onclick="window.print()">Imprimer / enregistrer en PDF</button><span>Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».</span></div>';
+  const ns = word ? ' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"' : ' lang="fr"';
+  return `<!DOCTYPE html><html${ns}><head><meta charset="utf-8"><title>${esc(titre)}</title><style>${css}</style></head><body>${bar}${docBody(titre, txt)}</body></html>`;
+}
+const docNom = t => (t || 'document').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
+async function docSave(titre, txt, word) {
+  const html = docFichier(titre, txt, word), filename = docNom(titre) + (word ? '.doc' : '.html');
+  const type = word ? 'application/msword' : 'text/html';
+  if (CAP.dl) {
+    try { await CAP.dl.save({filename, data: new Blob(['\ufeff' + html], {type})}); toast('Fichier enregistré : ' + filename); return; }
+    catch (e) { if (e && /cancel|declin|abort/i.test(e.code || e.message || '')) return; }
+  }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], {type})); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); toast('Téléchargement lancé : ' + filename); }
+  catch (e) { toast('Téléchargement impossible ici. Utilisez « Copier ».'); }
+}
+function printDoc(titre, txt) {
+  openDialog(titre, `<p class="hint">Mise en page SA13. Pour un PDF, téléchargez la version à imprimer, ouvrez-la puis choisissez « Enregistrer au format PDF ». La version Word se modifie avant envoi.</p>
+    <div class="toolbar"><button type="button" class="btn btn-sm btn-primary" data-docdl="pdf"><i class="ti ti-file-type-pdf"></i>Version à imprimer (PDF)</button><button type="button" class="btn btn-sm" data-docdl="word"><i class="ti ti-file-type-doc"></i>Version Word</button><button type="button" class="btn btn-sm" data-docdl="print"><i class="ti ti-printer"></i>Imprimer d'ici</button></div>
+    <div class="doc-prev">${docBody(titre, txt)}</div>`, 'Fermer', () => {}, null, true);
+  UI.doc = {titre, txt};
+}
+form.addEventListener('click', e => {
+  const b = e.target.closest('[data-docdl]'); if (!b || !UI.doc) return;
+  const {titre, txt} = UI.doc, k = b.dataset.docdl;
+  if (k === 'print') {
+    const pa = $('print-area'); pa.innerHTML = docBody(titre, txt);
+    document.body.classList.add('printing');
+    try { window.print(); } catch (x) {}
+    setTimeout(() => document.body.classList.remove('printing'), 500);
+    setTimeout(() => toast('Si rien ne s\'ouvre, utilisez « Version à imprimer (PDF) ».'), 900);
+    return;
+  }
+  docSave(titre, txt, k === 'word');
+});
 function actionsListeTexte(a) {
   const d = bilanData(a);
   return [`Actions menées du ${d.p.deb ? fmtD(d.p.deb) : '___'} au ${d.p.fin ? fmtD(d.p.fin) : '___'}`, '', ...d.acts.map(x => `- ${fmtShort(actDate(x))} · ${x.titre}${x.resp ? ' (' + x.resp + ')' : ''}`),
