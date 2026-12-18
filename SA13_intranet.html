@@ -224,7 +224,8 @@ dialog .foot .btn-danger{margin-right:auto}
 .chat-msg{padding:8px 11px;border-radius:12px;font-size:14px;line-height:1.45;max-width:88%}.chat-msg.me{align-self:flex-end;background:var(--orange);color:#fff}.chat-msg.ai{align-self:flex-start;background:light-dark(#F2EEE9,#232A2A)}.chat-msg .link-btn{display:block;margin-top:6px;font-size:12px}
 .chat-go{color:var(--orange);font-weight:600}
 .chat-form{display:flex;gap:8px;align-items:flex-end}.chat-form.col{flex-direction:column;align-items:stretch}.chat-form textarea{flex:1;resize:none}
-.rem-item{border:1px solid var(--border,#ddd);border-radius:10px;padding:9px 11px;font-size:14px;display:flex;flex-direction:column;gap:4px}.rem-item.done{opacity:.6}.rem-head{display:flex;justify-content:space-between;gap:8px}.rem-item .link-btn{align-self:flex-start;font-size:12px}
+.rem-item{border:1px solid var(--border,#ddd);border-radius:10px;padding:9px 11px;font-size:14px;display:flex;flex-direction:column;gap:4px}.rem-rep{background:light-dark(#F2EEE9,#232A2A);border-left:3px solid var(--orange);padding:6px 9px;border-radius:6px;font-size:13px}
+.rem-item.done{opacity:.6}.rem-head{display:flex;justify-content:space-between;gap:8px}.rem-item .link-btn{align-self:flex-start;font-size:12px}
 @media print{#chat-root{display:none}}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--head);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
@@ -2233,15 +2234,77 @@ function docFichier(titre, txt, word) {
   const ns = word ? ' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"' : ' lang="fr"';
   return `<!DOCTYPE html><html${ns}><head><meta charset="utf-8"><title>${esc(titre)}</title><style>${css}</style></head><body>${bar}${docBody(titre, txt)}</body></html>`;
 }
+/* ---------- Export Word (.docx) ----------
+   Le format .doc n'est pas accepté par le téléchargement de l'intranet : on fabrique un vrai .docx (zip non compressé)
+   avec la même lecture du texte que l'aperçu (titres, points, listes, tableaux, votes). */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const [name, txt] of files) {
+    const nm = enc.encode(name), data = enc.encode(txt), crc = crc32(data);
+    const loc = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nm.length), ...u16(0)]);
+    parts.push(loc, nm, data);
+    cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+    off += loc.length + nm.length + data.length;
+  }
+  const csize = cen.reduce((t, x) => t + x.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(csize), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...cen, end], {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+const xe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function docxXml(titre, txt) {
+  let lines = String(txt || '').replace(/\r/g, '').split('\n');
+  while (lines.length && !lines[0].trim()) lines.shift();
+  if (!/^SYNDICAT DES ARCHITECTES/i.test(lines[0] || '')) lines = [DOC_ORG, titre, '', ...lines];
+  const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}${o.caps ? '<w:caps/>' : ''}</w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+  const para = (runs, o = {}) => `<w:p><w:pPr>${o.align ? `<w:jc w:val="${o.align}"/>` : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after ?? 80}"/>${o.ind ? `<w:ind w:left="${o.ind}" w:hanging="${o.hang || 0}"/>` : ''}${o.border ? '<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="FF6900"/></w:pBdr>' : ''}${o.keep ? '<w:keepNext/>' : ''}</w:pPr>${runs}</w:p>`;
+  const out = []; let i = 0; const head = [];
+  while (i < lines.length && lines[i].trim()) head.push(lines[i++]);
+  head.forEach((l, k) => out.push(para(run(l, k === 0 ? {b: true, color: 'FF6900', sz: 20, caps: true} : k === 1 ? {b: true, sz: 30} : {sz: 20, color: '555555'}), {after: k === head.length - 1 ? 200 : 40, border: k === head.length - 1})));
+  const cellXml = (s, th) => `<w:tc><w:tcPr><w:tcBorders><w:top w:val="single" w:sz="4" w:color="BBBBBB"/><w:left w:val="single" w:sz="4" w:color="BBBBBB"/><w:bottom w:val="single" w:sz="4" w:color="BBBBBB"/><w:right w:val="single" w:sz="4" w:color="BBBBBB"/></w:tcBorders>${th ? '<w:shd w:val="clear" w:color="auto" w:fill="F2EEE9"/>' : ''}</w:tcPr>${para(run(s, {b: th, sz: 19}), {after: 0, align: /^[☒☐]$/.test(s) ? 'center' : ''})}</w:tc>`;
+  while (i < lines.length) {
+    const tl = lines[i].trim();
+    if (!tl) { i++; continue; }
+    if (tl.includes(' | ')) {
+      const rows = []; while (i < lines.length && lines[i].includes(' | ')) rows.push(lines[i++].split(' | ').map(s => s.trim()));
+      if (rows.length === 1) { out.push(para(run(rows[0].join('   ·   '), {b: true}))); continue; }
+      const n = Math.max(...rows.map(r => r.length));
+      out.push(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="autofit"/></w:tblPr><w:tblGrid>${'<w:gridCol/>'.repeat(n)}</w:tblGrid>${rows.map((r, k) => `<w:tr>${[...r, ...Array(n - r.length).fill('')].map(s => cellXml(s, k === 0)).join('')}</w:tr>`).join('')}</w:tbl>`, para('', {after: 80}));
+      continue;
+    }
+    if (/^[-•]\s/.test(tl)) { while (i < lines.length && /^\s*[-•]\s/.test(lines[i])) out.push(para(run('•\t' + lines[i++].trim().replace(/^[-•]\s+/, '')), {ind: 360, hang: 360, after: 40})); continue; }
+    if (/^\d+\.\s/.test(tl)) { while (i < lines.length && /^\s*\d+\.\s/.test(lines[i])) { const m = lines[i++].trim().match(/^(\d+)\.\s+(.*)$/); out.push(para(run(m[1] + '.\t' + m[2]), {ind: 360, hang: 360, after: 40})); } continue; }
+    const prevBlank = !lines[i - 1] || !lines[i - 1].trim(), next = (lines[i + 1] || '').trim();
+    if (/^(Point \d+|Résolution \d+|RÉSOLUTION \d+)\b/.test(tl)) out.push(para(run(tl, {b: true, sz: 23}), {before: 200, keep: true}));
+    else if (/^Pour : \d+/.test(tl)) out.push(para(run(tl, {b: true, color: '6B3A00'})));
+    else if (/^(Décisions?|Vote|Résultat) :/.test(tl)) { const k = tl.indexOf(':'); out.push(para(run(tl.slice(0, k + 1), {b: true}) + run(tl.slice(k + 1)))); }
+    else if (prevBlank && next && tl.length < 80 && !/[.:;,!?)]$/.test(tl) && !/ : /.test(tl)) out.push(para(run(tl, {b: true, color: 'FF6900', sz: 24, caps: true}), {before: 240, keep: true}));
+    else out.push(para(run(tl)));
+    i++;
+  }
+  out.push(para(run(DOC_PIED, {sz: 16, color: '777777'}), {before: 360, align: 'center'}));
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+}
+function docxBlob(titre, txt) {
+  return zipStore([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['word/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="21"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>'],
+    ['word/document.xml', docxXml(titre, txt)]
+  ]);
+}
 const docNom = t => (t || 'document').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
 async function docSave(titre, txt, word) {
-  const html = docFichier(titre, txt, word), filename = docNom(titre) + (word ? '.doc' : '.html');
-  const type = word ? 'application/msword' : 'text/html';
+  const filename = docNom(titre) + (word ? '.docx' : '.html');
+  const blob = word ? docxBlob(titre, txt) : new Blob(['\ufeff' + docFichier(titre, txt, false)], {type: 'text/html'});
   if (CAP.dl) {
-    try { await CAP.dl.save({filename, data: new Blob(['\ufeff' + html], {type})}); toast('Fichier enregistré : ' + filename); return; }
-    catch (e) { if (e && /cancel|declin|abort/i.test(e.code || e.message || '')) return; }
+    try { await CAP.dl.save({filename, data: blob}); toast('Fichier enregistré : ' + filename); return; }
+    catch (e) { if (e && e.code === 'declined') return; if (e && e.code === 'rate_limited') { toast('Un enregistrement est déjà en cours, réessayez dans un instant.'); return; } }
   }
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], {type})); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); toast('Téléchargement lancé : ' + filename); }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); toast('Téléchargement lancé : ' + filename); }
   catch (e) { toast('Téléchargement impossible ici. Utilisez « Copier ».'); }
 }
 function printDoc(titre, txt) {
@@ -2952,7 +3015,7 @@ function chatBubble() {
     <form class="chat-form col" data-chatform="rem"><textarea class="inp" id="chat-rem" rows="5" placeholder="Votre remarque" aria-label="Votre remarque"></textarea>${ME.mid ? '' : `<input class="inp" id="chat-nom" placeholder="Votre prénom" aria-label="Votre prénom" value="${esc(prenom(ME.name))}">`}<button class="btn btn-primary btn-sm"><i class="ti ti-send"></i>Enregistrer la remarque</button></form>`;
   else { const L = R.filter(r => r.type === 'remarque' && (CHAT.voir === 'toutes' || r.statut !== 'traitée')).sort((a, b) => (b.le || '').localeCompare(a.le || ''));
     body = `<div class="toolbar"><button class="btn btn-sm ${CHAT.voir === 'ouvertes' ? 'btn-primary' : ''}" data-chatvoir="ouvertes">À traiter</button><button class="btn btn-sm ${CHAT.voir === 'toutes' ? 'btn-primary' : ''}" data-chatvoir="toutes">Toutes</button></div>
-    <div class="chat-log">${L.map(r => `<div class="rem-item ${r.statut === 'traitée' ? 'done' : ''}"><div class="rem-head"><b>${esc(r.nom || nomDe(r.de))}</b><span class="tl-sub">${esc(fmtD((r.le || '').slice(0, 10)))}${r.le ? ' ' + esc(new Date(r.le).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})) : ''}${r.page ? ' · ' + esc(TITLES[r.page] || r.page) : ''}</span></div><div>${esc(r.texte).replace(/\n/g, '<br>')}</div>
+    <div class="chat-log">${L.map(r => `<div class="rem-item ${r.statut === 'traitée' ? 'done' : ''}"><div class="rem-head"><b>${esc(r.nom || nomDe(r.de))}</b><span class="tl-sub">${esc(fmtD((r.le || '').slice(0, 10)))}${r.le ? ' ' + esc(new Date(r.le).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})) : ''}${r.page ? ' · ' + esc(TITLES[r.page] || r.page) : ''}</span></div><div>${esc(r.texte).replace(/\n/g, '<br>')}</div>${r.reponse ? `<div class="rem-rep"><b>Réponse${r.reponseLe ? ' du ' + esc(fmtD(r.reponseLe.slice(0, 10))) : ''} :</b> ${esc(r.reponse).replace(/\n/g, '<br>')}</div>` : ''}
       <button class="link-btn" data-remstat="${esc(r.id)}">${r.statut === 'traitée' ? 'Rouvrir' : 'Marquer comme traitée'}</button></div>`).join('') || '<p class="tl-sub">Aucune remarque' + (CHAT.voir === 'ouvertes' ? ' à traiter' : '') + '.</p>'}</div>`; }
   el.innerHTML = `<section class="chat-panel" role="dialog" aria-label="Questions et remarques"><div class="chat-top"><b>Questions et remarques</b><button class="icon-btn" data-chat="close" aria-label="Fermer"><i class="ti ti-x"></i></button></div>
     <div class="chat-tabs">${tabs.map(([k, l]) => `<button class="${CHAT.tab === k ? 'on' : ''}" data-chattab="${k}">${l}</button>`).join('')}</div><div class="chat-body">${body}</div></section>`;
