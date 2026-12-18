@@ -497,7 +497,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
           <option value="synd">Actions syndicales</option>
           <option value="urg">Urgence haute</option>
         </select>
-        <select id="filter-sort" class="inp" aria-label="Tri"><option value="echeance">Tri par échéance</option><option value="urgence">Tri par urgence</option></select>
+        <select id="filter-sort" class="inp" aria-label="Tri"><option value="echeance">Tri par échéance</option><option value="urgence">Tri par urgence</option><option value="responsable">Tri par responsable</option><option value="statut">Tri par statut</option></select>
         <button class="btn btn-primary" data-add="actions"><i class="ti ti-plus"></i>Action</button>
       </div>
     </div>
@@ -989,11 +989,12 @@ try { Object.assign(ACTS, JSON.parse(localStorage.getItem(LS + '-actsort') || '{
 const echKey = a => a.echeance || '9999-99-99';
 function actSort(list) {
   const d = ACTS.dir, byEch = (a, b) => echKey(a).localeCompare(echKey(b)), byUrg = (a, b) => URG_R[urgOf(a)] - URG_R[urgOf(b)];
-  return [...list].sort((a, b) => ACTS.k === 'urgence' ? (byUrg(a, b) * d || byEch(a, b)) : (byEch(a, b) * d || byUrg(a, b)));
+  const STAT_R = {'À faire': 0, 'En cours': 1, 'Fait': 2}, byResp = (a, b) => (a.resp || '\uffff').localeCompare(b.resp || '\uffff', 'fr'), bySt = (a, b) => (STAT_R[a.statut] ?? 1) - (STAT_R[b.statut] ?? 1);
+  return [...list].sort((a, b) => ACTS.k === 'urgence' ? (byUrg(a, b) * d || byEch(a, b)) : ACTS.k === 'responsable' ? (byResp(a, b) * d || byEch(a, b)) : ACTS.k === 'statut' ? (bySt(a, b) * d || byEch(a, b)) : (byEch(a, b) * d || byUrg(a, b)));
 }
 function actSortHead() {
   const th = (k, l) => `<th><button class="th-sort ${ACTS.k === k ? 'on' : ''}" data-actsort="${k}" aria-label="Trier par ${l.toLowerCase()}">${l}<i class="ti ti-${ACTS.k === k ? (ACTS.dir > 0 ? 'sort-ascending' : 'sort-descending') : 'arrows-sort'}"></i></button></th>`;
-  return `<tr><th>Action</th><th class="hide-sm">Séance</th><th>Responsable</th>${th('urgence', 'Urgence')}${th('echeance', 'Échéance')}<th>Statut</th></tr>`;
+  return `<tr><th>Action</th><th class="hide-sm">Séance</th>${th('responsable', 'Responsable')}${th('urgence', 'Urgence')}${th('echeance', 'Échéance')}${th('statut', 'Statut')}</tr>`;
 }
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-actsort]');
