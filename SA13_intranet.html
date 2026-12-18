@@ -2940,6 +2940,8 @@ function applyBureau() {
   });
 }
 // Liste publique des adhérents (nom et e-mail uniquement) : collection adhpublic, lisible par tous les conseillers, écrite par le bureau.
+// Ancien adhérent : dernière cotisation antérieure à l'an dernier (ex. liste 2019). Visible du bureau seulement, pour la relance.
+const adhAncien = a => { const d = derniereCot(a); return !!d && +d.annee < anneeCour() - 1; };
 const adhPub = a => ({id: a.id, nom: a.nom || '', prenom: a.prenom || '', email: a.email || '', radie: !!a.radie});
 function adhPublicHTML() {
   const L = S.adhpublic.filter(a => !a.radie).sort((x, y) => adhNom(x).localeCompare(adhNom(y)));
@@ -2951,7 +2953,7 @@ function syncAdhPublic() {
   // Le bureau tient la liste publique à jour à partir du détail. Jamais de suppression sur une liste vide ou en cache.
   if (BUREAU.denied || !S.adherents.length || (mode === 'db' && !BUREAU.adhServer)) return;
   clearTimeout(adhPubT); adhPubT = setTimeout(() => {
-    const want = new Map(S.adherents.map(a => [a.id, adhPub(a)])), have = new Map(S.adhpublic.map(a => [a.id, a]));
+    const want = new Map(S.adherents.filter(a => !adhAncien(a)).map(a => [a.id, adhPub(a)])), have = new Map(S.adhpublic.map(a => [a.id, a]));
     want.forEach((v, id) => { if (JSON.stringify(have.get(id) ? adhPub(have.get(id)) : null) !== JSON.stringify(v)) putItem('adhpublic', v); });
     have.forEach((v, id) => { if (!want.has(id)) delItem('adhpublic', id); });
   }, 1500);
