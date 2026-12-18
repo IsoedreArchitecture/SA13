@@ -661,9 +661,9 @@ const DEFAULTS = {
     ['Simon PARRILLA','SP','Conseiller'],['Kevin ROCCARO','KR','Conseiller'],['Anaïs','AN','Assistante (non-votant)']
   ].map((m, i) => ({id: 'm' + pad(i + 1), nom: m[0], initiales: m[1], role: m[2], votant: m[0] !== 'Anaïs', email: '', tel: '', ordre: i + 1})),
   partenaires: [
-    ['Je veux une cuisine','Or','Pôle 3','En instruction','CF',''],['Bacacier','Or','Pôle 3','Actif','OA','2026-10-01'],
-    ['Sika','Argent','Pôle 3','Actif','EC','2026-12-01'],['Parexlanko','Argent','Pôle 3','Actif','AB',''],
-    ['Wicona','Or','Pôle 3','Actif','PC','2026-09-01'],['Epsilon+','Bronze','Pôle 3','Actif','MM','2026-11-01'],
+    ['Je veux une cuisine','Or','Pôle 2','En instruction','CF',''],['Bacacier','Or','Pôle 1','Actif','OA','2026-10-01'],
+    ['Sika','Argent','Pôle 1','Actif','EC','2026-12-01'],['Parexlanko','Argent','Pôle 1','Actif','AB',''],
+    ['Wicona','Or','Pôle 1','Actif','PC','2026-09-01'],['Epsilon+','Bronze','Pôle 1','Actif','MM','2026-11-01'],
     ['Prospect A','Argent','Pôle 2','Prospect','LF',''],['Prospect B','Bronze','Pôle 4','Prospect','SP',''],
     ['Dossier C','Or','Pôle 3','Attente CSP','CF','']
   ].map((p, i) => ({id: 'p' + pad(i + 1), nom: p[0], pack: p[1], pole: p[2], statut: p[3], referent: p[4], renouv: p[5]})),
@@ -835,13 +835,15 @@ function renderPartenariats() {
     const col = n === null ? 'var(--text-muted)' : n < 0 ? 'var(--red)' : n <= 90 ? 'var(--amber)' : 'var(--text-muted)';
     const na = (p.actions || []).length, last = [...(p.actions || [])].sort((x, y) => String(y.date).localeCompare(x.date))[0];
     return `<tr class="click" data-partner="${esc(p.id)}">
-    <td style="font-weight:500">${esc(p.nom)}</td><td><span class="badge ${packBadge(p.pack)}">${esc(p.pack || 'à préciser')}</span></td>
+    <td style="font-weight:500">${esc(p.nom)}${p.pole ? `<br><span class="tl-sub">${esc(poleLbl(p.pole))}</span>` : ''}</td><td><span class="badge ${packBadge(p.pack)}">${esc(p.pack || 'à préciser')}</span></td>
     <td><span class="badge ${statBadgeP(p.statut)}">${esc(p.statut)}</span></td>
     <td class="hide-sm">${esc(parrainOf(p) || '—')}</td><td>${na ? '<b>' + na + '</b> <span class="tl-sub">· ' + esc(fmtShort(last.date)) + '</span>' : '<span class="tl-sub">aucune</span>'}</td><td style="color:${col}">${p.renouv ? esc(fmtD(p.renouv)) + (n < 0 ? ' (dépassé)' : '') : '—'}</td></tr>`;
   }).join('') || '<tr><td colspan="6">' + empty('Aucun partenaire.') + '</td></tr>';
 }
 
 
+const POLES = [['Pôle 1', 'Industriels', 'Partenaires industriels'], ['Pôle 2', 'Entreprises du bâtiment', 'Entreprises du bâtiment, bureaux d\'études'], ['Pôle 3', 'Institutionnel et ordinal', 'Collectivités, ADEME, CAUE, ordres, assureurs, écoles, formation, bailleurs'], ['Pôle 4', 'Sociétal et culturel', 'Associations, fondations, structures éducatives ou culturelles']];
+const poleLbl = v => { const x = POLES.find(y => y[0] === v); return x ? x[0] + ' · ' + x[1] : (v || ''); };
 const TYPOS = [['Syndical', '#E8650A'], ['Administratif', '#3A6EA5'], ['Formation', '#2E8B57'], ['Événementiel', '#C99A0E'], ['Communication', '#8C5A3C'], ['Partenariats', '#1F9AA6'], ['Juridique', '#B23A48'], ['Service aux adhérents', '#6E8B2E'], ['Autre', '#7D8590']];
 const TYPO_NC = ['Non classé', 'light-dark(#D6CFC6,#3A4242)'];
 const typeOf = a => a.type || (a.syndicale ? 'Syndical' : '');
@@ -1186,12 +1188,12 @@ const FORMS = {
     {k: 'heures', l: 'Temps passé, en heures (action syndicale)', type: 'number', step: '0.25'}, {k: 'tempsNote', l: 'Détail du temps (dates, réunions, déplacements)'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', urgence: 'Normale', type: '', seance: '', syndicale: false, heures: 0, tempsNote: ''})},
   partenaires: {title: 'Partenaire', fields: () => [
     {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze', ['', 'À préciser']]},
-    {k: 'pole', l: 'Pôle', type: 'select', opts: ['Pôle 1', 'Pôle 2', 'Pôle 3', 'Pôle 4', 'Pôle 5']},
+    {k: 'pole', l: 'Pôle', type: 'select', opts: [['', 'À préciser'], ...POLES.map(x => [x[0], poleLbl(x[0])])]},
     {k: 'statut', l: 'Statut', type: 'select', opts: STATUTS_P}, {k: 'parrain', l: 'Référent au SA13 (interlocuteur dédié)', type: 'select', opts: respOpts()},
     {k: 'contact', l: 'Contact chez le partenaire'}, {k: 'email', l: 'E-mail du contact', type: 'email'}, {k: 'tel', l: 'Téléphone du contact', type: 'tel'},
     {k: 'debut', l: 'Début du partenariat', type: 'date'}, {k: 'renouv', l: 'Renouvellement', type: 'date'},
     {k: 'notes', l: 'Contreparties prévues au pack', type: 'textarea'}],
-    blank: () => ({nom: '', pack: 'Argent', pole: 'Pôle 3', statut: 'Prospect', parrain: '', contact: '', email: '', debut: '', renouv: '', notes: '', actions: []})},
+    blank: () => ({nom: '', pack: 'Argent', pole: '', statut: 'Prospect', parrain: '', contact: '', email: '', debut: '', renouv: '', notes: '', actions: []})},
   agenda: {title: 'Événement', fields: () => [
     {k: 'titre', l: 'Intitulé', req: 1}, {k: 'date', l: 'Date', type: 'date', req: 1}, {k: 'heure', l: 'Heure (ex. 12h00)'},
     {k: 'lieu', l: 'Lieu / détail'}, {k: 'type', l: 'Type', type: 'select', opts: [['comm', 'Commission'], ['event', 'Événement'], ['ca', 'Conseil d\'administration']]},
@@ -1980,7 +1982,7 @@ function openBulkPA() {
 function openPartner(id) {
   const p0 = S.partenaires.find(x => x.id === id); if (!p0) return;
   const n = p0.renouv ? daysTo(p0.renouv) : null;
-  openDialog(p0.nom, `<div class="toolbar"><span class="badge ${packBadge(p0.pack)}">Pack ${esc(p0.pack || 'à préciser')}</span><span class="badge ${statBadgeP(p0.statut)}">${esc(p0.statut)}</span>${n !== null ? `<span class="badge ${n < 0 ? 'badge-red' : n <= 90 ? 'badge-amber' : 'badge-grey'}">Renouvellement ${esc(fmtD(p0.renouv))}${n < 0 ? ' (dépassé)' : ''}</span>` : ''}</div>
+  openDialog(p0.nom, `<div class="toolbar"><span class="badge ${packBadge(p0.pack)}">Pack ${esc(p0.pack || 'à préciser')}</span><span class="badge ${statBadgeP(p0.statut)}">${esc(p0.statut)}</span>${p0.pole ? `<span class="badge badge-grey" title="${esc((POLES.find(x => x[0] === p0.pole) || [])[2] || '')}">${esc(poleLbl(p0.pole))}</span>` : ''}${n !== null ? `<span class="badge ${n < 0 ? 'badge-red' : n <= 90 ? 'badge-amber' : 'badge-grey'}">Renouvellement ${esc(fmtD(p0.renouv))}${n < 0 ? ' (dépassé)' : ''}</span>` : ''}</div>
     <div class="p-info"><div><small>Contact</small>${esc(p0.contact || '—')}${p0.tel ? '<br>' + esc(p0.tel) : ''}</div><div><small>E-mail</small>${esc(p0.email || '—')}</div><div><small>Référent au SA13</small>${esc(parrainOf(p0) || 'à désigner')}</div><div><small>Début</small>${esc(p0.debut ? fmtD(p0.debut) : '—')}</div></div>
     ${p0.notes ? `<p class="p-notes"><small>Contreparties du pack</small>${esc(p0.notes)}</p>` : ''}
     <h4>Actions menées (<span id="pa-n">${(p0.actions || []).length}</span>)</h4>
@@ -3052,7 +3054,7 @@ function dataDigest() {
   L.push('COMMISSIONS [commissions] :');
   S.commissions.forEach(c => L.push(`- ${c.nom} | resp. ${c.resp || '—'}${(c.membres || []).length ? ' | membres ' + [].concat(c.membres).join(', ') : ''} | réunions ${(c.reunions || []).slice(-4).join(', ') || '—'} | échéance ${c.echeance || '—'}${c.archive ? ' | archivée' : ''} | avancement : ${cut(c.avancement || (c.points || [])[0]?.texte, 200)}`));
   L.push('PARTENAIRES [partenariats] :');
-  S.partenaires.forEach(x => L.push(`- ${x.nom} | pack ${x.pack || '?'} | ${x.statut || ''} | référent ${x.parrain || '—'} | contact ${x.contact || '—'} | renouvellement ${x.renouv || '—'}${(x.actions || []).length ? ' | actions : ' + x.actions.slice(-3).map(a => (a.date || '') + ' ' + cut(a.titre, 60)).join(' ; ') : ''}`));
+  S.partenaires.forEach(x => L.push(`- ${x.nom} | pack ${x.pack || '?'} | ${x.statut || ''}${x.pole ? ' | ' + poleLbl(x.pole) : ''} | référent ${x.parrain || '—'} | contact ${x.contact || '—'} | renouvellement ${x.renouv || '—'}${(x.actions || []).length ? ' | actions : ' + x.actions.slice(-3).map(a => (a.date || '') + ' ' + cut(a.titre, 60)).join(' ; ') : ''}`));
   const A = bureauOuvert() ? S.adherents.map(normAdh) : [];
   if (!A.length && S.adhpublic.length) { L.push(`ADHÉRENTS [adherents] : ${S.adhpublic.filter(a => !a.radie).length} (noms et e-mails seulement ; cotisations et autres coordonnées réservées au bureau).`); S.adhpublic.filter(a => !a.radie).slice(0, 400).forEach(a => L.push(`- ${adhNom(a)}${a.email ? ' | ' + a.email : ''}`)); }
   if (A.length) { L.push(`ADHÉRENTS [adherents] : ${A.length} fiches.`); A.slice(0, 400).forEach(a => { const d = derniereCot(a); L.push(`- ${adhNom(a)}${a.agence ? ' (' + a.agence + ')' : ''} | dernière cotisation ${d ? d.annee : 'aucune'}${a.radie ? ' | radié' : ''}`); }); }
