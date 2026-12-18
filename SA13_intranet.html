@@ -215,6 +215,7 @@ dialog .foot .btn-danger{margin-right:auto}
 .lock-err{color:var(--red);font-weight:600;margin:0}
 .lock-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:14px;border-radius:10px;background:light-dark(#F2EEE9,#232A2A);font-size:13px}.lock-bar i{color:var(--orange);margin-right:6px}
 .anciens summary{cursor:pointer;padding:4px 0}.anciens .action-item{align-items:center}.elus-res{border-top:1px solid var(--border,#ddd);padding-top:10px;display:flex;flex-direction:column;gap:6px}.elus-res .chk{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;font-weight:400;font-size:14px;color:var(--text)}.elus-res .chk input{width:18px;height:18px;flex:none;accent-color:var(--orange)}
+.com-tasks{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.com-tasks li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.com-tasks li .link-btn{text-align:left;font-weight:500;flex:1 1 100%;min-height:0;padding:0}.com-tasks li .tl-sub{flex:1}
 .chat-fab{position:fixed;right:20px;bottom:20px;z-index:60;width:56px;height:56px;border-radius:50%;border:none;background:var(--orange);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;transition:transform .15s}.chat-fab:hover{transform:translateY(-2px)}.chat-fab:focus-visible{outline:3px solid var(--head);outline-offset:3px}
 .chat-badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--head);color:#fff;font:700 12px/22px Inter,sans-serif}
 .chat-panel{position:fixed;right:20px;bottom:20px;z-index:60;width:min(380px,calc(100vw - 24px));height:min(540px,calc(100vh - 40px));display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden}
@@ -1079,7 +1080,7 @@ document.addEventListener('input', e => { if (e.target.id === 'com-q') { COMV.q 
 function comRow(c, t) {
   const done = pointDuMois(c), reu = [...(c.reunions || [])].sort(), next = reu.find(d => d >= t), last = (c.points || [])[0];
   const lateE = c.echeance && c.echeance < t, nb = (c.membres || []).length, txt = last ? last.texte : (c.avancement || '');
-  return `<tr class="${COMV.open === c.id ? 'open' : ''}"><td><button class="link-btn" data-comopen="${esc(c.id)}" aria-expanded="${COMV.open === c.id}"><i class="ti ti-chevron-${COMV.open === c.id ? 'down' : 'right'}"></i>${esc(c.nom)}</button>${c.type ? ` <span class="badge badge-grey">${esc(c.type)}</span>` : ''}</td>
+  return `<tr class="${COMV.open === c.id ? 'open' : ''}"><td><button class="link-btn" data-comopen="${esc(c.id)}" aria-expanded="${COMV.open === c.id}"><i class="ti ti-chevron-${COMV.open === c.id ? 'down' : 'right'}"></i>${esc(c.nom)}</button>${c.type ? ` <span class="badge badge-grey">${esc(c.type)}</span>` : ''}${comActs(c).filter(a => a.statut !== 'Fait').length ? ` <span class="badge badge-amber" title="Tâches en cours">${comActs(c).filter(a => a.statut !== 'Fait').length} tâche(s)</span>` : ''}</td>
     <td class="hide-sm">${esc(c.responsable || '—')}</td><td class="hide-sm">${nb}</td>
     <td>${next ? esc(fmtShort(next)) : '—'}</td><td class="hide-sm" style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</td>
     <td><span class="badge ${done ? 'badge-green' : 'badge-red'}">${done ? 'Fait' : 'À faire'}</span></td>
@@ -1143,6 +1144,14 @@ function renderCommissions() {
   $('com-list').innerHTML = '';
   $('com-grid').innerHTML = list.map(c => comCard(c, t)).join('') || '<div class="card"><p class="empty">' + (all.length ? 'Aucune commission ne correspond.' : 'Aucune commission. Ajoutez-en une avec son responsable et ses membres.') + '</p></div>';
 }
+// Tâches d'une commission : ce sont des actions (collection actions, champ commission = id), comptées dans l'onglet Actions.
+const comActs = c => S.actions.filter(a => a.commission === c.id && !a.archive);
+function comTasks(c, t) {
+  const L = actSort(comActs(c)).sort((a, b) => (a.statut === 'Fait') - (b.statut === 'Fait'));
+  if (!L.length) return '';
+  const ouv = L.filter(a => a.statut !== 'Fait').length;
+  return `<div class="com-note"><small>Tâches : ${ouv} en cours sur ${L.length}</small><ul class="com-tasks">${L.map(a => `<li><button class="link-btn" data-edit="actions" data-id="${esc(a.id)}" style="${a.statut === 'Fait' ? 'text-decoration:line-through;color:var(--text-muted)' : ''}">${esc(a.titre)}</button><span class="tl-sub">${esc(a.resp || 'sans responsable')} · <span style="color:${isLate(a) ? 'var(--red)' : 'inherit'}">${a.echeance ? esc(fmtShort(a.echeance)) : 'sans échéance'}</span></span><button class="badge ${statBadgeA(a.statut)}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button></li>`).join('')}</ul></div>`;
+}
 function comCard(c, t) {
   {
     const done = pointDuMois(c);
@@ -1167,9 +1176,11 @@ function comCard(c, t) {
         ${(c.points || []).slice(1).map(p => `<li><b>${esc(fmtD(p.date))}</b> · ${esc(p.texte)}</li>`).join('')}
         ${reu.map(d => `<li style="display:flex;justify-content:space-between;align-items:center">Réunion du ${esc(fmtD(d))}<button class="odj-del" data-creudel="${esc(c.id)}|${esc(d)}" title="Retirer cette réunion">✕</button></li>`).join('')}
       </ul></details>` : ''}
+      ${comTasks(c, t)}
       <div class="com-foot">
         <button class="btn btn-sm btn-primary" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>
         <button class="btn btn-sm" data-creu="${esc(c.id)}"><i class="ti ti-calendar-plus"></i>Réunion</button>
+        ${c.archive ? '' : `<button class="btn btn-sm" data-ctache="${esc(c.id)}"><i class="ti ti-checkbox"></i>Tâche</button>`}
         <button class="btn btn-sm" data-edit="commissions" data-id="${esc(c.id)}"><i class="ti ti-pencil"></i>Modifier</button>
         ${c.archive ? `<button class="btn btn-sm" data-comunarch="${esc(c.id)}"><i class="ti ti-archive-off"></i>Réactiver</button>` : `<button class="btn btn-sm" data-comarch="${esc(c.id)}"><i class="ti ti-archive"></i>Archiver</button>`}
       </div>
@@ -3008,7 +3019,7 @@ const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Archit
 - Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
 - Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV.
 - Actions : suites à donner, responsable, échéance, urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
-- Commissions : fiche, réunions, point d'avancement mensuel obligatoire, typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
+- Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
 - Adhérents : noms et e-mails visibles par tous ; cotisations et autres coordonnées réservées au bureau (mot de passe). Finances : réservées au bureau. Si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
 - Adhérents : cotisations par année, relance par brouillon Gmail, import copier-coller, évolution du nombre d'adhérents.
@@ -3263,6 +3274,8 @@ document.addEventListener('click', e => {
   if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); proposeComm({...a, statut: 'Fait'}); } return; }
   const cyc = t.closest('[data-cycle]');
   if (cyc) { const a = S.actions.find(x => x.id === cyc.dataset.cycle); const nx = {'À faire': 'En cours', 'En cours': 'Fait', 'Fait': 'À faire'}; if (a) { const st = nx[a.statut] || 'À faire'; putItem('actions', {...a, statut: st}); if (st === 'Fait') proposeComm({...a, statut: st}); } return; }
+  const ct = t.closest('[data-ctache]');
+  if (ct) { const c = S.commissions.find(x => x.id === ct.dataset.ctache); if (c) openForm('actions', null, {seance: 'Commission ' + c.nom, commission: c.id, resp: c.responsable || '', type: c.type || ''}); return; }
   const cp = t.closest('[data-cpoint]');
   if (cp) { const c = S.commissions.find(x => x.id === cp.dataset.cpoint); if (!c) return;
     openDialog('Point mensuel · ' + c.nom, '<label>Date<input class="inp" type="date" id="f-pd" required></label><label>Avancement ou remarques<textarea class="inp" id="f-pt" rows="3" required></textarea></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-pr"> Ce point a été fait en réunion de commission</label>', 'Enregistrer', () => {
