@@ -1015,7 +1015,7 @@ function renderActions() {
   $('actions-head').innerHTML = actSortHead();
   const rows = actSort(S.actions).filter(a => (ARCH.act ? a.archive : !a.archive) && (!TYPF || (typeOf(a) || 'Non classé') === TYPF) && (!cur || a.resp === cur) && (!fs || (fs === 'open' ? a.statut !== 'Fait' : fs === 'synd' ? a.syndicale : fs === 'urg' ? urgOf(a) === 'Haute' && a.statut !== 'Fait' : a.statut === fs)));
   $('actions-table').innerHTML = rows.map(a => `<tr class="click" data-edit="actions" data-id="${esc(a.id)}">
-    <td style="font-weight:500">${esc(a.titre)}${/^https?:\/\//.test(a.lien || '') ? `<a class="act-link" href="${esc(a.lien)}" target="_blank" rel="noopener" data-actlink title="${esc(a.lien)}"><i class="ti ti-external-link"></i>Ouvrir le lien</a>` : ''}${(a.recoupe || []).length ? `<span class="badge badge-amber" style="margin-left:6px" title="${esc(recoupeOf(a).map(m => m.kind + ' : ' + (m.x.titre || m.x.nom)).join(' ; '))}">Recoupe un travail existant</span>` : ''}${a.statut === 'Fait' || a.archive ? `<button class="link-btn" style="margin-left:6px;font-size:12px" data-actarch="${esc(a.id)}">${a.archive ? 'Désarchiver' : 'Archiver'}</button>` : ''}${typeOf(a) && typeOf(a) !== 'Syndical' ? `<span class="badge badge-grey" style="margin-left:6px">${esc(typeOf(a))}</span>` : ''}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
+    <td style="font-weight:500">${esc(a.titre)}${/^https?:\/\//.test(a.lien || '') ? `<a class="act-link" href="${esc(a.lien)}" target="_blank" rel="noopener" data-actlink title="${esc(a.lien)}"><i class="ti ti-external-link"></i>Ouvrir le lien</a>` : ''}${a.odjCA && a.statut !== 'Fait' ? ` <span class="badge badge-grey" title="${a.odjInscrit ? 'Inscrite à l\'ordre du jour du ' + esc((S.conseils.find(x => x.id === a.odjInscrit) || {}).label || 'prochain CA') : 'Sera inscrite à l\'ordre du jour du prochain CA'}">${a.odjInscrit ? 'À l\'ODJ' : 'Prochain CA'}</span>` : ''}${(a.recoupe || []).length ? `<span class="badge badge-amber" style="margin-left:6px" title="${esc(recoupeOf(a).map(m => m.kind + ' : ' + (m.x.titre || m.x.nom)).join(' ; '))}">Recoupe un travail existant</span>` : ''}${a.statut === 'Fait' || a.archive ? `<button class="link-btn" style="margin-left:6px;font-size:12px" data-actarch="${esc(a.id)}">${a.archive ? 'Désarchiver' : 'Archiver'}</button>` : ''}${typeOf(a) && typeOf(a) !== 'Syndical' ? `<span class="badge badge-grey" style="margin-left:6px">${esc(typeOf(a))}</span>` : ''}${a.syndicale ? `<span class="badge badge-navy" style="margin-left:6px" title="Action syndicale">Syndicale${a.heures ? ' · ' + fmtH(a.heures) : ''}</span>` : ''}${isLate(a) ? '<span class="badge badge-red" style="margin-left:6px">En retard</span>' : ''}</td>
     <td class="hide-sm" style="color:var(--text-muted)">${esc(a.seance)}</td><td>${esc(a.resp)}</td>
     <td><button class="badge ${URG_B[urgOf(a)]}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-urg="${esc(a.id)}" title="Changer l'urgence">${urgOf(a)}</button></td>
     <td style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'};white-space:nowrap">${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || '—')}</td>
@@ -1196,7 +1196,7 @@ const FORMS = {
   actions: {title: 'Action', fields: () => [
     {k: 'titre', l: 'Intitulé', req: 1}, {k: 'resp', l: 'Responsable', type: 'select', opts: respOpts()},
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceTxt', l: 'Échéance en clair (si pas de date)'}, {k: 'statut', l: 'Statut', type: 'select', opts: ['À faire', 'En cours', 'Fait']},
-    {k: 'urgence', l: 'Urgence', type: 'select', opts: URGS}, {k: 'lien', l: 'Lien (sondage, document, page…)', type: 'url'}, {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'seance', l: 'Séance'}, {k: 'syndicale', l: 'Action syndicale (temps refacturable à l\'UNSFA)', type: 'checkbox'},
+    {k: 'urgence', l: 'Urgence', type: 'select', opts: URGS}, {k: 'lien', l: 'Lien (sondage, document, page…)', type: 'url'}, {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'seance', l: 'Séance'}, {k: 'odjCA', l: 'À inscrire à l\'ordre du jour du prochain CA', type: 'checkbox'}, {k: 'syndicale', l: 'Action syndicale (temps refacturable à l\'UNSFA)', type: 'checkbox'},
     {k: 'heures', l: 'Temps passé, en heures (action syndicale)', type: 'number', step: '0.25'}, {k: 'tempsNote', l: 'Détail du temps (dates, réunions, déplacements)'}], blank: () => ({titre: '', resp: '', echeance: '', statut: 'À faire', urgence: 'Normale', type: '', seance: '', syndicale: false, heures: 0, tempsNote: ''})},
   partenaires: {title: 'Partenaire', fields: () => [
     {k: 'nom', l: 'Entreprise', req: 1}, {k: 'pack', l: 'Pack', type: 'select', opts: ['Or', 'Argent', 'Bronze', ['', 'À préciser']]},
@@ -1354,18 +1354,25 @@ function caBadge(c) {
 const normT = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[-•\s]+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const aReporter = prev => [...prev.odj.filter(p => p.titre && p.statut === 'reporté' && !ROUTINE.test(p.titre)).map(p => ({titre: p.titre, porteur: p.porteur || '', duree: p.duree || 10})),
   ...String(prev.prochainCA || '').split('\n').map(x => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean).map(t => ({titre: t, porteur: '', duree: 10}))];
+// Actions (ou tâches de commission) cochées « à inscrire à l'ordre du jour du prochain CA » : inscrites une seule fois, au premier CA à venir.
+const actsPourCA = () => S.actions.filter(a => a.odjCA && !a.odjInscrit && !a.archive && a.statut !== 'Fait' && a.titre);
+const prochainCA = () => caSorted().find(x => !x._ag && x.date && x.date >= todayISO() && !x.odjEnvoyeLe);
 function autoReprise(c) {
   if (!c || c.odjEnvoyeLe || (c.date && c.date < todayISO())) return false;
-  const prev = caPrev(c); if (!prev) return false;
+  const prev = caPrev(c);
   const deja = new Set([...c.odj.map(p => normT(p.titre)), ...(c.reprises || [])]);
-  const add = [];
-  aReporter(prev).forEach(it => { const k = normT(it.titre); if (k && !deja.has(k)) { deja.add(k); add.push({...blankPoint(it.titre), porteur: it.porteur, duree: it.duree, origine: prev.label}); } });
-  if (!add.length) return false;
+  const add = [], inscrits = [];
+  if (prev) aReporter(prev).forEach(it => { const k = normT(it.titre); if (k && !deja.has(k)) { deja.add(k); add.push({...blankPoint(it.titre), porteur: it.porteur, duree: it.duree, origine: prev.label}); } });
+  const nx = prochainCA();
+  if (nx && nx.id === c.id) actsPourCA().forEach(a => { inscrits.push(a); const k = normT(a.titre); if (k && !deja.has(k)) { deja.add(k); add.push({...blankPoint(a.titre), porteur: a.resp || '', duree: 10, origine: 'suivi des actions', action: a.id}); } });
+  inscrits.forEach(a => { a.odjInscrit = c.id; });
+  if (!add.length) { inscrits.forEach(a => putItem('actions', {...a})); return false; }
   c.reprises = [...(c.reprises || []), ...add.map(p => normT(p.titre))];
   c.odj = c.odj.filter(p => p.titre || p.notes);
   const at = c.odj.findIndex(p => /prochain CA|questions diverses/i.test(p.titre));
   c.odj.splice(at >= 0 ? at : c.odj.length, 0, ...add);
-  saveCA(c, true); toast(`${add.length} point${add.length > 1 ? 's' : ''} du ${prev.label} ajouté${add.length > 1 ? 's' : ''} à l'ordre du jour`);
+  saveCA(c, true); inscrits.forEach(a => putItem('actions', {...a}));
+  toast(`${add.length} point${add.length > 1 ? 's' : ''} ajouté${add.length > 1 ? 's' : ''} à l'ordre du jour`);
   return true;
 }
 function renderConseils() {
@@ -3018,7 +3025,7 @@ const normRem = r => ({type: 'remarque', texte: '', de: '', nom: '', page: '', l
 const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Architectes des Bouches-du-Rhône). Onglets :
 - Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
 - Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV.
-- Actions : suites à donner, responsable, échéance, urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
+- Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
 - Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
 - Adhérents : noms et e-mails visibles par tous ; cotisations et autres coordonnées réservées au bureau (mot de passe). Finances : réservées au bureau. Si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
