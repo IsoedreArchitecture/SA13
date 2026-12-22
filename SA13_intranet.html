@@ -607,7 +607,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <section class="page" id="page-adherents">
     <div class="page-head">
       <div><h2>Adhérents</h2><p>Cotisations, échéances et historique des échanges avec chaque adhérent.</p></div>
-      <div class="toolbar"><button class="btn" id="btn-imp-adh"><i class="ti ti-file-import"></i>Importer</button><button class="btn" id="btn-exp-adh"><i class="ti ti-copy"></i>Copier la liste</button><button class="btn btn-primary" id="btn-new-adh"><i class="ti ti-plus"></i>Adhérent</button></div>
+      <div class="toolbar"><button class="btn" id="btn-imp-adh"><i class="ti ti-file-import"></i>Importer</button><button class="btn" id="btn-exp-adh"><i class="ti ti-copy"></i>Copier la liste</button><button class="btn" id="btn-rel-adh"><i class="ti ti-mail-forward"></i>Relance groupée</button><button class="btn btn-primary" id="btn-new-adh"><i class="ti ti-plus"></i>Adhérent</button></div>
     </div>
     <div class="stat-grid">
       <div class="stat-card"><div class="stat-label">Adhérents</div><div class="stat-value" id="adh-n">0</div></div>
@@ -620,7 +620,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <div class="seg" role="group" aria-label="Filtre"><button class="btn btn-sm" data-adhf="tous">Tous</button><button class="btn btn-sm" data-adhf="À jour">À jour</button><button class="btn btn-sm" data-adhf="À relancer">À relancer</button><button class="btn btn-sm" data-adhf="Sans cotisation">Sans cotisation</button><button class="btn btn-sm" data-adhf="radies">Anciens</button></div>
       <input class="inp com-search" id="adh-q" type="search" placeholder="Rechercher un nom, une agence, une ville">
     </div>
-    <div class="card table-wrap"><table><thead><tr><th>Adhérent</th><th>État</th><th class="hide-sm">Dernière cotisation</th><th>Échéance</th><th class="hide-sm">Dernier échange</th></tr></thead><tbody id="adh-table"></tbody></table></div>
+    <div class="card table-wrap"><table><thead><tr><th>Adhérent</th><th>État</th><th class="hide-sm">Dernière cotisation</th><th class="hide-sm">Années</th><th>Échéance</th><th class="hide-sm">Dernier échange</th></tr></thead><tbody id="adh-table"></tbody></table></div>
   </section>
 
   <!-- ANNUAIRE -->
@@ -1683,12 +1683,12 @@ async function askAI(prompt, el, done) {
   }
 }
 
-async function makeDraft(key, to, subject, body) {
+async function makeDraft(key, to, subject, body, bcc) {
   const show = () => { const el = $('draft-' + key); if (el) el.innerHTML = draftHint(key); };
   if (!CAP.mcp) { UI.draft[key] = {ok: false, msg: 'Gmail n\'est pas accessible depuis cette page : utilisez « Copier ».'}; show(); return; }
   UI.draft[key] = {ok: false, msg: 'Création du brouillon…'}; show();
   try {
-    const r = await CAP.mcp.callTool('Gmail', 'create_draft', {to, subject, body});
+    const r = await CAP.mcp.callTool('Gmail', 'create_draft', bcc && bcc.length ? {to, bcc, subject, body} : {to, subject, body});
     const p = (r && r.payload) || {};
     UI.draft[key] = {ok: true, url: typeof p.viewUrl === 'string' && p.viewUrl.startsWith('https://') ? p.viewUrl : ''};
     toast('Brouillon créé dans Gmail');
@@ -2414,6 +2414,12 @@ const adhEtat = a => {
   const e = adhEcheance(a); if (!e) return 'Sans cotisation';
   return e < todayISO() ? 'À relancer' : 'À jour';
 };
+// Années cotisées connues (les listings ne remontent qu'à 2018, sauf la liste 2019) et première année connue.
+const adhAnnees = a => [...new Set((a.cotisations || []).map(c => +c.annee).filter(Boolean))].sort((x, y) => x - y);
+const adhAnneesTxt = a => { const y = adhAnnees(a); return y.length ? `${y.length} an${y.length > 1 ? 's' : ''} <span class="tl-sub">depuis ${y[0]}</span>` : '—'; };
+// Modèle de relance proposé par le bureau (remarque du 18/12/2026).
+const RELANCE_OBJET = 'SA13 · Reprenons contact';
+const relanceTexte = salut => [salut, '', "Cela fait quelque temps que nous n'avons pas eu l'occasion d'échanger et nous souhaitions reprendre contact avec vous.", '', "Dans un contexte où notre profession connaît de nombreuses évolutions et doit relever des défis importants, il nous semble plus que jamais essentiel que les architectes puissent se rassembler, partager leurs expériences et faire entendre leur voix.", '', "C'est précisément la vocation de notre syndicat : représenter et défendre les intérêts des architectes, les accompagner dans leur exercice professionnel et favoriser les échanges entre confrères et consœurs.", '', "Conditions d'exercice, évolution des marchés, enjeux réglementaires et environnementaux, reconnaissance de notre profession… Les sujets sont nombreux et les occasions d'agir ne manquent pas. Votre adhésion et votre participation contribuent à renforcer notre représentativité et à donner davantage de poids à nos actions.", '', "Au-delà de cette dimension collective, rejoindre le syndicat, c'est aussi retrouver un réseau de professionnels, partager des préoccupations communes et prendre part aux réflexions qui dessinent l'avenir de notre métier.", '', "Nous serions très heureux de vous retrouver parmi nos adhérents et de vous faire découvrir les actions et projets que nous portons aujourd'hui.", '', "N'hésitez pas à nous contacter pour échanger ou obtenir davantage d'informations. Nous serons ravis de renouer le dialogue avec vous !", '', 'Au plaisir de vous retrouver prochainement,', '', 'Bien confraternellement,', 'Le SA13'].join('\n');
 const adhBadge = s => s === 'À jour' ? 'badge-green' : s === 'À relancer' ? 'badge-red' : s === 'Radié' ? 'badge-grey' : 'badge-amber';
 const adhAJour = () => S.adherents.map(normAdh).filter(a => adhEtat(a) === 'À jour').length;
 function saveAdh(a) { putItem('adherents', a); }
@@ -3029,7 +3035,7 @@ const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Archit
 - Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
 - Adhérents : noms et e-mails visibles par tous ; cotisations et autres coordonnées réservées au bureau (mot de passe). Finances : réservées au bureau. Si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
-- Adhérents : cotisations par année, relance par brouillon Gmail, import copier-coller, évolution du nombre d'adhérents.
+- Adhérents : cotisations par année, colonne « Années » (nombre d'années cotisées connues et première année ; les listings remontent à 2018, plus la liste 2019), relance individuelle ou « Relance groupée » (un brouillon Gmail, adhérents « À relancer » en Cci, modèle de réadhésion du bureau), import copier-coller, évolution du nombre d'adhérents.
 - Finances : recettes et dépenses par exercice, graphique pluriannuel, bilan financier pour l'AG.
 - Planning : agenda partagé (Google Agenda SA13) et calendrier de communication. Annuaire : membres du conseil.
 Les e-mails ne partent jamais seuls : l'intranet crée des brouillons Gmail à relire. Les données sont partagées entre les membres du conseil.`;
@@ -3165,9 +3171,10 @@ function renderAdherents() {
     return `<tr><td><button class="link-btn" data-adh="${esc(a.id)}">${esc(adhNom(a))}</button>${a.agence ? `<div class="tl-sub">${esc(a.agence)}</div>` : ''}</td>
       <td><span class="badge ${adhBadge(s)}">${s}</span></td>
       <td class="hide-sm">${c ? esc(c.annee) + (c.montant ? ' · ' + esc(c.montant) + ' €' : '') : '—'}</td>
+      <td class="hide-sm" title="${esc(adhAnnees(a).join(', '))}">${adhAnneesTxt(a)}</td>
       <td style="color:${e && e < t && !a.radie ? 'var(--red)' : 'inherit'}">${e ? esc(fmtD(e)) : '—'}</td>
       <td class="hide-sm com-last" title="${h ? esc(h.texte) : ''}">${h ? esc(fmtShort(h.date)) + ' · ' + esc(h.type) + (h.texte ? ' – ' + esc(h.texte) : '') : '—'}</td></tr>`; }).join('')
-    || `<tr><td colspan="5"><p class="empty">${all.length ? 'Aucun adhérent ne correspond.' : 'Aucun adhérent. Ajoutez-les un par un ou importez votre liste depuis un tableur.'}</p></td></tr>`;
+    || `<tr><td colspan="6"><p class="empty">${all.length ? 'Aucun adhérent ne correspond.' : 'Aucun adhérent. Ajoutez-les un par un ou importez votre liste depuis un tableur.'}</p></td></tr>`;
 }
 const TYPES_H = ['Cotisation', 'Relance', 'Échange', 'Événement', 'Formation', 'Autre'];
 function openAdh(id) {
@@ -3213,7 +3220,7 @@ form.addEventListener('click', e => {
   if (t.closest('[data-adhhadd]')) { const x = $('f-hx').value.trim(); if (!x) { $('f-hx').focus(); return; } a.historique = [...a.historique, {id: uid(), date: $('f-hd').value || todayISO(), type: $('f-ht').value, texte: x}]; if (S.adherents.some(y => y.id === a.id)) saveAdh(a); draw(); return; }
   const hd = t.closest('[data-adhhdel]'); if (hd) { a.historique = a.historique.filter(h => h.id !== hd.dataset.adhhdel); if (S.adherents.some(x => x.id === a.id)) saveAdh(a); draw(); return; }
   if (t.closest('[data-adhrel]')) { const an = anneeCour();
-    makeDraft('adhrel', [a.email], `SA13 · Votre adhésion ${an}`, [`Bonjour ${a.prenom || adhNom(a)},`, '', `Votre adhésion au SA13 arrive à échéance${adhEcheance(a) ? ' le ' + fmtD(adhEcheance(a)) : ''}. Pour continuer à bénéficier des services du syndicat et participer aux votes de nos assemblées, pensez à renouveler votre cotisation ${an}.`, '', 'Nous restons à votre disposition pour toute question.', '', 'Bien cordialement,', 'Le SA13'].join('\n'));
+    makeDraft('adhrel', [a.email], RELANCE_OBJET, relanceTexte(`Bonjour ${a.prenom || adhNom(a)},`));
     a.historique = [...a.historique, {id: uid(), date: todayISO(), type: 'Relance', texte: 'Brouillon de relance préparé'}]; if (S.adherents.some(x => x.id === a.id)) saveAdh(a); }
 });
 function importAdhLines(text) {
@@ -3246,8 +3253,24 @@ document.addEventListener('click', e => {
   if (t.closest('#btn-new-adh')) return openAdh(null);
   if (t.closest('#btn-imp-adh')) return importAdh();
   if (t.closest('#btn-exp-adh')) return exportAdh();
+  if (t.closest('#btn-rel-adh')) return relanceGroupee();
   const f = t.closest('[data-adhf]'); if (f) { ADUI.f = f.dataset.adhf; renderAdherents(); }
 });
+// Relance groupée : un seul brouillon Gmail, adhérents « À relancer » en copie cachée. Rien n'est envoyé.
+function relanceGroupee() {
+  const cibles = S.adherents.map(normAdh).filter(a => !a.radie && adhEtat(a) === 'À relancer' && /@/.test(a.email || ''));
+  openDialog('Relance groupée', `<p>${cibles.length} adhérent${cibles.length > 1 ? 's' : ''} « À relancer » avec un e-mail. Un seul brouillon est créé dans Gmail, les adresses en copie cachée (Cci). Rien n'est envoyé : relisez le brouillon puis envoyez-le depuis Gmail.</p>
+    <details><summary>Destinataires</summary><p class="tl-sub">${cibles.map(a => esc(adhNom(a))).join(', ') || 'Aucun'}</p></details>
+    <label>Objet<input class="inp" id="f-rgo" value="${esc(RELANCE_OBJET)}"></label>
+    <label>Message<textarea class="inp" rows="12" id="f-rgt">${esc(relanceTexte('Bonjour,'))}</textarea></label>
+    <p class="hint" id="draft-adhrelall"></p>`, 'Créer le brouillon Gmail', () => {
+    if (!cibles.length) return false;
+    const sb = form.querySelector('[type=submit]'); if (sb) sb.disabled = true;
+    makeDraft('adhrelall', [], $('f-rgo').value.trim() || RELANCE_OBJET, $('f-rgt').value, cibles.map(a => a.email));
+    cibles.forEach(a => saveAdh({...a, historique: [...a.historique, {id: uid(), date: todayISO(), type: 'Relance', texte: 'Relance groupée (brouillon Gmail préparé)'}]}));
+    return false;
+  }, null, true);
+}
 document.addEventListener('input', e => { if (e.target.id === 'adh-q') { ADUI.q = e.target.value.trim(); renderAdherents(); } });
 
 /* ---------- Navigation ---------- */
