@@ -394,6 +394,13 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
 .pa-add label,.pa-add .row{width:100%}
 @media(max-width:900px){.ca-layout,.seance-grid{grid-template-columns:minmax(0,1fr)}.ca-list{position:static;max-height:none}}
 @media(max-width:700px){.odj-row{grid-template-columns:28px minmax(0,1fr) auto}.odj-row [data-pf=porteur],.odj-row [data-pf=duree],.odj-headrow{display:none}.p-info{grid-template-columns:minmax(0,1fr)}}
+.actsel-filters label{min-width:140px}
+.actsel-list{max-height:46vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;padding:4px 8px;margin-top:8px}
+.actsel-row{display:flex;flex-direction:row;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,#eee);cursor:pointer;font-weight:400}
+.actsel-row:last-child{border-bottom:0}
+.actsel-row input{margin-top:3px}
+.actsel-row span{display:flex;flex-direction:column;gap:2px}
+.actsel-row small{color:var(--muted,#666);font-size:12px}
 </style>
 </head>
 <body>
@@ -1242,7 +1249,7 @@ function field(f, v) {
   return `<label>${esc(f.l)}<input class="inp" id="${id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.req ? 'required' : ''} ${f.step ? 'step="' + f.step + '" min="0"' : ''}></label>`;
 }
 function openDialog(title, html, submitLabel, submit, del, wide) {
-  dlg.classList.toggle("wide", !!wide); UI.partner = null; UI.commAction = null; UI.adh = null;
+  dlg.classList.toggle("wide", !!wide); UI.partner = null; UI.commAction = null; UI.adh = null; UI.actsel = null;
   form.innerHTML = `<h3>${esc(title)}</h3>${html}<div class="foot">${del ? '<button type="button" class="btn btn-danger" id="dlg-del"><i class="ti ti-trash"></i>Supprimer</button>' : ''}
     <button type="button" class="btn" id="dlg-cancel">Annuler</button><button type="submit" class="btn btn-primary">${esc(submitLabel)}</button></div>`;
   onSubmit = submit; onDelete = del;
@@ -1423,7 +1430,7 @@ function odjMail(c) {
   return ['Bonjour à toutes et à tous,', '',
     `Le conseil d'administration ${c.label} du SA13 se réunira ${c.date ? 'le ' + fmtLong(c.date) : '(date à fixer)'}${horaire(c) ? ', de ' + horaire(c) : ''}${c.lieu ? ', ' + c.lieu : ''}.`, '',
     'ORDRE DU JOUR', '', 'I. Introduction', ...intro.map(p => line(p, ++n)), '', 'II. Sujets', ...(sujets.length ? sujets.map(p => line(p, ++n)) : ['(à compléter)']), '', 'III. Clôture', ...fin.map(p => line(p, ++n)), '',
-    ...(() => { const ao = actOpen(); return ao.length ? [`ACTIONS À FAIRE (${ao.length}), relues en ouverture de séance`, ...ao.map(a => `- ${a.titre} | ${a.resp || 'responsable à désigner'} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || 'sans échéance')} | ${a.statut}`), ''] : []; })(),
+    ...(() => { const ao = actsCA(c); return ao.length ? [`ACTIONS À FAIRE (${ao.length}), relues en ouverture de séance`, ...ao.map(a => `- ${a.titre} | ${a.resp || 'responsable à désigner'} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || 'sans échéance')} | ${a.statut}`), ''] : []; })(),
     'Les absences et les retards empêchent le CA de délibérer valablement. Merci d\'être à l\'heure et, en cas d\'empêchement, de donner votre pouvoir à un autre conseiller.', '',
     'Bien cordialement,', 'Le secrétariat du SA13'].join('\n');
 }
@@ -1446,6 +1453,7 @@ function stepODJ(c) {
     <datalist id="dl-membres">${membresTri().map(m => `<option value="${esc(m.nom)}">`).join('')}</datalist>
     <div class="toolbar" style="margin-top:12px"><button class="btn btn-sm" data-padd><i class="ti ti-plus"></i>Point</button>
     ${rep.length ? `<button class="btn btn-sm" data-preprise><i class="ti ti-arrow-back-up"></i>Reprendre ${rep.length} point${rep.length > 1 ? 's' : ''} reporté${rep.length > 1 ? 's' : ''} ou prévu${rep.length > 1 ? 's' : ''} au ${esc(prev.label)}</button>` : ''}</div></div>
+  ${actsCard(c)}
   <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-mail"></i>Envoi de l'ordre du jour</div>${c.odjEnvoyeLe ? `<span class="badge badge-green">Envoyé le ${esc(fmtD(c.odjEnvoyeLe))}</span>` : ''}</div>
     <label class="lbl-f">Objet<input class="inp" data-cf="odjObjet" value="${esc(odjObjet(c))}"></label>
     <label class="lbl-f">Message<textarea class="inp mail" rows="14" data-cf="odjTexte">${esc(c.odjTexte || odjMail(c))}</textarea></label>
@@ -1501,13 +1509,65 @@ function stepSeance(c) {
     <textarea class="inp" rows="5" data-cf="prochainCA" placeholder="Un point par ligne. Ils seront proposés dans l'ordre du jour du conseil suivant.">${esc(c.prochainCA)}</textarea></div></div>`;
 }
 
-const actOpen = () => sorted(S.actions.filter(a => a.statut !== 'Fait'), 'echeance');
+const actOpen = () => sorted(S.actions.filter(a => a.statut !== 'Fait' && !a.archive), 'echeance');
+// Actions présentées à un CA : aucune par défaut, le secrétariat les choisit (c.actsSel). Les actions cochées « prochain CA » sont proposées précochées.
+const actsChoix = () => S.actions.filter(a => a.titre && a.statut !== 'Fait' && !a.archive);
+const actsCA = c => sorted(S.actions.filter(a => (c.actsSel || []).includes(a.id)), 'echeance');
+const ACTF = {ech: '', urg: '', st: '', resp: ''};
+function actsFiltre() {
+  const t = todayISO(), plus = n => { const d = parseD(t); d.setDate(d.getDate() + n); return isoLocal(d).slice(0, 10); };
+  return sorted(actsChoix().filter(a => {
+    if (ACTF.urg && (a.urgence || 'Normale') !== ACTF.urg) return false;
+    if (ACTF.st && a.statut !== ACTF.st) return false;
+    if (ACTF.resp && (a.resp || '') !== ACTF.resp) return false;
+    const e = a.echeance || '';
+    if (ACTF.ech === 'retard') return e && e < t;
+    if (ACTF.ech === 'sans') return !e;
+    if (/^\d+$/.test(ACTF.ech)) return e && e <= plus(+ACTF.ech);
+    return true;
+  }), 'echeance');
+}
+function choisirActions(c) {
+  const sel = new Set(c.actsSel || S.actions.filter(a => a.odjInscrit === c.id || (a.odjCA && !a.odjInscrit && a.statut !== 'Fait')).map(a => a.id));
+  const resps = [...new Set(actsChoix().map(a => a.resp || '').filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
+  const opt = (v, l, k) => `<option value="${esc(v)}" ${ACTF[k] === v ? 'selected' : ''}>${esc(l)}</option>`;
+  const liste = () => { const l = actsFiltre(); return (l.map(a => `<label class="actsel-row"><input type="checkbox" data-actsel-id="${esc(a.id)}" ${sel.has(a.id) ? 'checked' : ''}><span><b>${esc(a.titre)}</b><small>${esc(a.resp || 'sans responsable')} · ${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || 'sans échéance')} · ${esc(a.statut)} · ${esc(a.urgence || 'Normale')}</small></span></label>`).join('') || '<p class="tl-sub">Aucune action ne correspond à ces filtres.</p>'); };
+  const compte = () => { const el = $('actsel-n'); if (el) el.textContent = sel.size + ' action' + (sel.size > 1 ? 's' : '') + ' choisie' + (sel.size > 1 ? 's' : ''); };
+  openDialog('Actions à présenter au ' + c.label, `<p class="hint" style="margin-top:0">Seules les actions cochées figurent dans l'ordre du jour envoyé, le tableau de séance et le compte rendu. Les actions terminées ou archivées ne sont pas proposées.</p>
+    <div class="row actsel-filters"><label>Échéance<select class="inp" data-actf="ech">${opt('', 'Toutes', 'ech')}${opt('retard', 'En retard', 'ech')}${opt('30', 'Sous 30 jours', 'ech')}${opt('90', 'Sous 90 jours', 'ech')}${opt('sans', 'Sans échéance', 'ech')}</select></label>
+    <label>Urgence<select class="inp" data-actf="urg">${opt('', 'Toutes', 'urg')}${URGS.map(u => opt(u, u, 'urg')).join('')}</select></label>
+    <label>Statut<select class="inp" data-actf="st">${opt('', 'Tous', 'st')}${opt('À faire', 'À faire', 'st')}${opt('En cours', 'En cours', 'st')}</select></label>
+    <label>Responsable<select class="inp" data-actf="resp">${opt('', 'Tous', 'resp')}${resps.map(r => opt(r, r, 'resp')).join('')}</select></label></div>
+    <div class="toolbar"><button type="button" class="btn btn-sm" data-actsel-all><i class="ti ti-checks"></i>Cocher les actions affichées</button><button type="button" class="btn btn-sm" data-actsel-none><i class="ti ti-square"></i>Tout décocher</button><span class="tl-sub" id="actsel-n"></span></div>
+    <div class="actsel-list" id="actsel-list">${liste()}</div>`, 'Enregistrer la sélection', () => {
+    c.actsSel = [...sel].filter(id => S.actions.some(a => a.id === id)); saveCA(c, true); toast(c.actsSel.length + ' action' + (c.actsSel.length > 1 ? 's' : '') + ' à l\'ordre du jour');
+  }, null, true);
+  compte();
+  UI.actsel = {sel, liste, compte};
+}
+form.addEventListener('change', e => {
+  if (!UI.actsel || !$('actsel-list')) return;
+  const f = e.target.dataset.actf; if (f) { ACTF[f] = e.target.value; $('actsel-list').innerHTML = UI.actsel.liste(); return; }
+  const id = e.target.dataset.actselId; if (id) { e.target.checked ? UI.actsel.sel.add(id) : UI.actsel.sel.delete(id); UI.actsel.compte(); }
+});
+form.addEventListener('click', e => {
+  if (!UI.actsel || !$('actsel-list')) return;
+  const all = e.target.closest('[data-actsel-all]'), none = e.target.closest('[data-actsel-none]'); if (!all && !none) return;
+  if (all) actsFiltre().forEach(a => UI.actsel.sel.add(a.id)); else UI.actsel.sel.clear();
+  $('actsel-list').innerHTML = UI.actsel.liste(); UI.actsel.compte();
+});
+function actsCard(c) {
+  const l = actsCA(c);
+  return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-list-check"></i>Actions présentées au CA</div><span class="tl-sub">${l.length ? l.length + ' choisie' + (l.length > 1 ? 's' : '') : 'aucune'}</span></div>
+    ${l.map(a => `<div class="action-item"><span class="badge ${statBadgeA(a.statut)}">${esc(a.statut)}</span><div class="action-body"><div class="action-title">${esc(a.titre)}</div><div class="action-meta"><span>${esc(a.resp || '—')}</span><span style="color:${isLate(a) ? 'var(--red)' : 'inherit'}">${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || 'sans échéance')}</span></div></div><button class="icon-btn del" data-actsel-del="${esc(a.id)}" aria-label="Retirer ${esc(a.titre)}"><i class="ti ti-x"></i></button></div>`).join('') || `<p class="empty">Aucune action n'est ajoutée par défaut. Choisissez celles à relire en séance (${actsChoix().length} ouvertes).</p>`}
+    <div class="toolbar" style="margin-top:10px"><button class="btn btn-sm" data-actsel><i class="ti ti-filter"></i>${l.length ? 'Modifier la sélection' : 'Proposer des actions'}</button></div></div>`;
+}
 function suiviActions(c) {
-  const rows = actOpen();
-  return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-list-check"></i>Tableau de suivi des actions</div><span class="tl-sub">${rows.length} ouvertes</span></div>
+  const rows = actsCA(c);
+  return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-list-check"></i>Tableau de suivi des actions</div><span class="tl-sub">${rows.length} choisie${rows.length > 1 ? 's' : ''} pour ce CA</span></div>
     ${rows.map(a => `<div class="action-item"><button class="badge ${statBadgeA(a.statut)}" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button>
       <div class="action-body click" data-edit="actions" data-id="${esc(a.id)}"><div class="action-title">${esc(a.titre)}</div>
-      <div class="action-meta"><span>${esc(a.resp || '—')}</span><span style="color:${isLate(a) ? 'var(--red)' : 'inherit'}">${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || 'sans échéance')}</span>${a.seance ? '<span>' + esc(a.seance) + '</span>' : ''}</div></div></div>`).join('') || empty('Aucune action ouverte.')}</div>`;
+      <div class="action-meta"><span>${esc(a.resp || '—')}</span><span style="color:${isLate(a) ? 'var(--red)' : 'inherit'}">${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || 'sans échéance')}</span>${a.seance ? '<span>' + esc(a.seance) + '</span>' : ''}</div></div></div>`).join('') || empty('Aucune action choisie pour ce CA (étape Ordre du jour).')}</div>`;
 }
 const arrivals = c => membresTri().filter(m => c.arrivees[m.id]).map(m => m.nom + ' (' + c.arrivees[m.id] + ')');
 const presLine = c => { const mem = membresTri(), lbl = {present: 'présent', visio: 'présent en visio', pouvoir: 'représenté (pouvoir)', absent: 'absent'}; return mem.map(m => `- ${m.nom} – ${m.role} : ${lbl[c.presence[m.id]] || 'non renseigné'}`); };
@@ -1529,7 +1589,7 @@ function crData(c) {
     L.push('');
   });
   if (c.prochainCA.trim()) L.push('Points à inscrire au prochain CA :', ...c.prochainCA.split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/^[-•\s]+/, '')), '');
-  L.push('Tableau de suivi des actions ouvertes (action | responsable | échéance | statut) :', ...actOpen().map(actLine), '');
+  L.push('Tableau de suivi des actions présentées (action | responsable | échéance | statut) :', ...actsCA(c).map(actLine), '');
   L.push('Prochaine séance : ' + (next ? next.label + ' le ' + fmtLong(next.date) + (horaire(next) ? ', ' + horaire(next) : '') + (next.lieu ? ', ' + next.lieu : '') : 'date à fixer'));
   return L.filter(x => x !== null).join('\n');
 }
@@ -1567,7 +1627,7 @@ function crTemplate(c) {
   if (c.prochainCA.trim()) L.push(`Points à mettre au prochain CA${next ? ' du ' + fmtLong(next.date) : ''}`, ...c.prochainCA.split('\n').filter(x => x.trim()).map(x => '• ' + x.replace(/^[-•\s]+/, '')), '');
   const box3 = s => `${BOX(s === 'À faire')} À faire ${BOX(s === 'En cours')} En cours ${BOX(s === 'Fait')} Fait`;
   L.push('Tableau de suivi des décisions et actions', 'Ce tableau est lu en ouverture de chaque séance. Anaïs le met à jour avant chaque CA.', 'N° | Décision / Action | Responsable | Échéance | Statut',
-    ...actOpen().map((a, i) => `${i + 1} | ${a.titre} | ${a.resp || '___'} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || '___')} | ${box3(a.statut)}`), '');
+    ...actsCA(c).map((a, i) => `${i + 1} | ${a.titre} | ${a.resp || '___'} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || '___')} | ${box3(a.statut)}`), '');
   L.push('Prochaine séance', next ? `Date : ${fmtD(next.date)}${next.heure ? ' – ' + next.heure : ''} – ${next.lieu || SIEGE}` : 'Date : à fixer', '');
   L.push(`Rédigé par ${c.greffier || '___'} (greffier)`, 'Date : ___/___/____', `Validé par le Président${(() => { const pr = mem.find(m => /^président$/i.test(m.role || '')); return pr ? ', ' + pr.nom : ''; })()}`, 'Date : ___/___/____');
   return L.join('\n');
@@ -1807,6 +1867,8 @@ function conseilClick(t) {
   const stp = t.closest('[data-step]');
   if (stp) { UI.step = stp.dataset.step; try { localStorage.setItem(LS + '-step', UI.step); } catch (e) {} renderConseils(); return true; }
   if (t.closest('[data-caedit]')) { caForm(c); return true; }
+  if (t.closest('[data-actsel]')) { choisirActions(c); return true; }
+  const asd = t.closest('[data-actsel-del]'); if (asd) { c.actsSel = (c.actsSel || []).filter(id => id !== asd.dataset.actselDel); saveCA(c, true); return true; }
   if (t.closest('[data-padd]')) { c.odj.push(blankPoint('')); saveCA(c, true); setTimeout(() => { const ins = document.querySelectorAll('[data-pf="titre"]'); ins[ins.length - 1]?.focus(); }, 0); return true; }
   const pd = t.closest('[data-pdel]');
   if (pd) { c.odj.splice(+pd.dataset.pdel, 1); c.cur = Math.min(c.cur, Math.max(0, c.odj.length - 1)); saveCA(c, true); return true; }
@@ -3030,7 +3092,7 @@ const questionsDigest = () => S.remarques.filter(r => r.type === 'question' && r
 const normRem = r => ({type: 'remarque', texte: '', de: '', nom: '', page: '', le: '', statut: 'nouvelle', reponse: '', ...r});
 const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Architectes des Bouches-du-Rhône). Onglets :
 - Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
-- Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV.
+- Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (aucune par défaut : bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV.
 - Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
 - Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
