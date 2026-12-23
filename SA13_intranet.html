@@ -1512,7 +1512,10 @@ function stepSeance(c) {
 const actOpen = () => sorted(S.actions.filter(a => a.statut !== 'Fait' && !a.archive), 'echeance');
 // Actions présentées à un CA : aucune par défaut, le secrétariat les choisit (c.actsSel). Les actions cochées « prochain CA » sont proposées précochées.
 const actsChoix = () => S.actions.filter(a => a.titre && a.statut !== 'Fait' && !a.archive);
-const actsCA = c => sorted(S.actions.filter(a => (c.actsSel || []).includes(a.id)), 'echeance');
+// Par défaut (tant que la sélection n'a pas été modifiée) : les actions cochées « À inscrire à l'ordre du jour du prochain CA », inscrites à ce CA ou en attente s'il est le prochain.
+const actsDefaut = c => S.actions.filter(a => a.titre && !a.archive && a.statut !== 'Fait' && a.odjCA && (a.odjInscrit === c.id || (!a.odjInscrit && prochainCA() && prochainCA().id === c.id))).map(a => a.id);
+const actsSelOf = c => Array.isArray(c.actsSel) ? c.actsSel : actsDefaut(c);
+const actsCA = c => sorted(S.actions.filter(a => actsSelOf(c).includes(a.id) && !a.archive), 'echeance');
 const ACTF = {ech: '', urg: '', st: '', resp: ''};
 function actsFiltre() {
   const t = todayISO(), plus = n => { const d = parseD(t); d.setDate(d.getDate() + n); return isoLocal(d).slice(0, 10); };
@@ -1528,7 +1531,7 @@ function actsFiltre() {
   }), 'echeance');
 }
 function choisirActions(c) {
-  const sel = new Set(c.actsSel || S.actions.filter(a => a.odjInscrit === c.id || (a.odjCA && !a.odjInscrit && a.statut !== 'Fait')).map(a => a.id));
+  const sel = new Set(actsSelOf(c));
   const resps = [...new Set(actsChoix().map(a => a.resp || '').filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
   const opt = (v, l, k) => `<option value="${esc(v)}" ${ACTF[k] === v ? 'selected' : ''}>${esc(l)}</option>`;
   const liste = () => { const l = actsFiltre(); return (l.map(a => `<label class="actsel-row"><input type="checkbox" data-actsel-id="${esc(a.id)}" ${sel.has(a.id) ? 'checked' : ''}><span><b>${esc(a.titre)}</b><small>${esc(a.resp || 'sans responsable')} · ${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || 'sans échéance')} · ${esc(a.statut)} · ${esc(a.urgence || 'Normale')}</small></span></label>`).join('') || '<p class="tl-sub">Aucune action ne correspond à ces filtres.</p>'); };
@@ -1559,7 +1562,7 @@ form.addEventListener('click', e => {
 function actsCard(c) {
   const l = actsCA(c);
   return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-list-check"></i>Actions présentées au CA</div><span class="tl-sub">${l.length ? l.length + ' choisie' + (l.length > 1 ? 's' : '') : 'aucune'}</span></div>
-    ${l.map(a => `<div class="action-item"><span class="badge ${statBadgeA(a.statut)}">${esc(a.statut)}</span><div class="action-body"><div class="action-title">${esc(a.titre)}</div><div class="action-meta"><span>${esc(a.resp || '—')}</span><span style="color:${isLate(a) ? 'var(--red)' : 'inherit'}">${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || 'sans échéance')}</span></div></div><button class="icon-btn del" data-actsel-del="${esc(a.id)}" aria-label="Retirer ${esc(a.titre)}"><i class="ti ti-x"></i></button></div>`).join('') || `<p class="empty">Aucune action n'est ajoutée par défaut. Choisissez celles à relire en séance (${actsChoix().length} ouvertes).</p>`}
+    ${l.map(a => `<div class="action-item"><span class="badge ${statBadgeA(a.statut)}">${esc(a.statut)}</span><div class="action-body"><div class="action-title">${esc(a.titre)}</div><div class="action-meta"><span>${esc(a.resp || '—')}</span><span style="color:${isLate(a) ? 'var(--red)' : 'inherit'}">${a.echeance ? esc(fmtD(a.echeance)) : esc(a.echeanceTxt || 'sans échéance')}</span></div></div><button class="icon-btn del" data-actsel-del="${esc(a.id)}" aria-label="Retirer ${esc(a.titre)}"><i class="ti ti-x"></i></button></div>`).join('') || `<p class="empty">Seules les actions cochées « À inscrire à l'ordre du jour du prochain CA » sont ajoutées d'office. Choisissez les autres à relire en séance (${actsChoix().length} ouvertes).</p>`}
     <div class="toolbar" style="margin-top:10px"><button class="btn btn-sm" data-actsel><i class="ti ti-filter"></i>${l.length ? 'Modifier la sélection' : 'Proposer des actions'}</button></div></div>`;
 }
 function suiviActions(c) {
@@ -1868,7 +1871,7 @@ function conseilClick(t) {
   if (stp) { UI.step = stp.dataset.step; try { localStorage.setItem(LS + '-step', UI.step); } catch (e) {} renderConseils(); return true; }
   if (t.closest('[data-caedit]')) { caForm(c); return true; }
   if (t.closest('[data-actsel]')) { choisirActions(c); return true; }
-  const asd = t.closest('[data-actsel-del]'); if (asd) { c.actsSel = (c.actsSel || []).filter(id => id !== asd.dataset.actselDel); saveCA(c, true); return true; }
+  const asd = t.closest('[data-actsel-del]'); if (asd) { c.actsSel = actsSelOf(c).filter(id => id !== asd.dataset.actselDel); saveCA(c, true); return true; }
   if (t.closest('[data-padd]')) { c.odj.push(blankPoint('')); saveCA(c, true); setTimeout(() => { const ins = document.querySelectorAll('[data-pf="titre"]'); ins[ins.length - 1]?.focus(); }, 0); return true; }
   const pd = t.closest('[data-pdel]');
   if (pd) { c.odj.splice(+pd.dataset.pdel, 1); c.cur = Math.min(c.cur, Math.max(0, c.odj.length - 1)); saveCA(c, true); return true; }
@@ -3092,7 +3095,7 @@ const questionsDigest = () => S.remarques.filter(r => r.type === 'question' && r
 const normRem = r => ({type: 'remarque', texte: '', de: '', nom: '', page: '', le: '', statut: 'nouvelle', reponse: '', ...r});
 const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Architectes des Bouches-du-Rhône). Onglets :
 - Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
-- Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (aucune par défaut : bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV.
+- Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (par défaut seulement les actions cochées « À inscrire à l'ordre du jour du prochain CA » ; bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV.
 - Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
 - Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
