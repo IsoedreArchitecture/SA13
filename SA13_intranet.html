@@ -16,7 +16,7 @@
   --green:light-dark(#1D6B30,#6BD08A);--amber:light-dark(#8A5200,#F2B552);--red:light-dark(#B42318,#FF8A7E);
   --t-green:light-dark(#E7F3EA,#173323);--t-amber:light-dark(#FBF0DC,#33280F);--t-red:light-dark(#FBE7E5,#3A1A17);--t-orange:light-dark(#FFEDE0,#3A2210);--t-grey:light-dark(#EFEDE8,#222A2A);
   --text:var(--ink);--text-muted:var(--muted);--text-hint:var(--hint);--surface:var(--card);--grey-border:var(--line);
-  --r:4px;--disp:'Josefin Sans',Inter,system-ui,sans-serif;--font:Inter,system-ui,sans-serif}
+  --r:8px;--disp:'Josefin Sans',Inter,system-ui,sans-serif;--font:Inter,system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 body{font:15px/1.55 var(--font);background:var(--bg);color:var(--ink);overflow-x:clip;min-height:100vh}
@@ -109,7 +109,7 @@ button.badge{cursor:pointer;min-height:28px;transition:transform .12s}button.bad
 .pipeline{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px;overflow-x:auto;padding-bottom:4px}
 .pipeline-col-header{font:700 13px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em;padding:10px 12px;border-radius:var(--r);margin-bottom:8px}
 .pipeline-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;margin-bottom:8px;cursor:pointer;transition:transform .15s,border-color .15s}
-.pipeline-card:hover,.contact-card:hover,.com-card:hover{border-color:var(--orange);transform:translateY(-2px)}
+.pipeline-card:hover,.contact-card:hover{border-color:var(--orange);transform:translateY(-2px)}
 .pipeline-card-name{font-weight:600;margin-bottom:6px}
 .pipeline-card-pack{font-size:13px;color:var(--muted)}
 
@@ -180,39 +180,87 @@ button.badge{cursor:pointer;min-height:28px;transition:transform .12s}button.bad
 .contact-meta{font-size:12px;color:var(--hint);margin-top:2px;overflow-wrap:anywhere}
 
 /* page commission */
-.cp-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:18px}.cp-title{flex:1;min-width:240px}.cp-title h2{margin:0}
-.cp-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;align-items:start}@media(max-width:900px){.cp-grid{grid-template-columns:1fr}}
-.cp-main,.cp-side{display:flex;flex-direction:column;gap:16px}.cp-main .card,.cp-side .card{margin:0;display:flex;flex-direction:column;gap:10px}
-.cp-steps,.cp-histo,.cp-people,.cp-reu{list-style:none;margin:0;padding:0}
-.cp-steps li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.cp-steps li .chk{flex:1;display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400}
-.cp-steps li.ok span{text-decoration:line-through;color:var(--muted)}.cp-steps li.late .tl-sub{color:var(--red)}
-.cp-add{display:flex;gap:8px;flex-wrap:wrap}.cp-add .inp:first-child{flex:1;min-width:200px}
-.cp-newtask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}.cp-newtask #cp-ta-t{flex:1 1 220px}.cp-newtask .chk{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:400;font-size:13px}
-.cp-tasks td{vertical-align:middle}.cp-tasks tr.fait td:first-child button{text-decoration:line-through;color:var(--muted)}.cp-notif{white-space:nowrap}.cp-notif .btn{padding:4px 8px}
-.cp-histo li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.cp-histo li i{color:var(--orange);margin-top:2px}.cp-histo small{display:block;color:var(--muted);font-size:12px}
-.cp-people li{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--line)}
-.cp-reu li{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
-.wa-top{margin-right:8px}
-.cp-add .inp,.cp-newtask .inp{width:auto;flex:0 1 auto;min-height:38px}.cp-add #cp-et-t{flex:1 1 220px}.cp-notif>div{display:flex;gap:4px}#com-page a.btn{text-decoration:none}.cp-tasks select{min-width:150px}.cp-people .badge{align-self:flex-start}
+#page-commissions{--tc:#7D8590}
+.tc{--tc-soft:color-mix(in srgb,var(--tc) 11%,var(--card));--tc-mid:color-mix(in srgb,var(--tc) 26%,var(--card));--tc-ink:color-mix(in srgb,var(--tc) 62%,var(--ink));--tc-solid:color-mix(in srgb,var(--tc) 68%,#090E0E)}
+.tc-ic{width:44px;height:44px;border-radius:12px;background:var(--tc-mid);color:var(--tc-ink);display:grid;place-items:center;font-size:23px;flex:none}
+.tc-lbl{font-size:13px;font-weight:600;color:var(--tc-ink)}
+.avs{display:flex;align-items:center}.avt{width:32px;height:32px;border-radius:50%;background:var(--tc-mid);color:var(--tc-ink);display:grid;place-items:center;font:600 12px/1 var(--font);letter-spacing:.01em;box-shadow:0 0 0 2px var(--card);flex:none}
+.avs .avt+.avt{margin-left:-3px}.avt.chef{background:var(--tc-solid);color:#fff}.avt.plus{background:var(--t-grey);color:var(--muted)}.avt.vide{background:var(--t-amber);color:var(--amber)}
+.cp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cp-back{background:none;border:0;padding:8px 0;min-height:40px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:color .15s}.cp-back:hover{color:var(--orange-ink)}.cp-back i{transition:transform .2s}.cp-back:hover i{transform:translateX(-3px)}
+.cp-hero{background:var(--tc-soft);border-radius:18px;padding:26px 28px 22px;margin-bottom:16px;box-shadow:var(--sh)}
+.cp-id{display:flex;gap:18px;align-items:flex-start}.cp-id .tc-ic{width:60px;height:60px;border-radius:16px;font-size:31px}
+.cp-title{flex:1;min-width:0}.cp-title h2{font-size:clamp(26px,3.6vw,38px);margin:4px 0 0;color:var(--ink);text-wrap:balance}
+.cp-obj{display:block;margin-top:8px}.cp-obj textarea{display:block;width:100%;border:0;background:transparent;resize:none;font-size:16px;line-height:1.5;padding:6px 10px;margin-left:-10px;border-radius:8px;field-sizing:content;min-height:36px;max-width:72ch;color:var(--ink);transition:background .15s}
+.cp-obj textarea:hover{background:color-mix(in srgb,var(--card) 55%,transparent)}.cp-obj textarea:focus{background:var(--card)}
+.cp-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.cp-fig{background:var(--card);border:0;border-radius:12px;padding:13px 15px;text-align:left;display:block;color:inherit;font:inherit}
+.cp-fig small{display:block;font-size:12.5px;color:var(--muted)}.cp-fig b{display:block;font:600 19px/1.25 var(--font);font-variant-numeric:tabular-nums;margin-top:3px}.cp-fig em{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:1px}
+.cp-fig .rouge,.rouge{color:var(--red)}button.cp-fig{cursor:pointer;transition:box-shadow .15s,transform .12s}button.cp-fig:hover{box-shadow:0 0 0 2px var(--tc)}button.cp-fig:active{transform:scale(.98)}
+.cp-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.cp-main,.cp-side{display:flex;flex-direction:column;gap:16px}.cp-main .card,.cp-side .card{margin:0}
+.cp-side label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}.cp-side label textarea{font-weight:400;color:var(--ink);font-size:14px;line-height:1.55;field-sizing:content;min-height:64px;max-height:340px}
+.cp-now{font-size:18px;line-height:1.5;text-wrap:pretty;max-width:68ch}.cp-now small{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.cp-compo{margin-top:16px;background:var(--soft);border-radius:12px;padding:6px}.cp-compo textarea{display:block;width:100%;border:0;background:transparent;resize:none;padding:10px 12px;font-size:16px;line-height:1.5;field-sizing:content;min-height:54px;border-radius:8px}
+.cp-compo:focus-within{box-shadow:0 0 0 2px var(--tc)}.cp-compo textarea:focus{outline:none}
+.cp-compo-f{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:4px 4px 4px 12px}.cp-compo-f .chk{flex:1 1 200px}
+#com-page .chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400;font-size:13.5px;color:var(--muted);cursor:pointer;min-height:36px}#com-page .chk input{width:18px;height:18px;accent-color:var(--tc-solid);flex:none}
+.cp-steps{list-style:none;margin:0;padding:0}
+.cp-steps li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 14px;padding-bottom:18px;align-items:start}
+.cp-steps li:not(:last-child):before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--line)}.cp-steps li.ok:not(:last-child):before{background:var(--tc)}
+.cp-steps input{appearance:none;-webkit-appearance:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--hint);background:var(--card);cursor:pointer;display:grid;place-items:center;transition:background .15s,border-color .15s,transform .12s;margin:0;position:relative}
+.cp-steps input:after{content:"";position:absolute;inset:-8px}
+.cp-steps input:hover{border-color:var(--tc)}.cp-steps input:active{transform:scale(.92)}.cp-steps input:checked{background:var(--tc-solid);border-color:var(--tc-solid)}
+.cp-steps input:checked:before{content:"";width:11px;height:6px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.cp-steps li.next input{border-color:var(--tc);box-shadow:0 0 0 4px var(--tc-mid)}
+.cp-steps b{display:block;font-weight:600;line-height:1.35;padding-top:3px}.cp-steps li.ok b{font-weight:500;color:var(--muted)}.cp-steps small{font-size:13px;color:var(--muted)}.cp-steps li.late small{color:var(--red)}
+.x-btn{border:0;background:none;color:var(--hint);width:32px;height:32px;border-radius:8px;cursor:pointer;display:grid;place-items:center;font-size:16px;transition:opacity .15s,background .15s,color .15s}.x-btn:hover{background:var(--t-red);color:var(--red)}
+@media(hover:hover){.cp-steps .x-btn,.cp-reu .x-btn{opacity:0}.cp-steps li:hover .x-btn,.cp-reu li:hover .x-btn,.x-btn:focus-visible{opacity:1}}
+@media(min-width:1000px){.cp-steps.h{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0}
+.cp-steps.h li{display:block;padding:0 14px 0 0}.cp-steps.h li:not(:last-child):before{left:28px;right:0;top:13px;bottom:auto;width:auto;height:2px}.cp-steps.h b{margin-top:8px;font-size:14.5px;overflow-wrap:break-word}.cp-steps.h .x-btn{position:absolute;right:6px;top:-2px;background:var(--card)}}
+.cp-add{display:flex;gap:8px;margin-top:14px}.cp-add .inp{width:auto;min-height:40px;font-size:15px}.cp-add .inp:first-child{flex:1 1 160px}.cp-add .inp[type=date]{flex:0 0 150px}
+.kb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kb-col{background:var(--soft);border-radius:12px;padding:8px;min-height:112px;transition:box-shadow .15s}.kb-col.over{box-shadow:0 0 0 2px var(--tc)}
+.kb-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:5px 8px 9px}.kb-h i{width:9px;height:9px;border-radius:50%}.kb-h span{margin-left:auto;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.kb-it{background:var(--card);border-radius:8px;padding:11px 12px 8px;margin-bottom:8px;box-shadow:var(--sh1);cursor:grab;transition:box-shadow .15s,opacity .15s}.kb-it:last-child{margin-bottom:0}.kb-it:hover{box-shadow:var(--sh)}.kb-it.drag{opacity:.45}
+.kb-it .t{display:block;width:100%;background:none;border:0;padding:0;text-align:left;font-weight:600;font-size:14.5px;line-height:1.35;cursor:pointer;overflow-wrap:break-word}.kb-it .t:hover{color:var(--orange-ink)}.kb-it.fait .t{font-weight:500;color:var(--muted)}
+.kb-m{display:flex;flex-direction:column;gap:2px;margin:8px 0 6px}.kb-m label{display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;color:var(--muted)}.kb-m label>i{width:24px;text-align:center;font-size:17px;flex:none}.kb-m .avt{width:24px;height:24px;font-size:10px;box-shadow:none}
+.kb-m select,.kb-m input{flex:1;min-width:0;width:100%;border:0;background:transparent;font-size:13.5px;padding:5px 4px;border-radius:6px;cursor:pointer;color:var(--ink)}.kb-m select:hover,.kb-m input:hover{background:var(--soft)}.kb-m .late{color:var(--red);font-weight:600}
+.kb-f{display:flex;align-items:center;gap:2px;border-top:1px solid var(--line);padding-top:6px}.kb-f .icon-btn{width:36px;height:36px;border-radius:8px;text-decoration:none}.kb-go{margin-left:auto;border:0;background:none;font-weight:600;font-size:13px;min-height:36px;padding:0 8px;border-radius:8px;color:var(--tc-ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background .15s}.kb-go:hover{background:var(--tc-soft)}
+.kb-vide{font-size:13px;color:var(--hint);padding:12px 8px}
+.cp-newtask{display:grid;grid-template-columns:minmax(0,1fr) 170px 145px 110px;gap:8px;margin-top:14px;align-items:center}.cp-newtask .inp{min-height:40px;font-size:15px;padding:7px 10px}.cp-newtask .chk{grid-column:1/4}.cp-newtask .btn{grid-column:4}
+.cp-people{list-style:none;margin:0 0 12px;padding:0}.cp-people li{display:flex;align-items:center;gap:11px;padding:6px 0}.cp-people .avt{width:36px;height:36px;font-size:13px}.cp-people b{display:block;font-weight:600;font-size:14px;line-height:1.3}.cp-people small{display:block;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}.cp-people a{color:inherit;text-decoration:none}.cp-people a:hover{color:var(--orange-ink);text-decoration:underline}
+.cp-reu{list-style:none;margin:0;padding:0}.cp-reu li{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 0}.cp-reu .d{width:42px;text-align:center;flex:none;border-radius:9px;background:var(--t-grey);padding:5px 0 4px;line-height:1.05}.cp-reu .d b{display:block;font:600 16px/1.05 var(--font);font-variant-numeric:tabular-nums}.cp-reu .d small{font-size:10.5px;color:var(--muted)}
+.cp-reu li.av .d{background:var(--tc-solid);color:#fff}.cp-reu li.av .d small{color:#fff}.cp-reu .m{flex:1;min-width:0;font-size:14px}.cp-reu .m small{display:block;color:var(--muted);font-size:12.5px}.cp-reu .linkbtn{min-height:36px;font-weight:600}.cp-reu .linkbtn.add{font-weight:500;color:var(--muted)}
+.cp-histo{list-style:none;margin:0;padding:0}.cp-histo li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;padding:11px 0;font-size:14.5px}.cp-histo li+li{border-top:1px solid var(--line)}.cp-histo time{color:var(--muted);font-size:13px;padding-top:2px;font-variant-numeric:tabular-nums}
+.cp-histo p{display:flex;gap:9px;text-wrap:pretty}.cp-histo p+p{margin-top:6px}.cp-histo p>i{color:var(--tc-ink);font-size:17px;line-height:1.4;flex:none}
+#com-page a.btn{text-decoration:none}
 /* commissions */
-.com-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
-.com-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:12px;transition:transform .15s,border-color .15s}
-.com-card.late{border-left:5px solid var(--red)}
-.com-card h3{font-size:20px;color:var(--ink)}
+.com-sum{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.cs{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:16px 18px;border:0;text-align:left;color:inherit;font:inherit;display:flex;flex-direction:column;justify-content:center;min-height:98px}
+button.cs{cursor:pointer;transition:box-shadow .18s,transform .18s}button.cs:hover{box-shadow:var(--sh2);transform:translateY(-2px)}button.cs:active{transform:scale(.985)}
+.cs small{font-size:13px;color:var(--muted)}.cs b{font:600 20px/1.25 var(--font);font-variant-numeric:tabular-nums}.cs em{font-style:normal;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-mois{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px}.cs-mois svg{width:64px;height:64px;flex:none}.cs-mois .txt{display:flex;flex-direction:column;gap:2px}.cs-mois circle{fill:none;stroke-width:7}.cs-mois .f{stroke:var(--line)}.cs-mois .v{stroke:var(--orange);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .5s cubic-bezier(.2,0,0,1)}.cs-mois text{font:600 17px var(--font);fill:currentColor}
+.tf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}.tf button{border:0;background:var(--card);box-shadow:0 0 0 1px var(--line);border-radius:20px;min-height:36px;padding:0 13px;font-size:13.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:box-shadow .15s,background .15s,color .15s}.tf button:hover{box-shadow:0 0 0 1px var(--ink)}.tf button i{width:9px;height:9px;border-radius:50%}.tf button span{color:var(--muted);font-variant-numeric:tabular-nums}.tf button.on{background:var(--ink);color:var(--card);box-shadow:none}.tf button.on span{color:inherit;opacity:.7}
+.com-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.com-card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:18px 20px 16px;display:flex;flex-direction:column;gap:14px;cursor:pointer;transition:transform .2s cubic-bezier(.2,0,0,1),box-shadow .2s}
+.com-card:hover{transform:translateY(-3px);box-shadow:var(--sh2)}.com-card:active{transform:scale(.99)}.com-card:hover h3{color:var(--tc-ink)}.com-card:hover .tc-ic{transform:rotate(-5deg) scale(1.05)}.com-card .tc-ic{transition:transform .25s cubic-bezier(.2,0,0,1)}
+.cc-h{display:flex;align-items:center;gap:12px}.cc-h .tc-lbl{flex:1;min-width:0}
+.com-card h3{font-size:21px;color:var(--ink);line-height:1.12;text-wrap:balance;transition:color .15s}.com-card h3 button{all:unset;cursor:pointer}.com-card h3 button:focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:4px}
+.cc-o{font-size:14.5px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cc-l{font-size:13.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cc-l b{color:var(--ink);font-weight:600}
+.cc-e{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.cc-e>span{display:flex;gap:3px;flex:1}.cc-e>span i{flex:1;height:6px;border-radius:3px;background:var(--tc-mid)}.cc-e>span i.ok{background:var(--tc)}
+.cc-f{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:2px}.cc-f .r{margin-left:auto;text-align:right;font-size:13px;color:var(--muted);line-height:1.35}.cc-f .r b{color:var(--ink);font-weight:600;font-size:14px;display:block}.cc-f .r b.rouge{color:var(--red)}
+.cc-pt{border:0;border-radius:20px;min-height:36px;padding:0 13px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;background:var(--t-orange);color:var(--orange-ink);cursor:pointer;transition:background .15s,color .15s,transform .12s;position:relative}.cc-pt:after{content:"";position:absolute;inset:-3px}.cc-pt:hover{background:var(--orange-ink);color:light-dark(#fff,#090E0E)}.cc-pt:active{transform:scale(.96)}
+.cc-ok{font-size:13px;font-weight:600;color:var(--green);display:inline-flex;align-items:center;gap:5px;min-height:36px}
+@media(prefers-reduced-motion:no-preference){.page.active .com-grid.anim .com-card{animation:in .35s cubic-bezier(.2,0,0,1) both;animation-delay:calc(var(--i)*35ms)}}
+@media(max-width:1000px){.cp-grid{grid-template-columns:minmax(0,1fr)}.com-sum{grid-template-columns:repeat(3,minmax(0,1fr))}.cs-mois{grid-column:1/-1}}
+@media(max-width:700px){.com-grid{grid-template-columns:minmax(0,1fr)}.cp-hero{padding:18px 16px 16px;border-radius:16px}.cp-id{gap:12px}.cp-id .tc-ic{width:44px;height:44px;border-radius:12px;font-size:23px}.cp-figs{grid-template-columns:repeat(2,minmax(0,1fr))}.kb{grid-template-columns:minmax(0,1fr)}.kb-col{min-height:0}.cp-newtask{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cp-newtask #cp-ta-t,.cp-newtask .chk,.cp-newtask .btn{grid-column:1/-1}.cp-add{flex-wrap:wrap}.cp-add .inp[type=date]{flex:1 1 130px}.cp-histo li{grid-template-columns:minmax(0,1fr);gap:3px}.com-sum{gap:10px}.cs{padding:13px 13px;min-height:0;justify-content:flex-start}.cs b{font-size:16px}.cs em{white-space:normal}.tf{flex-wrap:nowrap;overflow-x:auto;margin-inline:-12px;padding:2px 12px;scrollbar-width:none}.tf button{flex:none}}
 .com-resp{font-size:14px;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:12px;padding:3px 9px;border-radius:20px;background:var(--t-grey)}
-.com-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.com-dates div{background:var(--soft);border-radius:var(--r);padding:10px 12px}
-.com-dates small{display:block;font-size:12px;color:var(--muted)}
-.com-dates b{font-size:15px}
-.com-note{border-left:3px solid var(--orange);padding:4px 0 4px 12px;font-size:14px}
+.com-note{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:14px}
 .com-note small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
-.com-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
-.points{font-size:13px;color:var(--muted)}
-.points summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
-.points li{list-style:none;padding:6px 0;border-top:1px solid var(--line)}
-.points li b{color:var(--ink);font-weight:600}
 
 /* formulaires */
 select.inp,input.inp,textarea.inp{font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);width:100%}
@@ -249,7 +297,7 @@ dialog .foot .btn-danger{margin-right:auto}
 .toast.on{opacity:1}
 
 @media(max-width:900px){.ca-band{grid-template-columns:minmax(0,1fr)}.figs{border-left:0;border-top:1px solid var(--line)}.stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.grid-2{grid-template-columns:minmax(0,1fr)}.brand p,.today{display:none}.brand h1 .hide-sm{display:none}.brand h1{font-size:18px}.logo{width:44px;height:44px}.content{padding:16px 12px 48px}.ca-main{padding:20px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-sm{display:none}.com-grid{grid-template-columns:minmax(0,1fr)}.multi{grid-template-columns:minmax(0,1fr)}dialog .row{grid-template-columns:minmax(0,1fr)}.btn{min-height:44px}.nav-item span{font-size:13px}}
+@media(max-width:700px){.grid-2{grid-template-columns:minmax(0,1fr)}.brand p,.today{display:none}.brand h1 .hide-sm{display:none}.brand h1{font-size:18px}.logo{width:44px;height:44px}.content{padding:16px 12px 48px}.ca-main{padding:20px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-sm{display:none}.multi{grid-template-columns:minmax(0,1fr)}dialog .row{grid-template-columns:minmax(0,1fr)}.btn{min-height:44px}.nav-item span{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* conseils */
 .ca-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
@@ -418,6 +466,44 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
 .actsel-row input{margin-top:3px}
 .actsel-row span{display:flex;flex-direction:column;gap:2px}
 .actsel-row small{color:var(--muted,#666);font-size:12px}
+/* V1.1 : surfaces, typographie, boutons */
+:root{--sh1:0 0 0 1px light-dark(rgba(9,14,14,.05),rgba(255,255,255,.06)),0 1px 2px light-dark(rgba(9,14,14,.05),rgba(0,0,0,.3));--sh:0 0 0 1px light-dark(rgba(9,14,14,.055),rgba(255,255,255,.07)),0 1px 2px light-dark(rgba(9,14,14,.04),rgba(0,0,0,.3)),0 4px 14px light-dark(rgba(9,14,14,.035),rgba(0,0,0,.2));--sh2:0 0 0 1px light-dark(rgba(9,14,14,.08),rgba(255,255,255,.12)),0 3px 6px light-dark(rgba(9,14,14,.05),rgba(0,0,0,.35)),0 14px 30px light-dark(rgba(9,14,14,.09),rgba(0,0,0,.35))}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
+td,.fig b,.stat-value,.badge,.tl-date,.action-meta{font-variant-numeric:tabular-nums}
+.card,.ca-band,.stat-card{border-color:transparent;border-radius:14px;box-shadow:var(--sh)}
+.card-title{color:var(--ink)}
+.stat-card{border-top-width:0;padding:16px 18px}.stat-ok .stat-value{color:var(--green)}.stat-warn .stat-value{color:var(--amber)}.stat-danger .stat-value{color:var(--red)}
+.ca-main{border-left:0;padding:30px 32px}.ca-main .lbl{color:var(--orange-ink)}
+th{border-bottom:1px solid var(--line)}tbody tr:last-child td{border-bottom:0}
+.btn{border-color:light-dark(#D3CFC6,#3A4545);background:var(--card);transition:transform .12s,background .15s,color .15s,border-color .15s}
+.btn:hover{transform:none;border-color:var(--ink);color:var(--ink)}.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--ink);color:var(--card);border-color:var(--ink)}.btn-primary:hover{background:var(--orange-ink);border-color:var(--orange-ink);color:light-dark(#fff,#090E0E)}
+.btn-danger{border-color:var(--red);color:var(--red)}.btn-danger:hover{background:var(--t-red);color:var(--red);border-color:var(--red)}
+.seg .btn.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pipeline-card,.contact-card,.parrain-card,.step{border-color:transparent;box-shadow:var(--sh1)}
+.pipeline-card:hover,.contact-card:hover{border-color:transparent;box-shadow:var(--sh2)}.step:hover{border-color:transparent;box-shadow:var(--sh);transform:none}
+.ca-li{border-left:0}.ca-li.on{border-left:0}
+.ca-an{margin:0}.ca-an>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:var(--r);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}.ca-an>summary::-webkit-details-marker{display:none}.ca-an>summary:hover{background:var(--soft)}.ca-an>summary span{margin-left:auto;color:var(--muted);font-weight:500;font-size:13px}.ca-an>summary i{font-size:15px;color:var(--muted);transition:transform .18s}.ca-an[open]>summary i{transform:rotate(90deg)}
+dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bottom:0}
+.dem-moi{border-left:0;padding:12px 14px;border-radius:10px}.live-card{border-left:0}.live-card.on{box-shadow:0 0 0 2px var(--orange)}
+.card.vide{padding:12px 20px}.card.vide .card-header{margin:0}
+.grid-2{align-items:start}
+.drv-info summary{cursor:pointer;font-size:13px;color:var(--muted);min-height:32px;display:inline-flex;align-items:center}
+@media(max-width:700px){.ca-main{padding:22px 20px}.ca-band{grid-template-columns:minmax(0,1fr)}.figs{border-left:0;border-top:1px solid var(--line)}}
+/* graphiques des commissions */
+:root{--g-resp:light-dark(#B84400,#EE7422);--g-memb:light-dark(#EB9458,#9C5428);--g-pt:light-dark(#D95B00,#E8650A);--g-reu:light-dark(#3A6EA5,#5B93D0)}
+.g-resp{background:var(--g-resp)}.g-memb{background:var(--g-memb)}.g-pt{background:var(--g-pt)}.g-reu{background:var(--g-reu)}
+.gr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.gr .card{margin:0}.gr .large{grid-column:1/-1}
+.gr-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin-bottom:10px}.gr-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.gr-b{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;min-height:34px;border:0;background:none;padding:0 6px;margin:0 -6px;border-radius:8px;text-align:left;font-size:14px;color:inherit}button.gr-b{cursor:pointer}.gr-b:hover{background:var(--soft)}
+.gr-b .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gr-b .t{display:flex;gap:2px;height:14px}.gr-b .t i{display:block;height:100%;min-width:3px}.gr-b .t i:last-child{border-radius:0 4px 4px 0}.gr-b .t.fond{background:var(--soft);border-radius:0 4px 4px 0}.gr-b:hover .t.fond{background:var(--line)}
+.gr-b b{min-width:20px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.gr-b b.z{color:var(--hint);font-weight:500}.gr-b em{font-style:normal;font-size:12.5px}
+.gr-mat td,.gr-mat th{padding:4px 5px;text-align:center}.gr-mat td:first-child,.gr-mat th:first-child{text-align:left;min-width:170px}.gr-mat td i{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle}.gr-mat .avt{display:inline-grid;background:var(--t-grey);color:var(--ink)}.gr-mat tbody tr:hover td{background:var(--soft)}
+.gr-cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:210px}.gr-cols>div{display:flex;flex-direction:column;border-radius:6px}.gr-cols>div:hover{background:var(--soft)}.gr-cols .c{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid var(--line);padding-top:18px}.gr-cols .c>span{width:38%;max-width:18px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}.gr-cols .c i{display:block;flex:1;border-radius:4px 4px 0 0}.gr-cols .c b{position:absolute;bottom:100%;left:0;right:0;text-align:center;font-size:12px;font-weight:600}.gr-cols small{font-size:12px;color:var(--muted);text-align:center;padding-top:5px}
+#com-stats .av-h{display:none}#gr-tip span{display:block}#page-annuaire .card{margin-top:16px}#com-stats .haut{grid-row:span 2}.gr-b.tl{grid-template-columns:minmax(110px,170px) minmax(0,1fr) 20px 76px}.cs em.rouge{color:var(--red)}.pipeline{padding:2px}
+#gr-tip{position:fixed;z-index:90;max-width:300px;background:#090E0E;color:#E6E8E6;border-radius:9px;padding:8px 11px;font-size:13px;line-height:1.4;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.28)}#gr-tip b{display:block;color:#fff;font-weight:600}
+@media(max-width:900px){.gr{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.gr-b,.gr-b.tl{grid-template-columns:118px minmax(0,1fr) auto;gap:8px}.gr-b em{grid-column:2/-1}.gr-cols{gap:1px}.gr-cols small{font-size:10px}.gr-mat td:first-child,.gr-mat th:first-child{min-width:130px}}
 </style>
 </head>
 <body>
@@ -425,10 +511,10 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <div class="top-in">
     <img class="logo" src="data:image/webp;base64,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" alt="Logo du Syndicat des Architectes des Bouches-du-Rhône">
     <div class="brand">
-      <h1>SA13<span class="hide-sm"> · Conseil d'administration</span> <span class="ver-badge" title="Version de l'intranet">V1</span></h1>
+      <h1>SA13<span class="hide-sm"> · Conseil d'administration</span> <span class="ver-badge" title="Version de l'intranet">V1.1</span></h1>
       <p>Syndicat des Architectes des Bouches-du-Rhône, mandat 2026-2028</p>
     </div>
-    <div class="top-meta"><button class="btn btn-sm wa-top" data-wa title="Communauté WhatsApp SA13"><i class="ti ti-brand-whatsapp"></i><span class="hide-sm">WhatsApp</span></button><span class="today" id="today-date"></span><span class="sync" id="sync">Connexion…</span></div>
+    <div class="top-meta"><span class="today" id="today-date"></span><span class="sync" id="sync">Connexion…</span></div>
   </div>
   <nav class="tabs" id="nav" aria-label="Rubriques">
     <a class="nav-item" data-page="dashboard" tabindex="0"><i class="ti ti-layout-dashboard"></i><span>Accueil</span></a>
@@ -466,7 +552,6 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     </div>
     <div class="cr-alert" id="cr-alert" hidden></div>
     <div class="card" id="dem-card" hidden></div>
-    <div class="card" id="drv-card" hidden></div>
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
@@ -481,6 +566,8 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
           <button class="btn btn-sm" data-go="planning">Planning</button>
         </div>
         <div id="agenda-timeline"></div>
+        <div class="card-header" style="margin:22px 0 10px"><div class="card-title"><i class="ti ti-users"></i>Commissions par conseiller</div><button class="btn btn-sm" data-comgraph>Tous les graphiques</button></div>
+        <div id="st-comqui"></div>
       </div>
     </div>
     <div class="card">
@@ -490,6 +577,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       </div>
       <div class="pipeline" id="pipeline-mini"></div>
     </div>
+    <div class="card" id="drv-card" hidden></div>
     <p class="hint" id="st-ca-count"></p>
   </section>
 
@@ -547,14 +635,16 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <div><h2>Commissions</h2><p>Chaque commission fait un point d'avancement par mois.</p></div>
       <button class="btn btn-primary" data-add="commissions"><i class="ti ti-plus"></i>Commission</button>
     </div>
-    <div class="card act-viz" id="com-viz"></div>
+    <div class="com-sum" id="com-viz"></div>
     <div class="com-bar">
-      <div class="seg" role="group" aria-label="Affichage"><button class="btn btn-sm" data-comview="liste"><i class="ti ti-list"></i>Vue d'ensemble</button><button class="btn btn-sm" data-comview="cartes"><i class="ti ti-layout-grid"></i>Fiches</button></div>
-      <div class="seg" role="group" aria-label="Filtre"><button class="btn btn-sm" data-comfilt="toutes">Toutes</button><button class="btn btn-sm" data-comfilt="afaire">Point du mois à faire</button></div>
-      <input class="inp com-search" id="com-q" type="search" placeholder="Rechercher une commission, un membre"><button class="btn btn-sm" data-comarchview hidden></button>
+      <div class="seg" role="group" aria-label="Filtre"><button class="btn btn-sm" data-comfilt="toutes">Toutes</button><button class="btn btn-sm" data-comfilt="afaire">Point à faire</button></div>
+      <input class="inp com-search" id="com-q" type="search" aria-label="Rechercher" placeholder="Rechercher une commission, un membre"><button class="btn btn-sm" data-comarchview hidden></button>
+      <div class="seg" role="group" aria-label="Affichage" style="margin-left:auto"><button class="btn btn-sm" data-comview="cartes"><i class="ti ti-layout-grid"></i>Cartes</button><button class="btn btn-sm" data-comview="liste"><i class="ti ti-list"></i>Tableau</button><button class="btn btn-sm" data-comview="graph"><i class="ti ti-chart-bar"></i>Graphiques</button></div>
     </div>
+    <div class="tf" id="com-types" role="group" aria-label="Domaine"></div>
     <div id="com-list"></div>
     <div class="com-grid" id="com-grid"></div>
+    <div class="gr" id="com-stats"></div>
     <div id="com-page"></div>
   </section>
 
@@ -811,15 +901,16 @@ function renderDashboard() {
   $('st-act').textContent = open.length;
   $('st-late-n').textContent = late;
   $('st-late').textContent = late > 1 ? 'actions en retard' : 'action en retard';
-  const sansPoint = S.commissions.filter(c => !pointDuMois(c)).length;
-  $('st-com').textContent = S.commissions.length;
-  $('st-com-sub').textContent = S.commissions.length ? 'commissions, ' + sansPoint + ' sans point ce mois' : 'commission suivie';
+  const comAct = S.commissions.filter(c => !c.archive), sansPoint = comAct.filter(c => !pointDuMois(c)).length;
+  $('st-com').textContent = comAct.length;
+  $('st-com-sub').textContent = comAct.length ? 'commissions, ' + sansPoint + ' sans point ce mois' : 'commission suivie';
+  $('st-comqui').innerHTML = comAct.length ? grConseillers(comAct) : empty('Aucune commission.');
   const actifs = S.partenaires.filter(p => p.statut === 'Actif');
   const renouv = S.partenaires.filter(p => p.renouv && daysTo(p.renouv) <= 90);
   $('st-part').textContent = actifs.length;
   $('st-renouv').textContent = renouv.length + ' à renouveler sous 90 j';
 
-  $('actions-preview').innerHTML = sorted(open, 'echeance').slice(0, 6).map(a => `
+  $('actions-preview').innerHTML = sorted(open, 'echeance').slice(0, 9).map(a => `
     <div class="action-item">
       <button class="action-check" data-done="${esc(a.id)}" title="Marquer comme fait"><i class="ti ti-check"></i></button>
       <div class="action-body click" data-edit="actions" data-id="${esc(a.id)}">
@@ -910,7 +1001,7 @@ function typoDialog(coll, list, label) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-comtype]');
-  if (b && b.closest('#com-viz')) { const k = b.dataset.comtype; COMV.type = COMV.type === k ? '' : k; renderCommissions(); return; }
+  if (b && b.closest('#com-types, #com-stats')) { const k = b.dataset.comtype; if (COMV.view === 'graph') { COMV.view = 'cartes'; scrollTo(0, 0); } COMV.type = COMV.type === k ? '' : k; renderCommissions(); return; }
   if (e.target.closest('[data-comtypoauto]')) { const todo = S.commissions.filter(c => !c.type); if (todo.length) typoDialog('commissions', todo, 'commission'); }
 });
 document.addEventListener('click', e => {
@@ -1006,7 +1097,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   const ca = t.closest('[data-comarch]'); if (ca) return archComForm(ca.dataset.comarch);
   const cr = t.closest('[data-comunarch]'); if (cr) { const c = S.commissions.find(x => x.id === cr.dataset.comunarch); if (c) { putItem('commissions', {...c, archive: false}); toast('Commission réactivée'); } return; }
-  if (t.closest('[data-comarchview]')) { COMV.arch = !COMV.arch; renderCommissions(); return; }
+  if (t.closest('[data-comarchview]')) { COMV.arch = !COMV.arch; if (COMV.view === 'graph') COMV.view = 'cartes'; renderCommissions(); return; }
   if (t.closest('[data-actarchview]')) { ARCH.act = !ARCH.act; renderActions(); return; }
   if (t.closest('[data-actarchall]')) { const L = S.actions.filter(a => a.statut === 'Fait' && !a.archive); L.forEach(a => putItem('actions', {...a, archive: true, archiveLe: todayISO()})); toast(L.length + ' action' + (L.length > 1 ? 's' : '') + ' archivée' + (L.length > 1 ? 's' : '')); return; }
   const aa = t.closest('[data-actarch]'); if (aa) { e.stopPropagation(); const a = S.actions.find(x => x.id === aa.dataset.actarch); if (a) putItem('actions', {...a, archive: !a.archive, archiveLe: a.archive ? '' : todayISO()}); return; }
@@ -1102,45 +1193,111 @@ const moisISO = () => todayISO().slice(0, 7);
 const moisNom = () => new Date().toLocaleDateString('fr-FR', {month: 'long'});
 const pointDuMois = c => (c.points || []).some(p => (p.date || '').slice(0, 7) === moisISO());
 const COMV = {view: '', filt: 'toutes', q: '', open: '', type: '', arch: false};
-try { COMV.view = localStorage.getItem(LS + '-comview') || ''; } catch (e) {}
+try { COMV.view = localStorage.getItem(LS + '-comview2') || ''; } catch (e) {}
 document.addEventListener('change', e => { const sel = e.target.closest && e.target.closest('[data-crmodele]'); if (!sel) return;
   crModeles().forEach(m => { const on = m.id === sel.value; if (!!m.crModele !== on) saveCA({...m, crModele: on}, true); }); toast('Modèle de CR enregistré'); });
-document.addEventListener('input', e => { if (e.target.id === 'com-q') { COMV.q = e.target.value.trim(); renderCommissions(); } });
+document.addEventListener('input', e => { if (e.target.id === 'com-q') { COMV.q = e.target.value.trim(); if (COMV.view === 'graph') COMV.view = 'cartes'; renderCommissions(); } });
+const TYPO_IC = {'Syndical': 'users-group', 'Administratif': 'folder', 'Formation': 'school', 'Événementiel': 'confetti', 'Communication': 'speakerphone', 'Partenariats': 'heart-handshake', 'Juridique': 'scale', 'Service aux adhérents': 'lifebuoy'};
+const typoCol = k => (TYPOS.find(x => x[0] === k) || [, '#7D8590'])[1];
+const typoIc = k => TYPO_IC[k] || 'users';
+const initiales = n => String(n || '').trim().split(/\s+/).map(x => x[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+const avatar = (n, chef) => `<span class="avt ${chef ? 'chef' : ''}" title="${esc(n)}${chef ? ', responsable' : ''}">${esc(initiales(n))}</span>`;
+const comParts = c => [...new Set([c.responsable, ...(c.membres || [])].filter(Boolean))];
+const avatars = (c, max) => { const P = comParts(c); return `<span class="avs">${c.responsable ? '' : '<span class="avt vide" title="Responsable à désigner">?</span>'}${P.slice(0, max).map(n => avatar(n, n === c.responsable)).join('')}${P.length > max ? `<span class="avt plus" title="${esc(P.slice(max).join(', '))}">+${P.length - max}</span>` : ''}</span>`; };
+const jx = d => { const n = daysTo(d); return n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : n > 0 ? 'dans ' + n + ' jours' : 'dépassée de ' + -n + ' jour' + (n < -1 ? 's' : ''); };
+const comObj = c => c.objectif || c.resume || c.echeanceObjet || '';
+const comNext = (c, t) => [...(c.reunions || [])].sort().find(d => d >= t) || '';
 function comRow(c, t) {
-  const done = pointDuMois(c), reu = [...(c.reunions || [])].sort(), next = reu.find(d => d >= t), last = (c.points || [])[0];
-  const lateE = c.echeance && c.echeance < t, nb = (c.membres || []).length, txt = last ? last.texte : (c.avancement || '');
-  return `<tr class="${COMV.open === c.id ? 'open' : ''}"><td><button class="link-btn" data-comopen="${esc(c.id)}" aria-expanded="${COMV.open === c.id}"><i class="ti ti-chevron-right"></i>${esc(c.nom)}</button>${c.type ? ` <span class="badge badge-grey">${esc(c.type)}</span>` : ''}${comActs(c).filter(a => a.statut !== 'Fait').length ? ` <span class="badge badge-amber" title="Tâches en cours">${comActs(c).filter(a => a.statut !== 'Fait').length} tâche(s)</span>` : ''}</td>
-    <td class="hide-sm">${esc(c.responsable || '—')}</td><td class="hide-sm">${nb}</td>
-    <td>${next ? esc(fmtShort(next)) : '—'}</td><td class="hide-sm" style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</td>
-    <td><span class="badge ${done ? 'badge-green' : 'badge-red'}">${done ? 'Fait' : 'À faire'}</span></td>
+  const done = pointDuMois(c), next = comNext(c, t), last = (c.points || [])[0];
+  const lateE = c.echeance && c.echeance < t, txt = last ? last.texte : (c.avancement || ''), nT = comActs(c).filter(a => a.statut !== 'Fait').length;
+  return `<tr class="click tc" style="--tc:${typoCol(c.type)}" data-comopen="${esc(c.id)}"><td><button class="link-btn" data-comopen="${esc(c.id)}"><i class="ti ti-${typoIc(c.type)}" style="color:var(--tc-ink);font-size:18px" title="${esc(c.type || 'Non classé')}"></i>${esc(c.nom)}</button></td>
+    <td class="hide-sm">${avatars(c, 4)}</td><td class="hide-sm">${nT || '—'}</td>
+    <td class="hide-sm">${next ? esc(fmtShort(next)) : '—'}</td><td class="hide-sm" style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</td>
     <td class="hide-sm com-last" title="${esc(txt)}">${esc(txt || '—')}</td>
-    <td><button class="btn btn-sm" data-cpoint="${esc(c.id)}" title="Faire le point"><i class="ti ti-message-2"></i><span class="hide-sm">Point</span></button></td></tr>`;
+    <td>${c.archive ? '' : done ? '<span class="cc-ok"><i class="ti ti-check"></i>Fait</span>' : `<button class="cc-pt" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>`}</td></tr>`;
 }
 function renderComViz() {
-  const el = $('com-viz'); if (!el) return;
+  const el = $('com-viz'), st = $('com-stats'); if (!el) return;
   const C = S.commissions.filter(c => !c.archive).sort((a, b) => String(a.nom).localeCompare(b.nom)), n = C.length, t = todayISO();
-  el.hidden = !n; if (!n) return;
-  const fait = C.filter(pointDuMois).length, afa = n - fait, late = C.filter(c => c.echeance && c.echeance < t).length;
-  const seg = (k, v, l) => v ? `<span class="av-seg av-${k}" style="flex:${v}" title="${l} : ${v}"></span>` : '';
+  el.hidden = !n; st.innerHTML = ''; if (!n) return;
+  const fait = C.filter(pointDuMois).length, afa = n - fait;
+  const reu = C.map(c => ({c, d: comNext(c, t)})).filter(x => x.d).sort((a, b) => a.d.localeCompare(b.d))[0];
+  const ech = C.filter(c => c.echeance).map(c => ({c, d: c.echeance})).sort((a, b) => a.d.localeCompare(b.d))[0];
+  const ta = C.flatMap(comActs).filter(a => a.statut !== 'Fait'), taL = ta.filter(isLate).length, P = 2 * Math.PI * 28;
+  const tuile = (l, x, f) => x ? `<button class="cs" data-comopen="${esc(x.c.id)}"><small>${l}</small><b class="${x.d < t ? 'rouge' : ''}">${esc(fmtShort(x.d))}, ${jx(x.d)}</b><em title="${esc(x.c.nom)}">${esc(x.c.nom)}</em></button>` : `<div class="cs"><small>${l}</small><b>${f}</b></div>`;
+  el.innerHTML = `<div class="cs cs-mois"><svg viewBox="0 0 64 64" role="img" aria-label="${fait} commissions sur ${n}"><circle class="f" cx="32" cy="32" r="28"/>${fait ? `<circle class="v" cx="32" cy="32" r="28" stroke-dasharray="${P.toFixed(1)}" stroke-dashoffset="${(P * (1 - fait / n)).toFixed(1)}"/>` : ''}<text x="32" y="38" text-anchor="middle">${fait}/${n}</text></svg>
+      <div class="txt"><b>${afa ? `Point de ${moisNom()} : ${afa} à faire` : `Tous les points de ${moisNom()} sont faits`}</b>${afa ? `<button class="link-btn" data-comfilt="${COMV.filt === 'afaire' ? 'toutes' : 'afaire'}" style="color:var(--orange-ink);font-size:14px">${COMV.filt === 'afaire' ? 'Revoir toutes les commissions' : 'Voir lesquelles'}<i class="ti ti-arrow-right"></i></button>` : ''}</div></div>
+    ${tuile('Prochaine réunion', reu, 'Aucune date fixée')}${tuile('Prochaine échéance', ech, 'Aucune')}
+    <button class="cs" data-go="actions"><small>Tâches des commissions</small><b>${ta.length} en cours</b><em class="${taL ? 'rouge' : ''}">${taL ? taL + ' en retard' : 'Aucun retard'}</em></button>`;
+  if (COMV.view !== 'graph') return;
   const mois = []; const d0 = new Date(); d0.setDate(1);
   for (let i = 11; i >= 0; i--) { const d = new Date(d0.getFullYear(), d0.getMonth() - i, 1); mois.push({k: d.getFullYear() + '-' + pad(d.getMonth() + 1), l: d.toLocaleDateString('fr-FR', {month: 'short'}).replace('.', '')}); }
   const row = c => {
-    const pts = new Set((c.points || []).map(p => (p.date || '').slice(0, 7))), reu = new Set((c.reunions || []).map(d => String(d).slice(0, 7)));
+    const pts = new Set((c.points || []).map(p => (p.date || '').slice(0, 7))), rs = new Set((c.reunions || []).map(d => String(d).slice(0, 7)));
     const nb = mois.filter(m => pts.has(m.k)).length, lateE = c.echeance && c.echeance < t;
     return `<div class="hm-row"><span class="av-name" title="${esc(c.nom)}${c.responsable ? ' · ' + esc(c.responsable) : ''}">${esc(c.nom)}</span>
-      <span class="hm-cells">${mois.map(m => `<span class="hm-c ${pts.has(m.k) ? 'on' : m.k === moisISO() ? 'cur' : ''}" title="${esc(c.nom)} · ${m.l} : ${pts.has(m.k) ? 'point fait' : 'pas de point'}${reu.has(m.k) ? ', réunion' : ''}">${reu.has(m.k) ? '<i></i>' : ''}</span>`).join('')}</span>
+      <span class="hm-cells">${mois.map(m => `<span class="hm-c ${pts.has(m.k) ? 'on' : m.k === moisISO() ? 'cur' : ''}" title="${esc(c.nom)} · ${m.l} : ${pts.has(m.k) ? 'point fait' : 'pas de point'}${rs.has(m.k) ? ', réunion' : ''}">${rs.has(m.k) ? '<i></i>' : ''}</span>`).join('')}</span>
       <span class="av-num">${nb}/12</span><span class="hm-ech ${lateE ? 'late' : ''}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</span></div>`;
   };
-  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-chart-bar"></i>Avancement des commissions</div><span class="tl-sub">${fait} sur ${n} ont fait le point de ${moisNom()}</span></div>
-    <div class="av-bar" role="img" aria-label="${fait} commissions à jour, ${afa} sans point ce mois-ci">${seg('f', fait, 'Point fait')}${seg('a', afa, 'Point à faire')}</div>
-    <div class="av-legend"><span><i class="av-dot av-f"></i>Point de ${moisNom()} fait <b>${fait}</b></span><span><i class="av-dot av-a"></i>À faire <b>${afa}</b></span>${late ? `<span class="av-late"><i class="ti ti-alert-triangle"></i>Échéance dépassée <b>${late}</b></span>` : ''}</div>
-    <h4 class="av-h" style="margin-top:14px">Points mensuels, 12 derniers mois</h4>
+  const carte = (t, ic, h, cl) => `<section class="card ${cl || ''}"><div class="card-header"><div class="card-title"><i class="ti ti-${ic}"></i>${t}</div></div>${h}</section>`;
+  st.innerHTML = carte('Commissions par conseiller', 'users', grConseillers(C), 'haut') + carte('Tâches par conseiller', 'checkbox', grTaches(C)) + carte('Réunions et points, 12 derniers mois', 'chart-bar', grActivite(C, mois)) + carte('Qui participe à quoi', 'grid-dots', grMatrice(C), 'large')
+    + carte('Étapes clés franchies', 'flag', grEtapes(C)) + carte('Domaines', 'chart-pie', pieTypo(C, {noun: 'commissions', attr: 'data-comtype', sel: COMV.type, scope: 'La liste', auto: 'data-comtypoauto'}))
+    + carte('Points mensuels, 12 derniers mois', 'calendar-stats', `
     <div class="hm" role="img" aria-label="Points mensuels de chaque commission sur 12 mois">
       <div class="hm-row hm-head"><span></span><span class="hm-cells">${mois.map(m => `<span class="hm-m"><span class="hm-lg">${m.l}</span><span class="hm-sm" aria-hidden="true">${m.l[0].toUpperCase()}</span></span>`).join('')}</span><span class="av-num">Points</span><span class="hm-ech">Échéance</span></div>
       ${C.map(row).join('')}</div>
-    <div class="av-legend"><span><i class="hm-c on hm-key"></i>Point fait</span><span><i class="hm-c hm-key"></i>Pas de point</span><span><i class="hm-c hm-key"><i></i></i>Réunion</span></div>
-    <div class="com-typo">${pieTypo(C, {noun: 'commissions', attr: 'data-comtype', sel: COMV.type, scope: 'La liste', auto: 'data-comtypoauto'})}${comTypoActions(C)}</div>`;
+    <div class="av-legend"><span><i class="hm-c on hm-key"></i>Point fait</span><span><i class="hm-c hm-key"></i>Pas de point</span><span><i class="hm-c hm-key"><i></i></i>Réunion</span></div>`, 'large') + carte('Engagement par domaine', 'table', comTypoActions(C), 'large');
 }
+/* Graphiques des commissions : répartition par conseiller, qui participe où, tâches, activité, étapes */
+const comRoles = (n, C) => ({resp: C.filter(c => c.responsable === n), memb: C.filter(c => c.responsable !== n && (c.membres || []).includes(n))});
+function comParConseiller(C) {
+  const noms = [...new Set([...membresTri().map(m => m.nom), ...C.flatMap(comParts)])].filter(Boolean);
+  return noms.map(n => ({n, ...comRoles(n, C)})).map(x => ({...x, v: x.resp.length + x.memb.length})).sort((a, b) => b.v - a.v || b.resp.length - a.resp.length || a.n.localeCompare(b.n));
+}
+const legende = L => `<div class="gr-leg">${L.map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}</div>`;
+const tip = (h, l) => `data-tip="${esc(h + '|' + l)}"`;
+function grConseillers(C) {
+  const R = comParConseiller(C), max = Math.max(1, ...R.map(r => r.v)), sans = R.filter(r => !r.v).length;
+  return `${legende([['g-resp', 'Responsable'], ['g-memb', 'Membre']])}<div class="gr-bars">${R.map(r => `<button class="gr-b" data-comqui="${esc(r.n)}" ${tip(r.n, r.v ? [r.resp.length ? 'Responsable : ' + r.resp.map(c => c.nom).join(', ') : '', r.memb.length ? 'Membre : ' + r.memb.map(c => c.nom).join(', ') : ''].filter(Boolean).join('|') : 'Aucune commission')} aria-label="${esc(r.n)} : ${r.resp.length} en responsable, ${r.memb.length} en membre"><span class="n">${esc(r.n)}</span><span class="t">${r.resp.length ? `<i class="g-resp" style="width:${r.resp.length / max * 100}%"></i>` : ''}${r.memb.length ? `<i class="g-memb" style="width:${r.memb.length / max * 100}%"></i>` : ''}</span><b class="${r.v ? '' : 'z'}">${r.v}</b></button>`).join('')}</div>
+    ${sans ? `<p class="hint">${sans} conseiller${sans > 1 ? 's' : ''} sans commission.</p>` : ''}`;
+}
+function grMatrice(C) {
+  const Q = comParConseiller(C).filter(r => r.v);
+  return `${legende([['g-resp', 'Responsable'], ['g-memb', 'Membre']])}<div class="scroll"><table class="gr-mat"><thead><tr><th>Commission</th>${Q.map(q => `<th title="${esc(q.n)}"><span class="avt" style="box-shadow:none">${esc(initiales(q.n))}</span></th>`).join('')}</tr></thead><tbody>${C.map(c => `<tr><td><button class="link-btn" data-comopen="${esc(c.id)}">${esc(c.nom)}</button></td>${Q.map(q => { const r = c.responsable === q.n ? 'Responsable' : (c.membres || []).includes(q.n) ? 'Membre' : ''; return `<td>${r ? `<i class="${r === 'Membre' ? 'g-memb' : 'g-resp'}" ${tip(q.n, r + ' · ' + c.nom)} role="img" aria-label="${esc(q.n)}, ${r}"></i>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function grTaches(C) {
+  const A = C.flatMap(comActs); if (!A.length) return '<p class="hint">Aucune tâche rattachée à une commission.</p>';
+  const R = [...new Set(A.map(a => a.resp || 'À attribuer'))].map(n => { const L = A.filter(a => (a.resp || 'À attribuer') === n); return {n, f: L.filter(a => a.statut === 'Fait').length, c: L.filter(a => a.statut === 'En cours').length, v: L.length, l: L.filter(isLate).length}; }).sort((a, b) => b.v - a.v);
+  const max = Math.max(...R.map(r => r.v)), s = (k, v) => v ? `<i class="${k}" style="width:${v / max * 100}%"></i>` : '';
+  return `${legende([['av-a', 'À faire'], ['av-c', 'En cours'], ['av-f', 'Fait']])}<div class="gr-bars">${R.map(r => { const af = r.v - r.f - r.c; return `<div class="gr-b tl" ${tip(r.n, `${af} à faire, ${r.c} en cours, ${r.f} faite(s)${r.l ? ', ' + r.l + ' en retard' : ''}`)}><span class="n">${esc(r.n)}</span><span class="t">${s('av-a', af)}${s('av-c', r.c)}${s('av-f', r.f)}</span><b>${r.v}</b>${r.l ? `<em class="rouge">${r.l} en retard</em>` : ''}</div>`; }).join('')}</div>`;
+}
+function grActivite(C, mois) {
+  const D = mois.map(m => ({l: m.l, r: C.reduce((s, c) => s + (c.reunions || []).filter(d => d.startsWith(m.k) && d <= todayISO()).length, 0), p: C.reduce((s, c) => s + (c.points || []).filter(x => (x.date || '').startsWith(m.k)).length, 0)}));
+  const max = Math.max(1, ...D.flatMap(d => [d.r, d.p]));
+  return `${legende([['g-pt', 'Points faits'], ['g-reu', 'Réunions']])}<div class="gr-cols" role="img" aria-label="${esc(D.map(d => `${d.l} : ${d.p} points, ${d.r} réunions`).join(' ; '))}">${D.map(d => `<div ${tip(d.l, `${d.p} point${d.p > 1 ? 's' : ''}, ${d.r} réunion${d.r > 1 ? 's' : ''}`)}><span class="c">${[['g-pt', d.p], ['g-reu', d.r]].map(([k, v]) => `<span style="height:${v / max * 100}%">${v === max ? `<b>${v}</b>` : ''}<i class="${v ? k : ''}"></i></span>`).join('')}</span><small>${d.l}</small></div>`).join('')}</div>`;
+}
+function grEtapes(C) {
+  const L = C.filter(c => (c.etapes || []).length).map(c => ({c, n: c.etapes.length, ok: c.etapes.filter(e => e.fait).length})).sort((a, b) => b.ok / b.n - a.ok / a.n); const sans = C.length - L.length;
+  return `<div class="gr-bars">${L.map(x => `<button class="gr-b tc" style="--tc:${typoCol(x.c.type)}" data-comopen="${esc(x.c.id)}" ${tip(x.c.nom, `${x.ok} étape${x.ok > 1 ? 's' : ''} franchie${x.ok > 1 ? 's' : ''} sur ${x.n}`)}><span class="n">${esc(x.c.nom)}</span><span class="t fond">${x.ok ? `<i style="width:${x.ok / x.n * 100}%;background:var(--tc)"></i>` : ''}</span><b>${x.ok}/${x.n}</b></button>`).join('')}</div>${sans ? `<p class="hint">${sans} commission${sans > 1 ? 's' : ''} sans étape définie.</p>` : ''}`;
+}
+// Info-bulle commune aux graphiques (souris et clavier)
+function grTip(e) {
+  const m = e.target.closest && e.target.closest('[data-tip]'); let b = $('gr-tip');
+  if (!m || e.type === 'focusout') { if (b) b.hidden = true; return; }
+  if (!b) { b = document.createElement('div'); b.id = 'gr-tip'; b.setAttribute('role', 'tooltip'); document.body.appendChild(b); }
+  const [h, ...l] = m.dataset.tip.split('|'); b.innerHTML = `<b>${esc(h)}</b>${l.map(x => `<span>${esc(x)}</span>`).join('')}`; b.hidden = false;
+  const r = m.getBoundingClientRect(), x = e.clientX || r.left + r.width / 2; b.style.left = Math.max(8, Math.min(innerWidth - b.offsetWidth - 8, x - b.offsetWidth / 2)) + 'px';
+  b.style.top = (r.top - b.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - b.offsetHeight - 8) + 'px';
+}
+['mouseover', 'focusin', 'focusout'].forEach(k => document.addEventListener(k, grTip));
+addEventListener('scroll', () => { const b = $('gr-tip'); if (b) b.hidden = true; }, {passive: true});
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('[data-comgraph]')) { COMV.view = 'graph'; COMV.page = ''; showPage('commissions'); renderCommissions(); scrollTo(0, 0); return; }
+  const b = e.target.closest && e.target.closest('[data-comqui]'); if (!b) return;
+  COMV.page = '';
+  COMV.view = 'cartes'; COMV.arch = false; COMV.filt = 'toutes'; COMV.type = ''; COMV.q = b.dataset.comqui; $('com-q').value = COMV.q; showPage('commissions'); renderCommissions(); scrollTo(0, 0);
+});
+
 function comTypoActions(C) {
   // temps et actions syndicales rattachés par typologie : nombre de commissions, membres mobilisés, points faits sur 12 mois
   const y = new Date(); y.setFullYear(y.getFullYear() - 1); const lim = y.toISOString().slice(0, 10);
@@ -1152,7 +1309,7 @@ function comTypoActions(C) {
 }
 function renderCommissions() {
   const pg = $('com-page'), cpc = COMV.page && comById(COMV.page);
-  ['#page-commissions > .page-head', '#com-viz', '#page-commissions .com-bar', '#com-list', '#com-grid'].forEach(q => { const x = document.querySelector(q); if (x) x.style.display = cpc ? 'none' : ''; });
+  ['#page-commissions > .page-head', '#com-viz', '#page-commissions .com-bar', '#com-types', '#com-list', '#com-grid', '#com-stats'].forEach(q => { const x = document.querySelector(q); if (x) x.style.display = cpc ? 'none' : ''; });
   if (pg) {
     if (cpc) { const ae = document.activeElement; if (ae && pg.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type === 'text'))) return; pg.innerHTML = comPage(cpc); return; }
     pg.innerHTML = '';
@@ -1162,66 +1319,41 @@ function renderCommissions() {
   const nArchC = S.commissions.filter(c => c.archive).length;
   const ab = document.querySelector('[data-comarchview]'); if (ab) { ab.hidden = !nArchC && !COMV.arch; ab.classList.toggle('on', COMV.arch); ab.innerHTML = `<i class="ti ti-archive"></i>${COMV.arch ? 'Commissions en cours' : 'Archives (' + nArchC + ')'}`; }
   const all = S.commissions.filter(c => COMV.arch ? c.archive : !c.archive).sort((a, b) => (pointDuMois(a) - pointDuMois(b)) || String(a.nom).localeCompare(b.nom));
-  const view = COMV.view || (all.length > 6 ? 'liste' : 'cartes');
+  const view = COMV.view || 'cartes';
   const q = COMV.q.toLowerCase();
-  const list = all.filter(c => (!COMV.type || (c.type || 'Non classé') === COMV.type) && (COMV.filt !== 'afaire' || !pointDuMois(c)) && (!q || [c.nom, c.responsable, ...(c.membres || [])].join(' ').toLowerCase().includes(q)));
+  const cats = [...TYPOS, TYPO_NC].map(([k, col]) => ({k, col, n: all.filter(c => (c.type || 'Non classé') === k).length})).filter(x => x.n);
+  if (COMV.type && !cats.some(x => x.k === COMV.type)) COMV.type = '';
+  const list = all.filter(c => (!COMV.type || (c.type || 'Non classé') === COMV.type) && (COMV.arch || COMV.filt !== 'afaire' || !pointDuMois(c)) && (!q || [c.nom, c.responsable, c.objectif, ...(c.membres || [])].join(' ').toLowerCase().includes(q)));
+  $('com-types').innerHTML = cats.length > 1 ? `<button data-comtype="" class="${COMV.type ? '' : 'on'}" aria-pressed="${!COMV.type}">Tous les domaines <span>${all.length}</span></button>` + cats.map(x => `<button data-comtype="${esc(x.k)}" class="${COMV.type === x.k ? 'on' : ''}" aria-pressed="${COMV.type === x.k}"><i style="background:${x.col}"></i>${esc(x.k)} <span>${x.n}</span></button>`).join('') : '';
   document.querySelectorAll('[data-comview]').forEach(b => b.classList.toggle('on', b.dataset.comview === view));
-  document.querySelectorAll('[data-comfilt]').forEach(b => b.classList.toggle('on', b.dataset.comfilt === COMV.filt));
+  document.querySelectorAll('.com-bar [data-comfilt]').forEach(b => b.classList.toggle('on', b.dataset.comfilt === COMV.filt));
   const aFaire = all.filter(c => !pointDuMois(c)).length;
-  const fb = document.querySelector('[data-comfilt="afaire"]'); if (fb) fb.textContent = 'Point du mois à faire (' + aFaire + ')';
+  const fb = document.querySelector('.com-bar [data-comfilt="afaire"]'); if (fb) { fb.textContent = 'Point à faire (' + aFaire + ')'; fb.parentNode.hidden = COMV.arch; }
+  const vide = '<div class="card"><p class="empty">' + (all.length ? 'Aucune commission ne correspond à ces filtres.' : 'Aucune commission. Ajoutez-en une avec son responsable et ses membres.') + '</p></div>';
+  if (view === 'graph') { $('com-list').innerHTML = $('com-grid').innerHTML = $('com-types').innerHTML = ''; return; }
   if (view === 'liste') {
     $('com-grid').innerHTML = '';
-    $('com-list').innerHTML = list.length ? `<div class="card table-wrap"><table class="com-table"><thead><tr><th>Commission</th><th class="hide-sm">Responsable</th><th class="hide-sm">Membres</th><th>Réunion</th><th class="hide-sm">Échéance</th><th>Point ${moisNom()}</th><th class="hide-sm">Dernier point</th><th></th></tr></thead><tbody>
-      ${list.map(c => comRow(c, t) + (COMV.open === c.id ? `<tr class="com-open"><td colspan="8">${comCard(c, t)}</td></tr>` : '')).join('')}</tbody></table></div>`
-      : '<div class="card"><p class="empty">' + (all.length ? 'Aucune commission ne correspond.' : 'Aucune commission. Ajoutez-en une avec son responsable et ses membres.') + '</p></div>';
+    $('com-list').innerHTML = list.length ? `<div class="card table-wrap"><table class="com-table"><thead><tr><th>Commission</th><th class="hide-sm">Équipe</th><th class="hide-sm">Tâches</th><th class="hide-sm">Réunion</th><th class="hide-sm">Échéance</th><th class="hide-sm">Dernier point</th><th>Point de ${moisNom()}</th></tr></thead><tbody>${list.map(c => comRow(c, t)).join('')}</tbody></table></div>` : vide;
     return;
   }
   $('com-list').innerHTML = '';
-  $('com-grid').innerHTML = list.map(c => comCard(c, t)).join('') || '<div class="card"><p class="empty">' + (all.length ? 'Aucune commission ne correspond.' : 'Aucune commission. Ajoutez-en une avec son responsable et ses membres.') + '</p></div>';
+  const g = $('com-grid'), cle = [COMV.arch, COMV.filt, COMV.type].join('|'); g.classList.toggle('anim', g.dataset.cle !== cle); g.dataset.cle = cle;
+  g.innerHTML = list.map((c, i) => comCard(c, t, i)).join('') || vide;
 }
 // Tâches d'une commission : ce sont des actions (collection actions, champ commission = id), comptées dans l'onglet Actions.
 const comActs = c => S.actions.filter(a => a.commission === c.id && !a.archive);
-function comTasks(c, t) {
-  const L = actSort(comActs(c)).sort((a, b) => (a.statut === 'Fait') - (b.statut === 'Fait'));
-  if (!L.length) return '';
-  const ouv = L.filter(a => a.statut !== 'Fait').length;
-  return `<div class="com-note"><small>Tâches : ${ouv} en cours sur ${L.length}</small><ul class="com-tasks">${L.map(a => `<li><button class="link-btn" data-edit="actions" data-id="${esc(a.id)}" style="${a.statut === 'Fait' ? 'text-decoration:line-through;color:var(--text-muted)' : ''}">${esc(a.titre)}</button><span class="tl-sub">${esc(a.resp || 'sans responsable')} · <span style="color:${isLate(a) ? 'var(--red)' : 'inherit'}">${a.echeance ? esc(fmtShort(a.echeance)) : 'sans échéance'}</span></span><button class="badge ${statBadgeA(a.statut)}" style="border:none;cursor:pointer;font:inherit;font-size:11px" data-cycle="${esc(a.id)}" title="Changer le statut">${esc(a.statut)}</button></li>`).join('')}</ul></div>`;
-}
-function comCard(c, t) {
-  {
-    const done = pointDuMois(c);
-    const reu = [...(c.reunions || [])].sort();
-    const next = reu.find(d => d >= t);
-    const last = (c.points || [])[0];
-    const lateE = c.echeance && c.echeance < t;
-    return `<article class="com-card ${done ? '' : 'late'}">
-      <div style="display:flex;justify-content:space-between;gap:8px 10px;align-items:flex-start;flex-wrap:wrap">
-        <div><h3><button class="link-btn" data-comopen="${esc(c.id)}">${esc(c.nom)}</button></h3><div class="com-resp">Responsable : ${esc(c.responsable || 'à désigner')}</div></div>
-        <span class="badge ${done ? 'badge-green' : 'badge-red'}">${done ? 'Point de ' + moisNom() + ' fait' : 'Point de ' + moisNom() + ' à faire'}</span>
-      </div>
-      <div class="chips">${(c.membres || []).map(m => `<span class="chip">${esc(m)}</span>`).join('') || '<span class="tl-sub">Aucun membre inscrit</span>'}</div>
-      <div class="com-dates">
-        <div><small>Prochaine réunion</small><b>${next ? esc(fmtD(next)) : '—'}</b></div>
-        <div><small>Échéance${c.echeanceObjet ? ' : ' + esc(c.echeanceObjet) : ''}</small><b style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtD(c.echeance)) : '—'}</b></div>
-      </div>
-      ${c.archive ? `<div class="com-note"><small>Archivée le ${esc(fmtD(c.archiveLe))} · bilan</small>${esc(c.bilan || 'Pas de bilan saisi.')}</div>` : ''}
-      ${recoupeOf(c).length ? recoupeHTML(recoupeOf(c)) : ''}
-      <div class="com-note"><small>${last ? 'Point du ' + esc(fmtD(last.date)) : 'Avancement'}</small>${esc(last ? last.texte : (c.avancement || 'Pas encore de point.'))}</div>
-      ${(c.points || []).length > 1 || reu.length ? `<details class="points"><summary>Historique : ${(c.points || []).length} point(s), ${reu.length} réunion(s)</summary><ul>
-        ${(c.points || []).slice(1).map(p => `<li><b>${esc(fmtD(p.date))}</b> · ${esc(p.texte)}</li>`).join('')}
-        ${reu.map(d => `<li style="display:flex;justify-content:space-between;align-items:center">Réunion du ${esc(fmtD(d))}<button class="odj-del" data-creudel="${esc(c.id)}|${esc(d)}" title="Retirer cette réunion">✕</button></li>`).join('')}
-      </ul></details>` : ''}
-      ${comTasks(c, t)}
-      <div class="com-foot">
-        <button class="btn btn-sm" data-comopen="${esc(c.id)}"><i class="ti ti-layout-sidebar-right"></i>Ouvrir</button>
-        <button class="btn btn-sm btn-primary" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>
-        <button class="btn btn-sm" data-creu="${esc(c.id)}"><i class="ti ti-calendar-plus"></i>Réunion</button>
-        ${c.archive ? '' : `<button class="btn btn-sm" data-ctache="${esc(c.id)}"><i class="ti ti-checkbox"></i>Tâche</button>`}
-        <button class="btn btn-sm" data-edit="commissions" data-id="${esc(c.id)}"><i class="ti ti-pencil"></i>Modifier</button>
-        ${c.archive ? `<button class="btn btn-sm" data-comunarch="${esc(c.id)}"><i class="ti ti-archive-off"></i>Réactiver</button>` : `<button class="btn btn-sm" data-comarch="${esc(c.id)}"><i class="ti ti-archive"></i>Archiver</button>`}
-      </div>
-    </article>`;
-  }
+function comCard(c, t, i) {
+  const done = pointDuMois(c), last = (c.points || [])[0], next = comNext(c, t), et = c.etapes || [], ok = et.filter(e => e.fait).length;
+  const ta = comActs(c).filter(a => a.statut !== 'Fait'), late = ta.filter(isLate).length, obj = comObj(c), txt = c.archive ? c.bilan : last ? last.texte : c.avancement;
+  const date = next ? {l: 'Réunion', d: next} : c.echeance ? {l: 'Échéance', d: c.echeance} : null;
+  return `<article class="com-card tc" style="--tc:${typoCol(c.type)};--i:${Math.min(i || 0, 12)}" data-comopen="${esc(c.id)}">
+    <div class="cc-h"><span class="tc-ic"><i class="ti ti-${typoIc(c.type)}"></i></span><span class="tc-lbl">${esc(c.type || 'Non classé')}</span>
+      ${c.archive ? `<button class="btn btn-sm" data-comunarch="${esc(c.id)}"><i class="ti ti-archive-off"></i>Réactiver</button>` : done ? '<span class="cc-ok"><i class="ti ti-check"></i>Point fait</span>' : `<button class="cc-pt" data-cpoint="${esc(c.id)}" title="Le point de ${moisNom()} n'est pas fait"><i class="ti ti-message-2"></i>Faire le point</button>`}</div>
+    <div><h3><button data-comopen="${esc(c.id)}">${esc(c.nom)}</button></h3>${obj ? `<p class="cc-o">${esc(obj)}</p>` : ''}</div>
+    ${txt && txt !== obj ? `<p class="cc-l"><b>${c.archive ? 'Bilan' : last ? esc(fmtShort(last.date)) : 'Avancement'}</b> · ${esc(txt)}</p>` : ''}
+    ${et.length ? `<div class="cc-e" title="Étapes clés franchies"><span>${et.map((e, k) => `<i class="${k < ok ? 'ok' : ''}"></i>`).join('')}</span>${ok}/${et.length} étape${et.length > 1 ? 's' : ''}</div>` : ''}
+    <div class="cc-f">${avatars(c, 5)}<div class="r">${c.archive ? `archivée le ${esc(fmtD(c.archiveLe))}` : `${date ? `<b class="${date.d < t ? 'rouge' : ''}">${date.l} ${esc(fmtShort(date.d))}</b>` : ''}${ta.length ? `${ta.length} tâche${ta.length > 1 ? 's' : ''}${late ? `, <span class="rouge">${late} en retard</span>` : ''}` : 'aucune tâche'}`}</div></div>
+  </article>`;
 }
 
 function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); renderDrive(); chatBubble(); applyBureau(); syncAdhPublic(); }
@@ -1255,7 +1387,7 @@ const FORMS = {
     {k: 'nom', l: 'Nom de la commission', req: 1}, {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'responsable', l: 'Responsable', type: 'select', opts: respOpts()},
     {k: 'membres', l: 'Membres', type: 'multi', opts: respOpts().filter(Boolean)},
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceObjet', l: 'Objet de l\'échéance'},
-    {k: 'whatsapp', l: 'Lien du groupe WhatsApp de la commission (facultatif)', type: 'url'},
+
     {k: 'avancement', l: 'Avancement ou remarques', type: 'textarea'}],
     blank: () => ({nom: '', type: '', responsable: '', membres: [], echeance: '', echeanceObjet: '', avancement: '', reunions: [], points: []})},
   membres: {title: 'Membre du CA', fields: () => [
@@ -1349,7 +1481,9 @@ function caCur() {
   return nc;
 }
 const caPrev = c => caSorted().filter(x => x.date && x.date < c.date).slice(-1)[0];
-const caNum = c => { const m = String(c.label || '').match(/(\d+)/); return m ? +m[1] : 0; };
+const caNum = c => { const m = String(c.label || '').match(/#\s*(\d+)|\b(?:CA|N°)\s*(\d{1,2})\b/i); return m ? +(m[1] || m[2]) : 0; };
+// numéro du prochain CA : la numérotation repart à 1 chaque année
+const caMax = () => { const L = S.conseils.filter(c => caNum(c)), an = L.map(c => (c.date || '').slice(0, 4)).sort().pop(); return Math.max(0, ...L.filter(c => !c.date || c.date.slice(0, 4) === an).map(caNum)); };
 const quorumOf = c => {
   const vot = membresTri().filter(m => m.votant !== false);
   const total = vot.filter(m => PRES.includes(c.presence[m.id])).length;
@@ -1423,13 +1557,16 @@ function renderConseils() {
   const li0 = c => `<button class="ca-li ${!isAG && cur && c.id === cur.id ? 'on' : ''}" data-ca="${esc(c.id)}"><span><b>${esc(c.label)}</b><small>${c.date ? esc(fmtD(c.date)) : 'Date à fixer'}${c.heure ? ' · ' + esc(c.heure) : ''}</small></span>${caBadge(c)}</button>`;
   const li = c => c._ag ? agLi(c) : li0(c);
   $('ca-list').innerHTML = ((up2.length ? '<div class="ca-sep">À venir</div>' + up2.map(li).join('') : '<div class="ca-sep">À venir</div><p class="empty" style="padding:4px 12px 10px">Aucune réunion à venir.</p>') +
-    (past2.length ? '<div class="ca-sep">Passées</div>' + past2.map(li).join('') : ''));
+    (past2.length ? '<div class="ca-sep">Passées</div>' + [...new Set(past2.map(c => c.date.slice(0, 4)))].map((an, i) => { const L = past2.filter(c => c.date.startsWith(an)), sel = isAG ? agCur() && agCur().id : cur && cur.id;
+      const o = (UI.ans || {})[an] !== undefined ? UI.ans[an] : i === 0 || L.some(c => c.id === sel); return `<details class="ca-an" data-an="${an}" ${o ? 'open' : ''}><summary><i class="ti ti-chevron-right"></i>${an}<span>${L.length}</span></summary>${L.map(li).join('')}</details>`; }).join('') : ''));
   const det = $('ca-detail'), ae = document.activeElement;
   if (ae && det.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   if (isAG) { if (!$('ag-detail')) det.innerHTML = '<div id="ag-detail"></div>'; renderAG(); return; }
   if (cur && autoReprise(cur)) return;
   det.innerHTML = cur ? caDetail(cur) : '<div class="card"><p class="empty">Aucun conseil. Synchronisez l\'agenda SA13 ou créez un conseil.</p></div>';
 }
+
+document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('.ca-an>summary'); if (s) (UI.ans = UI.ans || {})[s.parentNode.dataset.an] = !s.parentNode.open; });
 
 function caDetail(c) {
   const steps = [['odj', '1. Ordre du jour', c.odjEnvoyeLe ? 'envoyé' : ''], ['seance', '2. Séance', ''], ['cr', '3. Compte rendu', c.crEnvoyeLe ? 'envoyé' : '']];
@@ -1626,7 +1763,7 @@ function crData(c) {
   L.push('Prochaine séance : ' + (next ? next.label + ' le ' + fmtLong(next.date) + (horaire(next) ? ', ' + horaire(next) : '') + (next.lieu ? ', ' + next.lieu : '') : 'date à fixer'));
   return L.filter(x => x !== null).join('\n');
 }
-const crModeles = () => caSorted().filter(c => c.crArchive && (c.cr || '').trim().length > 300).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+const crModeles = () => caSorted().filter(c => c.crArchive && (c.cr || '').trim().length > 300).sort((x, y) => (y.date || '').localeCompare(x.date || '')).filter((c, i) => i < 12 || c.crModele);
 const MODELE_CR_DEFAUT = {id: '', label: 'CR n° 22 du 11/12/2026 (modèle par défaut)', cr: "SYNDICAT DES ARCHITECTES DES BOUCHES-DU-RHÔNE [SA13]\n\nCOMPTE-RENDU DE CONSEIL D'ADMINISTRATION\n\nSéance N° 22 – 11/12/2026 – 12h00 à 14h00\n\nNote à l’attention des conseillers-ères\n\nLes absences et les retards empêchent le CA de délibérer valablement et bloquent ses décisions.\n\nVous êtes invité-e à être présent-e à l’heure.\n\nComposition et quorum\n\nNom / Fonction | Présent(e) | Absent(e)\nOlivier ARMAND – Président | ☒ | ☐\nAndré BATTESTI – Conseiller | ☐ | ☒\nAudrey BECCARIA – Vice-Présidente | ☒ | ☐\nÉric CHEVALIER – Vice-Président | ☒ | ☐\nClément FORVIEUX – Secrétaire général | ☒ | ☐\nAntoine LALLEMENT – Vice-Président | ☐ | ☒\nOdile GRANDE – Trésorière | ☒ | ☐\nPhilippe BERBERSARKISSIAN – Conseiller | ☒ | ☒\nPierre COULET – Conseiller | ☐ | ☒\nLouiza FERGANI – Secrétaire adjointe | ☒ | ☐\nMarc MONIER – Conseiller | ☒ | ☐\nSimon PARRILLA – Conseiller | ☐ | ☒\nKevin ROCCARO – Conseiller | ☐ | ☒\nAnaïs (non-votant) | ☒ | ☐\nPrésents : 9 | Total votants : 8 / 13\n\n12h30 : début de séance et présence de Olivier, Marc, Odile, Louiza, Audrey, Philippe, Anaïs.\n\n12h45 : arrivée de Clément Forvieux\n\nOrdre du jour\n\n1. Retour sur le groupe de travail Acteurs de la commande publique avec la FBTP\n\n2. Réflexion tour de table des conseillers\n\n3. Planification des événements 2027\n\n4. Organisation de l'AGE\n\n5. Point SDA\n\n6. Points à inscrire au prochain CA\n\n7. Questions diverses\n\nDésignation du facilitateur et du greffier\n\nFacilitateur de séance : Philippe BERBERSARKISSIAN\n\nGreffier : Louiza FERGANI\n\nValidation du dernier compte-rendu de CA\n\nLe compte-rendu de la séance précédente est validé sans modification\n\nPour : 7 | Contre : 0 | Abstentions : 1\n\nPoint 1 - Retour sur le groupe de travail Acteurs de la commande publique avec la FBTP\n\nLe sujet est la facturation en marché public via Chorus Pro.\n\nOlivier et Louiza ont assisté à cette deuxième réunion le 9 décembre avec la Fédération du Bâtiment.\n\nÉtaient également présents : des représentants de la métropole, de la région, du département et d'Euroméditerranée (maîtrise d'ouvrage), trois représentants d'entreprises et la FBTP.\n\nLe but de ces réunions est l'élaboration d’un guide des bonnes pratiques et d’un modèle d'état d'acompte.\n\nLe formateur spécialiste de Chorus Pro a rappelé les points suivants :\n\n- Chorus Pro est un outil de suivi de paiement et non de facturation. L'entreprise dépose un état d'avancement (et non une facture) ; le maître d'œuvre le valide et dépose son certificat de paiement ; seul ce certificat parvient au maître d'ouvrage.\n\n- Les retards de paiement ne proviennent pas de la plateforme mais de pratiques inadaptées : délais non respectés, factures envoyées par mail hors Chorus, confusion entre état d'avancement et facture.\n\n- Le maître d'ouvrage doit récupérer manuellement la facture de l'entreprise dans un répertoire spécifique ; ce n'est pas automatique.\n\n- La seule facture en marché public est le DGD (décompte général définitif), qui fige le paiement.\n\nPosition d'Olivier : appliquer simplement les règles à chaque maillon de la chaîne. Le maître d'œuvre dispose de 7 jours pour traiter l'état d'acompte et doit s'en tenir à son rôle.\n\nPosition des maîtres d'ouvrage : volonté unanime d'interdire le traitement de factures hors Chorus, afin de sécuriser les délais contractuels et d'éviter le paiement d'intérêts moratoires.\n\nConsensus : les maîtres d'ouvrage présents s'engagent à participer à l'élaboration de deux livrables :\n\n- un guide des bonnes pratiques, diffusé aux maîtres d'ouvrage publics, aux architectes et aux entreprises\n\n- un modèle d'état d'acompte commun (fichier Excel) pour l'ensemble des maîtres d'ouvrage publics du département 13.\n\nLa prochaine réunion du groupe de travail est prévue début février, sur le même sujet, avec un focus sur les solutions concrètes pour fiabiliser le processus.\n\nPas de vote pour ce point qui est informatif\n\nPoint 2 - Réflexion tour de table des conseillers\n\nAudrey : Poursuite du travail avec Anaïs sur la communication et la sollicitation des adhérents sur les visites de chantiers. Elle souhaite poursuivre la question des partenariats pour la formation.\n\nOlivier : Le syndicat participe désormais au bureau de l'ALEC en tant que secrétaire. L'enjeu est de veiller à ce que l'ALEC ne déborde pas sur la prescription et ne délivre pas de prix moyens aux prestations (distorsion de concurrence). Des éléments écrits (données, idées, positions) doivent être produits pour les réunions du bureau de l'ALEC.\n\nÉric : A indiqué ne pas porter d’action spécifique mais s’est déclaré compétent sur la rénovation énergétique. Il se propose d'épauler Olivier sur l'ALEC.\n\nClément :\n\nMarc : Propose d'être présent dans des instances institutionnelles et d'endosser des mandats pour faire évoluer les pratiques professionnelles. Il a également proposé d’élargir la prospection auprès des entreprises et de créer des animations pour les adhérents existants.\n\nPhilippe : Annonce laisser sa place au coworking. Il souhaite porter des points syndicaux (permis de construire, relation avec la ville) et finaliser la publication du livre sur la revitalisation des centres-villes avec le club de l'immobilier dont il suit les commissions.\n\nDécision prise : mise en place d'un tour de table des conseillers à chaque CA à partir de janvier 2027, présenté comme un levier de responsabilisation et permettant à chacun de faire le point régulièrement sur l’avancement d’une action qu’il porte.\n\nIl est re précisé qu'un CA sur deux doit être un CA -Atelier de travail collaboratif pour la production d'un texte sur une ou plusieurs actions en cours.\n\nPoint 3 – Planification des événements 2027\n\nLe calendrier 2027 est à construire dès janvier (vœux, événements partenaires, visites de chantier, brunchs, formations).\n\nLa trésorière insiste sur la nécessité d'être « moteur » dès le début d'année pour fidéliser partenaires et adhérents existants. Les événements sont perçus comme essentiels au maintien du réseau.\n\nAudrey s’est proposée pour réfléchir, en début d’année, à un calendrier d’événements avec les partenaires existants pour le premier trimestre ou semestre 2027.\n\nPas de vote.\n\nPoint 4 – Organisation de l’AGE\n\nOdile présentera l'état financier arrêté au 30 novembre. Un rendez-vous avec le comptable a eu lieu mercredi 9 décembre. Le déficit est estimé à environ 12 000 euros.\n\nClément s'occupera de l'émargement et de la gestion des procurations.\n\nMise en place de la salle vers 17h30.\n\nPoint 5 – Point SDA\n\nAucun membre du CA de la SDA n'est venu en fin de séance.\n\nPoint 6 – Points à inscrire au prochain CA\n\n- Construction du calendrier d'événements 2027 (vœux, événements partenaires, visites de chantier, brunchs, formations)\n\n- Premier tour de table des conseillers (dès janvier 2027\n\n- 50 ans de la loi sur l'architecture en 2027\n\nPoint 7 – Questions diverses\n\nTableau de suivi des décisions et des actions\n\nCe tableau devra être lu en ouverture de chaque séance. Anaïs le mettra à jour avant chaque CA.\n\nN° | Décision / Action | Responsable | Échéance | Statut\n1 | Mezzanine : calculer la clause d’indexation et préparer l’avenant de la convention pour mise en place en janvier 2027. | Odile/anaïs | ☒ À faire ☐ En cours ☐ Fait\n2 | Organiser une rencontre avec la FBTP pour le 18 mars 2027 ; lancer un groupe de travail restreint. | Clément | Au plus tôt | ☒ À faire ☐ En cours ☐ Fait\n3 | Architecte de copropriétés : Rencontrer les représentants des copropriétés et syndics ; préciser missions, financements et responsabilités. | Olivier | ☒ À faire ☐ En cours ☐ Fait\n4 | Révision du scan 3D (800 à 1 500 €) et de la tablette (120 €) | Dès trésorerie disponible | ☒ À faire ☐ En cours ☐ Fait\n5 | Renvoi du flyer partenariat aux adhérents | Anaïs | Au plus tôt | ☒ À faire ☐ En cours ☐ Fait\n6 | Questionnaire adhérents : Partager le formulaire pour relecture, le finaliser puis le diffuser. | Anaïs | Diffuser au CA mais pas de retour donc pas diffuser | ☒ À faire ☐ En cours ☐ Fait\n7 | 50 ans de la loi sur l’architecture en 2027. À mettre à l’ordre du jour d’un prochain CA | CA | ☒ À faire ☐ En cours ☐ Fait\n8 | Dossier assurance pour les vélux et cheneau suite aux intempéries de juillet | Philippe | Délais de 30 jours à compter du 29/10/26 | ☒ À faire ☐ En cours ☐ Fait\n9 | Prendre rendez-vous avec l’UNSFA | Odile / Olivier | 21/12/26 | ☐ À faire ☒ En cours ☐ Fait\n10 | Élaboration d’un guide de bonnes pratiques et modèle d’état d’acompte avec le groupe de travail FBTP | Olivier/clément/Louiza | En cours | ☐ À faire ☒ En cours ☐ Fait\n11 | Sondage sur les relations avec les architectes conseil du CAUE à faire et diffuser aux adhérents | ☐ À faire ☐ En cours ☒ Fait\n12 | Mettre en place le calendrier des événements 2027 | CA | 15/01/2027 | ☒ À faire ☐ En cours ☐ Fait"};
 const crModele = () => crModeles().find(c => c.crModele) || MODELE_CR_DEFAUT;
 const BOX = (on) => on ? '☒' : '☐';
@@ -1870,7 +2007,7 @@ async function syncCal() {
 
 function caForm(c) {
   const isNew = !c;
-  const max = Math.max(0, ...S.conseils.map(caNum));
+  const max = caMax();
   const base = c || normCA({id: uid(), label: 'CA #' + (max + 1), date: '', heure: '12h00', heureFin: '14h00', lieu: SIEGE, source: 'manuel', odj: defaultOdj()});
   openDialog(isNew ? 'Nouvelle réunion' : 'Modifier · ' + base.label,
     `${isNew ? '<label>Type de réunion<select class="inp" id="f-ctype"><option value="CA">Conseil d\'administration (CA)</option><option value="AGO">Assemblée générale ordinaire (AG)</option><option value="AGE">Assemblée générale extraordinaire (AGE)</option></select></label>' : ''}<div class="row"><label>Intitulé<input class="inp" id="f-cl" required></label><label>Date<input class="inp" type="date" id="f-cd"></label></div>
@@ -1899,7 +2036,7 @@ function caForm(c) {
 
 function conseilClick(t) {
   const caB = t.closest('[data-ca]');
-  if (caB) { setKind('ca'); UI.ca = caB.dataset.ca; try { localStorage.setItem(LS + '-ca', UI.ca); } catch (e) {} UI.draft = {}; showPage('conseils'); renderConseils(); return true; }
+  if (caB) { setKind('ca'); UI.ca = caB.dataset.ca; const cs = S.conseils.find(x => x.id === UI.ca); if (cs && cs.crArchive) { if (UI.step !== 'cr') UI.stepAuto = true; UI.step = 'cr'; } else if (UI.stepAuto) { UI.step = 'odj'; UI.stepAuto = false; } try { localStorage.setItem(LS + '-ca', UI.ca); } catch (e) {} UI.draft = {}; showPage('conseils'); renderConseils(); return true; }
   const c = caCur(); if (!c) return false;
   const stp = t.closest('[data-step]');
   if (stp) { UI.step = stp.dataset.step; try { localStorage.setItem(LS + '-step', UI.step); } catch (e) {} renderConseils(); return true; }
@@ -2215,7 +2352,7 @@ function voirCR(d, onDel) {
 
 /* Conseils : un ancien CR crée un conseil archivé (ou complète le conseil de même date resté sans CR) */
 function importerCRConseil() {
-  const max = Math.max(0, ...S.conseils.map(caNum));
+  const max = caMax();
   openDialog('Ajouter un ancien compte rendu de CA', impChamps('N° ou intitulé', 'CA #' + max) + '<p class="hint">Le compte rendu est rangé comme archive : il sert de modèle et n\'entre pas dans les alertes de validation.</p>', 'Ajouter', () => {
     const v = impLire(); if (!impValide(v)) return false;
     const same = S.conseils.map(normCA).find(c => c.date === v.date && !String(c.cr || '').trim());
@@ -2281,7 +2418,6 @@ function renderCRAG() {
 const comById = id => S.commissions.find(x => x.id === id);
 const membreNom = n => S.membres.find(m => m.nom === n) || null;
 const telIntl = t => { let d = String(t || '').replace(/[^\d+]/g, ''); if (d.startsWith('00')) d = '+' + d.slice(2); if (/^0\d{9}$/.test(d)) d = '+33' + d.slice(1); return d; };
-const waLink = (txt, tel) => 'https://wa.me/' + (tel ? telIntl(tel).replace('+', '') : '') + '?text=' + encodeURIComponent(txt);
 const smsLink = (tel, txt) => 'sms:' + telIntl(tel) + '?&body=' + encodeURIComponent(txt);
 const tacheMsg = (a, c) => `Bonjour ${String(a.resp || '').split(' ')[0]},\n\nUne tâche de la commission « ${c.nom} » t'est attribuée dans l'intranet SA13 :\n- ${a.titre}${a.echeance ? '\n- Échéance : ' + fmtD(a.echeance) : ''}${a.urgence && a.urgence !== 'Normale' ? '\n- Urgence : ' + a.urgence : ''}\n\nMerci de mettre à jour son statut dans l'intranet quand c'est fait.\n\n${ME.name || 'Le SA13'}`;
 const tacheSms = (a, c) => `SA13 · Commission ${c.nom} : « ${a.titre} »${a.echeance ? ' pour le ' + fmtD(a.echeance) : ''}. Merci de mettre à jour l'intranet quand c'est fait.`;
@@ -2296,56 +2432,68 @@ function comHisto(c) {
   return ev.filter(e => e.d && e.d <= todayISO()).sort((a, b) => b.d.localeCompare(a.d));
 }
 function comPage(c) {
-  const t = todayISO(), reu = [...(c.reunions || [])].sort(), passees = reu.filter(d => d < t).reverse(), avenir = reu.filter(d => d >= t);
-  const crOf = d => (c.crs || []).find(x => x.date === d);
-  const parts = [...new Set([c.responsable, ...(c.membres || [])].filter(Boolean))];
-  const et = [...(c.etapes || [])].sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
-  const acts = actSort(S.actions.filter(a => a.commission === c.id && !a.archive)).sort((a, b) => (a.statut === 'Fait') - (b.statut === 'Fait'));
-  const histo = comHisto(c), done = pointDuMois(c);
+  const t = todayISO(), reu = [...(c.reunions || [])].sort(), avenir = reu.filter(d => d >= t);
+  const parts = comParts(c), done = pointDuMois(c), last = (c.points || [])[0], id = esc(c.id);
+  const et = [...(c.etapes || [])].sort((a, b) => (!!b.fait - !!a.fait) || String(a.date || '9999').localeCompare(String(b.date || '9999'))), etOk = et.filter(e => e.fait).length, suiv = et.find(e => !e.fait);
+  const acts = actSort(comActs(c)), ouv = acts.filter(a => a.statut !== 'Fait'), nLate = ouv.filter(isLate).length;
   const opts = [...parts, ...membresTri().map(m => m.nom).filter(n => !parts.includes(n))];
   const tel = n => (membreNom(n) || {}).tel, mail = n => (membreNom(n) || {}).email;
-  return `<div class="cp-head">
-    <button class="btn btn-sm" data-comback><i class="ti ti-arrow-left"></i>Toutes les commissions</button>
-    <div class="cp-title"><h2>${esc(c.nom)}</h2><div class="tl-sub">Responsable : ${esc(c.responsable || 'à désigner')}${c.type ? ' · ' + esc(c.type) : ''}${c.archive ? ' · archivée' : ''}</div></div>
-    <div class="toolbar"><span class="badge ${done ? 'badge-green' : 'badge-red'}">Point de ${moisNom()} ${done ? 'fait' : 'à faire'}</span>
-      <button class="btn btn-sm btn-primary" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>
-      <button class="btn btn-sm" data-edit="commissions" data-id="${esc(c.id)}"><i class="ti ti-pencil"></i>Modifier</button>
-      ${c.whatsapp ? `<a class="btn btn-sm" href="${esc(c.whatsapp)}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i>Groupe WhatsApp</a>` : ''}
-      <a class="btn btn-sm" href="${esc(waLink(comPartage(c)))}" target="_blank" rel="noopener" title="Ouvre WhatsApp avec le dernier point et les tâches en cours : choisissez le groupe puis envoyez"><i class="ti ti-share"></i>Partager sur WhatsApp</a></div>
-  </div>
+  const jour = d => `<span class="d"><b>${+d.slice(8, 10)}</b><small>${esc(new Date(d + 'T12:00').toLocaleDateString('fr-FR', {month: 'short'}).replace('.', ''))}</small></span>`;
+  // réunions et comptes rendus réunis dans une seule liste, du plus récent au plus ancien
+  const dates = [...new Set([...reu, ...(c.crs || []).map(x => x.date).filter(Boolean)])].filter(d => d < t).sort().reverse(), nR = COMV.toutR ? dates.length : 5;
+  const crs = d => (c.crs || []).filter(x => x.date === d);
+  const COL = [['À faire', 'var(--hint)', 'Commencer', 'player-play'], ['En cours', '#E39A1B', 'Terminer', 'check'], ['Fait', '#2E7D4F', 'Rouvrir', 'rotate']];
+  const stOf = a => COL.some(k => k[0] === a.statut) ? a.statut : 'À faire';
+  const tache = (a, k) => `<div class="kb-it ${k[0] === 'Fait' ? 'fait' : ''}" draggable="true" data-kb="${esc(a.id)}"><button class="t" data-edit="actions" data-id="${esc(a.id)}" title="Modifier la tâche">${esc(a.titre)}</button>${a.urgence === 'Haute' && k[0] !== 'Fait' ? '<span class="badge badge-red" style="margin-top:6px">Urgent</span>' : ''}
+    ${k[0] === 'Fait' ? `<div class="kb-m"><label>${a.resp ? avatar(a.resp, a.resp === c.responsable) : ''}${esc(a.resp || '')}${a.faitLe ? ' · ' + esc(fmtShort(a.faitLe)) : ''}</label></div>` : `<div class="kb-m"><label title="Attribuée à">${a.resp ? avatar(a.resp, a.resp === c.responsable) : '<span class="avt vide">?</span>'}<select data-cpresp="${esc(a.id)}" aria-label="Attribuée à"><option value="">À attribuer</option>${(a.resp && !opts.includes(a.resp) ? [a.resp, ...opts] : opts).map(n => `<option ${n === a.resp ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label title="Échéance"><i class="ti ti-calendar"></i><input type="date" value="${esc(a.echeance || '')}" data-cpech="${esc(a.id)}" aria-label="Échéance" class="${isLate(a) ? 'late' : ''}"></label></div>`}
+    <div class="kb-f">${a.resp && k[0] !== 'Fait' ? `<button class="icon-btn" data-cpmail="${esc(a.id)}" aria-label="Prévenir par e-mail" title="${mail(a.resp) ? 'Prévenir par e-mail : brouillon Gmail à ' + esc(mail(a.resp)) : 'Pas d\'e-mail dans l\'annuaire'}"><i class="ti ti-mail"></i></button>${tel(a.resp) ? `<a class="icon-btn" href="${esc(smsLink(tel(a.resp), tacheSms(a, c)))}" aria-label="Prévenir par SMS" title="SMS à ${esc(a.resp)}"><i class="ti ti-message"></i></a>` : ''}` : ''}
+      <button class="kb-go" data-cycle="${esc(a.id)}"><i class="ti ti-${k[3]}"></i>${k[2]}</button></div></div>`;
+  // historique : une ligne par date
+  const jours = []; comHisto(c).forEach(e => { let g = jours.find(x => x.d === e.d); if (!g) jours.push(g = {d: e.d, ev: []}); g.ev.push(e); });
+  const ligne = g => g.ev.filter(e => !(e.k === 'Réunion' && g.ev.some(x => x.cr))).map(e => `<p><i class="ti ti-${e.ic}" title="${esc(e.k)}"></i>${e.cr ? `<button type="button" class="linkbtn" data-cpcr="${esc(e.cr)}">Compte rendu : ${esc(e.t)}</button>` : `<span>${e.k === 'Étape franchie' || e.k === 'Tâche faite' ? `<b>${e.k} :</b> ` : ''}${esc(e.t || e.k)}</span>`}</p>`).join('');
+  const nH = COMV.toutH ? jours.length : 6;
+  return `<div class="tc" style="--tc:${typoCol(c.type)}">
+  <div class="cp-top"><button class="cp-back" data-comback><i class="ti ti-arrow-left"></i>Toutes les commissions</button>
+    <div class="toolbar"><button class="btn btn-sm" data-edit="commissions" data-id="${id}"><i class="ti ti-pencil"></i>Modifier</button>
+      ${c.archive ? `<button class="btn btn-sm" data-comunarch="${id}"><i class="ti ti-archive-off"></i>Réactiver</button>` : `<button class="btn btn-sm" data-comarch="${id}"><i class="ti ti-archive"></i>Archiver</button>`}</div></div>
+  <header class="cp-hero"><div class="cp-id"><span class="tc-ic"><i class="ti ti-${typoIc(c.type)}"></i></span>
+      <div class="cp-title"><span class="tc-lbl">${esc(c.type || 'Non classé')}${c.archive ? ` · archivée le ${esc(fmtD(c.archiveLe))}` : ''}</span><h2>${esc(c.nom)}</h2>
+        <label class="cp-obj"><textarea rows="1" data-cpf="objectif" aria-label="Objectif de la commission" title="Cliquez pour modifier l'objectif" placeholder="Écrire l'objectif : ce que la commission doit obtenir, et pour quand">${esc(c.objectif || c.echeanceObjet || '')}</textarea></label></div></div>
+    <div class="cp-figs">
+      <button class="cp-fig" data-creu="${id}"><small>Prochaine réunion</small><b>${avenir.length ? esc(fmtD(avenir[0])) : 'À fixer'}</b><em>${avenir.length ? jx(avenir[0]) : 'Ajouter une date'}</em></button>
+      <button class="cp-fig" data-edit="commissions" data-id="${id}"><small>Échéance</small><b class="${c.echeance && c.echeance < t ? 'rouge' : ''}">${c.echeance ? esc(fmtD(c.echeance)) : 'Sans date'}</b><em>${c.echeance ? jx(c.echeance) : 'Ajouter une échéance'}</em></button>
+      <div class="cp-fig"><small>Tâches</small><b>${ouv.length ? ouv.length + ' en cours' : 'Aucune en cours'}</b><em class="${nLate ? 'rouge' : ''}">${nLate ? nLate + ' en retard' : acts.length - ouv.length ? (acts.length - ouv.length) + ' faite' + (acts.length - ouv.length > 1 ? 's' : '') : 'Aucun retard'}</em></div>
+      <div class="cp-fig"><small>Étapes clés</small><b>${et.length ? etOk + ' sur ' + et.length : 'À définir'}</b><em>${suiv ? 'Ensuite : ' + esc(suiv.titre) : et.length ? 'Toutes franchies' : 'Voir plus bas'}</em></div></div></header>
+  ${recoupeOf(c).length ? recoupeHTML(recoupeOf(c)) : ''}
   <div class="cp-grid">
     <div class="cp-main">
-      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-target-arrow"></i>Résumé et objectif</div></div>
-        <label>Objectif<textarea class="inp" rows="2" data-cpf="objectif" placeholder="Ce que la commission doit obtenir, et pour quand">${esc(c.objectif || c.echeanceObjet || '')}</textarea></label>
-        <label>Résumé<textarea class="inp" rows="4" data-cpf="resume" placeholder="Contexte, périmètre, où en est la commission">${esc(c.resume || c.avancement || '')}</textarea></label>
-        <p class="hint">Enregistré quand vous quittez le champ.${c.echeance ? ' Échéance : ' + esc(fmtD(c.echeance)) + (c.echeanceObjet ? ' (' + esc(c.echeanceObjet) + ')' : '') + '.' : ''}</p></div>
-      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-flag"></i>Étapes clés (${et.filter(e => e.fait).length}/${et.length})</div></div>
-        ${et.length ? `<ul class="cp-steps">${et.map(e => `<li class="${e.fait ? 'ok' : (e.date && e.date < t ? 'late' : '')}"><label class="chk"><input type="checkbox" data-cpet="${esc(e.id)}" ${e.fait ? 'checked' : ''}> <span>${esc(e.titre)}</span></label><span class="tl-sub">${e.date ? esc(fmtD(e.date)) : 'sans date'}</span><button class="odj-del" data-cpetdel="${esc(e.id)}" title="Retirer l'étape">✕</button></li>`).join('')}</ul>` : '<p class="hint">Découpez l\'objectif en quelques jalons datés.</p>'}
-        <div class="cp-add"><input class="inp" id="cp-et-t" placeholder="Nouvelle étape, ex. : rendu de la note au CA"><input class="inp" type="date" id="cp-et-d"><button class="btn btn-sm" data-cpetadd><i class="ti ti-plus"></i>Ajouter</button></div></div>
-      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-checkbox"></i>Tâches (${acts.filter(a => a.statut !== 'Fait').length} en cours)</div>${acts.some(a => a.statut !== 'Fait' && a.resp) ? `<button class="btn btn-sm" data-cprappel><i class="ti ti-bell"></i>Rappel par e-mail</button>` : ''}</div>
-        ${acts.length ? `<div class="scroll"><table class="cp-tasks"><thead><tr><th>Tâche</th><th>Attribuée à</th><th>Échéance</th><th>Statut</th><th>Prévenir</th></tr></thead><tbody>${acts.map(a => `<tr class="${a.statut === 'Fait' ? 'fait' : ''}">
-          <td><button class="link-btn" data-edit="actions" data-id="${esc(a.id)}">${esc(a.titre)}</button>${a.urgence === 'Haute' ? ' <span class="badge badge-red">urgent</span>' : ''}</td>
-          <td><select class="inp inp-sm" data-cpresp="${esc(a.id)}"><option value="">—</option>${opts.map(n => `<option ${n === a.resp ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></td>
-          <td><input class="inp inp-sm" type="date" value="${esc(a.echeance || '')}" data-cpech="${esc(a.id)}" style="color:${isLate(a) ? 'var(--red)' : 'inherit'}"></td>
-          <td><button class="btn btn-sm" data-cycle="${esc(a.id)}">${esc(a.statut)}</button></td>
-          <td class="cp-notif"><div>${a.resp && a.statut !== 'Fait' ? `<button class="btn btn-sm" data-cpmail="${esc(a.id)}" title="${mail(a.resp) ? 'Brouillon Gmail à ' + esc(mail(a.resp)) : 'Pas d\'e-mail dans l\'annuaire'}"><i class="ti ti-mail"></i>E-mail</button>${tel(a.resp) ? `<a class="btn btn-sm" href="${esc(smsLink(tel(a.resp), tacheSms(a, c)))}" title="SMS à ${esc(a.resp)}"><i class="ti ti-message"></i>SMS</a><a class="btn btn-sm" href="${esc(waLink(tacheSms(a, c), tel(a.resp)))}" target="_blank" rel="noopener" title="WhatsApp à ${esc(a.resp)}"><i class="ti ti-brand-whatsapp"></i>WhatsApp</a>` : ''}` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">Aucune tâche pour l\'instant.</p>'}
+      <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-message-2"></i>Où en est-on</div>${c.archive ? '' : `<span class="badge ${done ? 'badge-green' : 'badge-orange'}">Point de ${moisNom()} ${done ? 'fait' : 'à faire'}</span>`}</div>
+        ${c.archive && c.bilan ? `<p class="cp-now"><small>Bilan</small>${esc(c.bilan)}</p>` : last ? `<p class="cp-now"><small>Point du ${esc(fmtD(last.date))}</small>${esc(last.texte)}</p>` : `<p class="cp-now">${esc(c.avancement || 'Pas encore de point. Écrivez le premier ci-dessous.')}</p>`}
+        ${c.archive ? '' : `<div class="cp-compo"><textarea id="cp-pt" rows="2" aria-label="Nouveau point" placeholder="Quoi de neuf depuis ${last ? 'le ' + esc(fmtShort(last.date)) : 'le lancement'} ?">${esc((COMV.brou || {})[c.id] || '')}</textarea>
+          <div class="cp-compo-f"><label class="chk"><input type="checkbox" id="cp-pt-r"> Fait en réunion aujourd'hui</label><button class="btn btn-sm btn-primary" data-cppt><i class="ti ti-send"></i>Enregistrer le point</button></div></div>`}</section>
+      <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-flag"></i>Étapes clés</div>${et.length ? `<span class="tl-sub">${etOk} sur ${et.length} franchie${etOk > 1 ? 's' : ''}</span>` : ''}</div>
+        ${et.length ? `<ol class="cp-steps ${et.length <= 5 ? 'h' : ''}" style="--n:${et.length}">${et.map(e => `<li class="${e.fait ? 'ok' : e.date && e.date < t ? 'late' : ''} ${e === suiv ? 'next' : ''}"><input type="checkbox" data-cpet="${esc(e.id)}" ${e.fait ? 'checked' : ''} aria-label="Étape franchie : ${esc(e.titre)}"><div><b>${esc(e.titre)}</b><small>${e.date ? esc(fmtD(e.date)) : 'sans date'}</small></div><button class="x-btn" data-cpetdel="${esc(e.id)}" aria-label="Retirer l'étape" title="Retirer l'étape"><i class="ti ti-x"></i></button></li>`).join('')}</ol>` : '<p class="hint">Découpez l\'objectif en quelques jalons datés.</p>'}
+        <div class="cp-add"><input class="inp" type="text" id="cp-et-t" aria-label="Nouvelle étape" placeholder="Ajouter une étape"><input class="inp" type="date" id="cp-et-d" aria-label="Date de l'étape"><button class="btn btn-sm" data-cpetadd><i class="ti ti-plus"></i>Ajouter</button></div></section>
+      <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-checkbox"></i>Tâches</div>${ouv.some(a => a.resp) ? `<button class="btn btn-sm" data-cprappel title="Un brouillon Gmail pour toute l'équipe"><i class="ti ti-bell"></i>Rappel par e-mail</button>` : ''}</div>
+        <div class="kb">${COL.map(k => { const L = acts.filter(a => stOf(a) === k[0]); return `<div class="kb-col" data-kbcol="${k[0]}"><div class="kb-h"><i style="background:${k[1]}"></i>${k[0]}<span>${L.length}</span></div>${L.slice(0, k[0] === 'Fait' && !COMV.toutF ? 4 : 99).map(a => tache(a, k)).join('') || `<p class="kb-vide">${acts.length ? 'Déposez une tâche ici' : 'Aucune tâche'}</p>`}${k[0] === 'Fait' && !COMV.toutF && L.length > 4 ? `<button class="link-btn" data-cptout="toutF" style="padding-left:8px;font-size:13px">Voir les ${L.length - 4} autres</button>` : ''}</div>`; }).join('')}</div>
         <p class="hint" id="draft-cptache"></p>
-        ${c.archive ? '' : `<div class="cp-newtask"><input class="inp" id="cp-ta-t" placeholder="Nouvelle tâche"><select class="inp" id="cp-ta-r"><option value="">Attribuer à…</option>${opts.map(n => `<option>${esc(n)}</option>`).join('')}</select><input class="inp" type="date" id="cp-ta-d"><select class="inp" id="cp-ta-u">${URGS.map(u => `<option ${u === 'Normale' ? 'selected' : ''}>${u}</option>`).join('')}</select>
-          <label class="chk"><input type="checkbox" id="cp-ta-n" checked> Prévenir par e-mail (brouillon Gmail)</label><button class="btn btn-sm btn-primary" data-cptaadd><i class="ti ti-plus"></i>Ajouter la tâche</button></div>`}</div>
-      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-history"></i>Historique</div></div>
-        ${histo.length ? `<ul class="cp-histo">${histo.slice(0, 40).map(e => `<li><i class="ti ti-${e.ic}"></i><div><small>${esc(fmtD(e.d))} · ${e.k}</small>${e.cr ? `<button type="button" class="linkbtn" data-cpcr="${esc(e.cr)}">${esc(e.t)}</button>` : esc(e.t)}</div></li>`).join('')}</ul>` : '<p class="hint">Rien encore : les points, réunions, comptes rendus, étapes et tâches faites s\'afficheront ici.</p>'}</div>
+        ${c.archive ? '' : `<div class="cp-newtask"><input class="inp" type="text" id="cp-ta-t" aria-label="Nouvelle tâche" placeholder="Ajouter une tâche"><select class="inp" id="cp-ta-r" aria-label="Attribuer à"><option value="">Attribuer à…</option>${opts.map(n => `<option>${esc(n)}</option>`).join('')}</select><input class="inp" type="date" id="cp-ta-d" aria-label="Échéance"><select class="inp" id="cp-ta-u" aria-label="Urgence">${URGS.map(u => `<option ${u === 'Normale' ? 'selected' : ''}>${u}</option>`).join('')}</select>
+          <label class="chk"><input type="checkbox" id="cp-ta-n" checked> Prévenir par e-mail (brouillon Gmail)</label><button class="btn btn-sm btn-primary" data-cptaadd><i class="ti ti-plus"></i>Ajouter</button></div>`}</section>
+      <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-history"></i>Historique</div></div>
+        ${jours.length ? `<ul class="cp-histo">${jours.slice(0, nH).map(g => `<li><time datetime="${esc(g.d)}">${esc(fmtD(g.d))}</time><div>${ligne(g)}</div></li>`).join('')}</ul>${jours.length > nH ? `<button class="link-btn" data-cptout="toutH">Voir tout l'historique (${jours.length} dates)<i class="ti ti-chevron-down"></i></button>` : ''}` : '<p class="hint">Rien encore : les points, réunions, comptes rendus, étapes et tâches faites s\'afficheront ici.</p>'}</section>
     </div>
     <aside class="cp-side">
-      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Participants (${parts.length})</div></div>
-        <ul class="cp-people">${parts.map(n => { const m = membreNom(n) || {}; return `<li><b>${esc(n)}${n === c.responsable ? ' <span class="badge badge-orange">responsable</span>' : ''}</b><span class="tl-sub">${esc(m.role || '')}${m.email ? ' · ' + esc(m.email) : ''}</span></li>`; }).join('') || '<li class="hint">Aucun membre inscrit.</li>'}</ul>
-        <label>Participants extérieurs<textarea class="inp" rows="2" data-cpf="participantsExt" placeholder="Nom, structure, e-mail">${esc(c.participantsExt || '')}</textarea></label></div>
-      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-calendar-event"></i>Réunions</div><button class="btn btn-sm" data-creu="${esc(c.id)}"><i class="ti ti-plus"></i>Réunion</button></div>
-        ${avenir.length ? `<small class="tl-sub">À venir</small><ul class="cp-reu">${avenir.map(d => `<li><b>${esc(fmtD(d))}</b><button class="odj-del" data-creudel="${esc(c.id)}|${esc(d)}" title="Retirer">✕</button></li>`).join('')}</ul>` : ''}
-        <small class="tl-sub">Dernières réunions</small>${passees.length ? `<ul class="cp-reu">${passees.slice(0, 8).map(d => { const cr = crOf(d); return `<li><b>${esc(fmtD(d))}</b>${cr ? `<button type="button" class="linkbtn" data-cpcr="${esc(cr.id)}"><i class="ti ti-file-text"></i>CR</button>` : `<button type="button" class="linkbtn" data-cpcradd="${esc(d)}"><i class="ti ti-plus"></i>CR</button>`}</li>`; }).join('')}</ul>` : '<p class="hint">Aucune réunion passée.</p>'}</div>
-      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Comptes rendus (${(c.crs || []).length})</div><button class="btn btn-sm" data-cpcradd=""><i class="ti ti-file-import"></i>Ajouter</button></div>
-        ${crListe(c.crs, 'cpcr')}</div>
+      <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Équipe</div><button class="btn btn-sm" data-edit="commissions" data-id="${id}"><i class="ti ti-user-plus"></i>Membres</button></div>
+        <ul class="cp-people">${c.responsable ? '' : '<li><span class="avt vide">?</span><span><b>Responsable à désigner</b></span></li>'}${parts.map(n => { const m = membreNom(n) || {}, r = n === c.responsable; return `<li>${avatar(n, r)}<span><b>${esc(n)}</b><small>${r ? 'Responsable de la commission' : esc(m.role || 'Membre')}</small>${m.email ? `<small><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></small>` : ''}</span></li>`; }).join('')}</ul>
+        <label>Participants extérieurs<textarea class="inp" rows="2" data-cpf="participantsExt" placeholder="Nom, structure, e-mail">${esc(c.participantsExt || '')}</textarea></label></section>
+      <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-calendar-event"></i>Réunions et CR</div><button class="btn btn-sm" data-cpcradd=""><i class="ti ti-file-import"></i>Ajouter un CR</button></div>
+        ${avenir.length || dates.length ? `<ul class="cp-reu">${avenir.map(d => `<li class="av">${jour(d)}<span class="m"><b>Réunion à venir</b><small>${jx(d)}</small></span><button class="x-btn" data-creudel="${id}|${esc(d)}" aria-label="Retirer la réunion" title="Retirer la réunion"><i class="ti ti-x"></i></button></li>`).join('')}
+          ${dates.slice(0, nR).map(d => { const L = crs(d); return `<li>${jour(d)}<span class="m">${L.length ? L.map(x => `<button type="button" class="linkbtn" data-cpcr="${esc(x.id)}">${esc(x.titre)}</button>`).join('<br>') : `<button type="button" class="linkbtn add" data-cpcradd="${esc(d)}"><i class="ti ti-plus"></i>Ajouter le CR</button>`}<small>${d.slice(0, 4)}</small></span>${L.length ? '' : `<button class="x-btn" data-creudel="${id}|${esc(d)}" aria-label="Retirer la réunion" title="Retirer la réunion"><i class="ti ti-x"></i></button>`}</li>`; }).join('')}</ul>${dates.length > nR ? `<button class="link-btn" data-cptout="toutR">Voir les ${dates.length - nR} plus anciennes<i class="ti ti-chevron-down"></i></button>` : ''}` : '<p class="hint">Aucune réunion pour l\'instant.</p>'}</section>
+      <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-notes"></i>Contexte</div></div>
+        <label>Résumé<textarea class="inp" rows="4" data-cpf="resume" placeholder="Contexte, périmètre, partenaires">${esc(c.resume || c.avancement || '')}</textarea></label><p class="hint">Enregistré quand vous quittez le champ.</p></section>
     </aside>
-  </div>`;
+  </div></div>`;
 }
 function comSave(c, patch) { const cur = comById(c.id) || c; putItem('commissions', {...cur, ...patch}); }
 function comAjouterCR(c, date) {
@@ -2355,15 +2503,17 @@ function comAjouterCR(c, date) {
   });
   if (date) $('f-impdate').value = date;
 }
-function comPartage(c) {
-  const last = (c.points || [])[0], ouv = S.actions.filter(a => a.commission === c.id && !a.archive && a.statut !== 'Fait');
-  const nx = [...(c.reunions || [])].sort().find(d => d >= todayISO());
-  return [`SA13 · Commission ${c.nom}`, last ? `Point du ${fmtD(last.date)} : ${last.texte}` : '', nx ? `Prochaine réunion : ${fmtD(nx)}` : '', ouv.length ? 'Tâches en cours :\n' + ouv.map(a => `- ${a.titre}${a.resp ? ' (' + a.resp + ')' : ''}${a.echeance ? ', pour le ' + fmtD(a.echeance) : ''}`).join('\n') : ''].filter(Boolean).join('\n\n');
-}
 document.addEventListener('click', e => {
   const t = e.target, root = t.closest('#com-page'); if (!root) return;
   const c = comById(COMV.page); if (!c) return;
   if (t.closest('[data-comback]')) { COMV.page = ''; renderCommissions(); scrollTo(0, 0); return; }
+  const tt = t.closest('[data-cptout]'); if (tt) { COMV[tt.dataset.cptout] = true; renderCommissions(); return; }
+  if (t.closest('[data-cppt]')) {
+    const tx = $('cp-pt').value.trim(); if (!tx) return $('cp-pt').focus();
+    const d = todayISO(), reunions = [...(c.reunions || [])]; if ($('cp-pt-r').checked && !reunions.includes(d)) reunions.push(d);
+    if (COMV.brou) delete COMV.brou[c.id];
+    comSave(c, {points: [{date: d, texte: tx}, ...(c.points || [])].sort((a, b) => b.date.localeCompare(a.date)), reunions: reunions.sort(), avancement: tx}); toast('Point enregistré'); return;
+  }
   if (t.closest('[data-cpetadd]')) { const ti = $('cp-et-t').value.trim(); if (!ti) return $('cp-et-t').focus(); comSave(c, {etapes: [...(c.etapes || []), {id: uid(), titre: ti, date: $('cp-et-d').value, fait: false}]}); return; }
   const ed = t.closest('[data-cpetdel]'); if (ed) { comSave(c, {etapes: (c.etapes || []).filter(x => x.id !== ed.dataset.cpetdel)}); return; }
   const cr = t.closest('[data-cpcr]'); if (cr) { const d = (c.crs || []).find(x => x.id === cr.dataset.cpcr); if (d) voirCR(d, () => comSave(c, {crs: (comById(c.id).crs || []).filter(x => x.id !== d.id)})); return; }
@@ -2395,23 +2545,27 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('focusout', e => {
   const el = e.target; if (!el.dataset || !el.dataset.cpf || !el.closest('#com-page')) return;
-  const c = comById(COMV.page); if (c && (c[el.dataset.cpf] || '') !== el.value.trim()) { comSave(c, {[el.dataset.cpf]: el.value.trim()}); toast('Enregistré'); }
+  const c = comById(COMV.page), k = el.dataset.cpf, v = el.value.trim(); if (!c || el.defaultValue.trim() === v) return;
+  // léger différé : le clic qui a fait quitter le champ doit aboutir avant que la page soit redessinée
+  el.defaultValue = el.value; setTimeout(() => { comSave(c, {[k]: v}); toast('Enregistré'); }, 200);
+});
+document.addEventListener('input', e => { if (e.target.id === 'cp-pt') (COMV.brou = COMV.brou || {})[COMV.page] = e.target.value; });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  const b = {'cp-et-t': '[data-cpetadd]', 'cp-ta-t': '[data-cptaadd]'}[e.target.id]; if (!b) return;
+  e.preventDefault(); const x = document.querySelector(b); if (x) { x.focus(); x.click(); }
+});
+// tâches : glisser une carte d'une colonne à l'autre change son statut
+document.addEventListener('dragstart', e => { const k = e.target.closest && e.target.closest('[data-kb]'); if (!k) return; e.dataTransfer.setData('text/plain', k.dataset.kb); e.dataTransfer.effectAllowed = 'move'; COMV.kb = k.dataset.kb; k.classList.add('drag'); });
+document.addEventListener('dragend', () => { COMV.kb = ''; document.querySelectorAll('.kb-it.drag,.kb-col.over').forEach(x => x.classList.remove('drag', 'over')); });
+document.addEventListener('dragover', e => { if (!COMV.kb) return; const k = e.target.closest && e.target.closest('[data-kbcol]'); document.querySelectorAll('.kb-col.over').forEach(x => x !== k && x.classList.remove('over')); if (k) { e.preventDefault(); k.classList.add('over'); } });
+document.addEventListener('drop', e => {
+  const k = COMV.kb && e.target.closest && e.target.closest('[data-kbcol]'); if (!k) return; e.preventDefault();
+  const a = S.actions.find(x => x.id === COMV.kb), st = k.dataset.kbcol; COMV.kb = '';
+  if (a && a.statut !== st) { putItem('actions', {...a, statut: st}); if (st === 'Fait') proposeComm({...a, statut: st}); } else k.classList.remove('over');
 });
 
-/* ---------- Communauté WhatsApp SA13 : lien d'invitation (config/whatsapp) + partage de textes ---------- */
-const waCfg = () => S.config.find(x => x.id === 'whatsapp') || {id: 'whatsapp', url: ''};
-function waDialog() {
-  const c = waCfg();
-  openDialog('Communauté WhatsApp SA13', `<p class="hint">WhatsApp ne permet pas à un site de publier tout seul dans une communauté. L'intranet garde le lien de la communauté et prépare les messages : le bouton « Partager sur WhatsApp » ouvre WhatsApp avec le texte prêt, vous choisissez le groupe et vous envoyez.</p>
-    <label>Lien d'invitation de la communauté<input class="inp" id="f-waurl" type="url" placeholder="https://chat.whatsapp.com/…" value="${esc(c.url || '')}"></label>
-    <p class="hint">Dans WhatsApp : Communautés › SA13 › Inviter des membres › Copier le lien. Chaque commission peut aussi avoir le lien de son propre groupe (bouton Modifier de la commission).</p>
-    ${c.url ? `<a class="btn btn-sm" href="${esc(c.url)}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i>Ouvrir la communauté</a>` : ''}`, 'Enregistrer', () => {
-    const u = $('f-waurl').value.trim();
-    if (u && !/^https:\/\/(chat\.whatsapp\.com|wa\.me|whatsapp\.com|www\.whatsapp\.com)\//i.test(u)) { toast('Collez un lien https://chat.whatsapp.com/…'); return false; }
-    putItem('config', {...c, url: u, majLe: todayISO(), majPar: ME.name || ''}); toast(u ? 'Lien WhatsApp enregistré' : 'Lien retiré');
-  });
-}
-document.addEventListener('click', e => { if (e.target.closest('[data-wa]')) { e.preventDefault(); waDialog(); } });
+
 
 /* ---------- Assemblées générales : convocation, résolutions, quorum, bilan moral, PV ---------- */
 const AGUI = {id: null};
@@ -3039,6 +3193,7 @@ function renderDemandes() {
   el.hidden = false;
   el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-checklist"></i>Demandes en cours</div><button class="btn btn-sm" data-demnew><i class="ti ti-plus"></i>Demande</button></div>
     ${[...mine.map(d => bloc(d, true)), ...autres.map(d => bloc(d, false))].join('') || `<p class="tl-sub">Aucune demande en cours.${done ? ` ${done} terminée${done > 1 ? 's' : ''}.` : ''}</p>`}`;
+  el.classList.toggle('vide', !open.length);
   if (!open.length && !D.length) el.hidden = !S.membres.length;
 }
 function demForm(id) {
@@ -3109,7 +3264,8 @@ function drvPoints(txt) {
 async function drvAI(prompt) { if (!CAP.sample) return null; try { const r = await CAP.sample(prompt, {modelTier: 'default'}); return r.text; } catch (e) { if (e && e.code === 'not_granted') CAP.sample = false; return null; } }
 const drvJSON = t => { if (!t) return null; const m = String(t).match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
 function drvConseil(num, date, label) {
-  let c = S.conseils.find(x => (num && caNum(x) === num && (!date || !x.date || x.date.slice(0, 4) === date.slice(0, 4))) || (date && x.date === date));
+  const memeNum = num ? caSorted().filter(x => caNum(x) === num) : [];
+  let c = date ? S.conseils.find(x => x.date === date) || memeNum.find(x => !x.date || x.date.slice(0, 4) === date.slice(0, 4)) : memeNum.pop();
   if (c) return normCA(c);
   return normCA({id: 'drv-' + (num ? 'ca' + num + '-' + (date || 'x').slice(0, 4) : uid()), label: label || (num ? 'CA #' + num : 'CA du ' + fmtD(date)), date, source: 'drive', odj: []});
 }
@@ -3202,7 +3358,7 @@ function renderDrive() {
       : DRV.busy ? 'Lecture du Drive…' : cfg.lastSync ? `Dernière lecture le ${new Date(cfg.lastSync).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}${cfg.lastBy ? ' par ' + esc(prenom(cfg.lastBy)) : ''} · ${cfg.lastCount || 0} fichiers dans le dossier · ${imp} importés${cfg.reste ? ` · ${cfg.reste} restent à lire` : ''}.` : 'Pas encore lu.'}${cfg.lastError && (!cfg.lastSync || cfg.lastErrorLe > cfg.lastSync) ? ` <span class="badge badge-red">Erreur : ${esc(cfg.lastError)}</span>` : ''}</p>
     ${D.length ? `<ul class="drv-list">${D.filter(d => d.statut !== 'ignoré').slice(0, 8).map(d => `<li><span class="badge ${d.statut === 'importé' ? 'badge-green' : d.statut === 'rien de nouveau' ? 'badge-grey' : 'badge-amber'}">${esc(d.statut)}</span> ${/^https:\/\//.test(d.url) ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titre)}</a>` : esc(d.titre)} <span class="tl-sub">${esc(DRV_LBL[d.kind] || '')}${d.cible ? ' → ' + esc(d.cible) : ''}</span></li>`).join('')}</ul>` : ''}
     ${av.length ? `<p class="hint">${av.length} document${av.length > 1 ? 's' : ''} à vérifier à la main (chiffres non reconnus ou PV d'AG).</p>` : ''}
-    <p class="hint">La lecture se fait avec le compte Google de la personne connectée, automatiquement à l'ouverture (toutes les 30 minutes au plus). Les nouveaux documents complètent l'intranet sans rien remplacer. Un ODJ, un CR, une convocation ou un PV lié au Drive se met à jour dans les deux sens : « Enregistrer dans le Drive » envoie la version de l'intranet, une modification faite dans le Drive revient dans l'intranet.</p>`;
+    <details class="drv-info"><summary>Comment ça marche</summary><p class="hint">La lecture se fait avec le compte Google de la personne connectée, automatiquement à l'ouverture (toutes les 30 minutes au plus). Les nouveaux documents complètent l'intranet sans rien remplacer. Un ODJ, un CR, une convocation ou un PV lié au Drive se met à jour dans les deux sens : « Enregistrer dans le Drive » envoie la version de l'intranet, une modification faite dans le Drive revient dans l'intranet.</p></details>`;
 }
 function drvForm() {
   const cfg = drvCfg();
@@ -3449,9 +3605,10 @@ const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Archit
 - Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
 - Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (par défaut seulement les actions cochées « À inscrire à l'ordre du jour du prochain CA » ; bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV. Modèles par défaut (décision de clement, 23/12/2026) : le CR suit la trame du CR n° 22 du 11/12/2026, le PV d'AG celle du PV de l'AGE du 15/12/2026.
 - Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
-- Page d'une commission (clic sur son nom ou « Ouvrir ») : objectif, résumé, étapes clés datées, participants (et extérieurs), réunions à venir et passées, comptes rendus (ajout d'un .docx, .txt ou texte collé), historique, tâches attribuées à un membre avec échéance ; « Prévenir » crée un brouillon Gmail, ouvre un SMS ou WhatsApp pré-rempli ; « Rappel par e-mail » regroupe les tâches en cours.
+- Liste des commissions : cartes colorées par domaine (boutons « Tableau » pour la vue compacte et « Graphiques » : commissions et tâches par conseiller, qui participe à quoi, réunions et points sur 12 mois, étapes, domaines), filtres par domaine et « Point à faire », archives.
+- Page d'une commission (clic n'importe où sur sa carte) : objectif modifiable sous le titre, « Où en est-on » pour écrire le point du mois, étapes clés datées à cocher, tâches en trois colonnes (À faire, En cours, Fait) à glisser ou à faire avancer d'un clic, équipe (et extérieurs), réunions et comptes rendus (ajout d'un .docx, .txt ou texte collé), historique ; les icônes d'une tâche préviennent son responsable : brouillon Gmail ou SMS pré-rempli ; « Rappel par e-mail » regroupe les tâches en cours.
 - Anciens comptes rendus : bouton « Ancien CR » dans Conseils (crée un conseil archivé), Partenariats (rattaché à un partenaire ou au comité stratégique) et Finances (CR d'AG rangé par exercice).
-- WhatsApp (bouton en haut) : lien de la communauté SA13 ; WhatsApp n'autorise pas la publication automatique, l'intranet prépare le message et l'utilisateur choisit le groupe.
+
 - Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
 - Adhérents : noms et e-mails visibles par tous ; cotisations et autres coordonnées réservées au bureau (mot de passe). Finances : réservées au bureau. Si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
@@ -3716,9 +3873,9 @@ document.addEventListener('click', e => {
   if (t.closest('dialog')) return;
   if (conseilClick(t)) return;
   if (t.closest('[data-bulkpa]')) return openBulkPA();
-  const cv = t.closest('[data-comview]'); if (cv) { COMV.view = cv.dataset.comview; try { localStorage.setItem(LS + '-comview', COMV.view); } catch (e) {} return renderCommissions(); }
-  const cf = t.closest('[data-comfilt]'); if (cf) { COMV.filt = cf.dataset.comfilt; return renderCommissions(); }
-  const co = t.closest('[data-comopen]'); if (co) { COMV.page = co.dataset.comopen; showPage('commissions'); renderCommissions(); scrollTo(0, 0); return; }
+  const cv = t.closest('[data-comview]'); if (cv) { COMV.view = cv.dataset.comview; try { localStorage.setItem(LS + '-comview2', COMV.view); } catch (e) {} return renderCommissions(); }
+  const cf = t.closest('[data-comfilt]'); if (cf) { COMV.filt = cf.dataset.comfilt; if (COMV.view === 'graph') COMV.view = 'cartes'; return renderCommissions(); }
+  const co = t.closest('[data-comopen]'), coB = t.closest('button,a'); if (co && (!coB || coB.dataset.comopen)) { COMV.page = co.dataset.comopen; COMV.toutH = COMV.toutR = COMV.toutF = false; showPage('commissions'); renderCommissions(); scrollTo(0, 0); return; }
   const add = t.closest('[data-add]'); if (add) return openForm(add.dataset.add);
   const done = t.closest('[data-done]');
   if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); proposeComm({...a, statut: 'Fait'}); } return; }
