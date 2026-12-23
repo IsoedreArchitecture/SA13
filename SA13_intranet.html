@@ -863,7 +863,7 @@ const DEFAULTS = {
     ['2026-05-21','','Prestation de serment à l\'Ordre','Olivier prend la parole','event'],['2026-06-25','','Fête SA13','Soirée professionnelle + musique','event']
   ].map((e, i) => ({id: 'e' + pad(i + 1), date: e[0], heure: e[1], titre: e[2], lieu: e[3], type: e[4]})),
   comm: [
-    ['2026-05-07','Save-the-date fête 25 juin','Newsletter','Publié'],['2026-05-13','Présentation SA13 — serment Ordre','Document','À rédiger'],
+    ['2026-05-07','Save-the-date fête 25 juin','Newsletter','Publié'],['2026-05-13','Présentation SA13, serment Ordre','Document','À rédiger'],
     ['2026-05-20','Actualité partenaire Je veux une cuisine','LinkedIn','En validation'],['2026-06-01','Newsletter mensuelle','Newsletter','À rédiger'],
     ['2026-06-20','Rappel fête 25 juin','Newsletter','À rédiger']
   ].map((c, i) => ({id: 'c' + pad(i + 1), date: c[0], action: c[1], type: c[2], statut: c[3]})),
@@ -1143,7 +1143,7 @@ const recoupeOf = x => (x.recoupe || []).map(r => (r.kind === 'commission' ? S.c
 function archComForm(id) {
   const c = S.commissions.find(x => x.id === id); if (!c) return;
   const pts = (c.points || []).slice(0, 6).map(p => fmtD(p.date) + ' : ' + p.texte).join('\n');
-  openDialog('Archiver · ' + c.nom, `<p class="hint">La commission quitte la liste et les graphiques. Son bilan reste consultable dans les archives et sert d'alerte si un sujet proche revient.</p>
+  openDialog('Archiver · ' + c.nom, `<p class="hint">La commission quitte la liste et les graphiques. Son bilan reste consultable dans les archives. Si un sujet proche revient, l'intranet le signale.</p>
     <label>Ce qui a été fait (bilan)<textarea class="inp" rows="7" id="f-cbil">${esc(c.bilan || [c.avancement, pts].filter(Boolean).join('\n'))}</textarea></label>`, 'Archiver', () => {
     putItem('commissions', {...c, archive: true, archiveLe: todayISO(), bilan: $('f-cbil').value.trim()}); toast('Commission archivée');
   });
@@ -1915,11 +1915,14 @@ function dictAppend(text) {
   saveCA(c);
 }
 
+/* Style commun à tous les textes rédigés par l'IA (demande clement 23/12 : unslop) */
+const STYLE_IA = `Style : phrases simples, avec la personne qui agit et un verbe précis (« le conseil relance la mairie », pas « une relance sera effectuée »). Donne les noms, dates et chiffres fournis ; s'il manque une information, n'écris pas une formule vague à la place. Dis chaque chose une seule fois. Pas de phrase d'introduction générale ni de conclusion qui résume ou s'enthousiasme. Évite : « s'inscrire dans une dynamique », « jouer un rôle clé », « enjeux majeurs », « véritable », « incontournable », « au cœur de », « témoigner de », « force est de constater », « non seulement… mais aussi », les séries de trois adjectifs, les tirets longs dans les phrases et les points d'exclamation. Garde les nuances des éléments fournis : une proposition reste une proposition, un projet reste un projet.`;
 function synthPrompt(p) {
   return `Tu es secrétaire de séance du conseil d'administration du SA13, le Syndicat des Architectes des Bouches-du-Rhône.
 Voici les notes brutes prises pendant le point « ${p.titre} »${p.porteur ? ' (porteur : ' + p.porteur + ')' : ''}. Elles peuvent venir d'une dictée en direct : plusieurs voix, phrases coupées, hésitations, erreurs de reconnaissance.
 Rédige une synthèse claire pour le compte rendu : 2 à 6 phrases en français, au passé, ton factuel. Corrige les erreurs évidentes de dictée sans changer le sens.
 N'invente rien : pas de nom, de chiffre ou de décision absents des notes. Texte brut, sans Markdown ni titre.
+${STYLE_IA}
 Si une décision ressort clairement des notes, termine par une ligne séparée qui commence par « Décision : ».
 
 Notes :
@@ -2186,6 +2189,7 @@ Suis la trame habituelle des comptes rendus du SA13, dans cet ordre :
 5. Chaque sujet : « Point n – Titre », synthèse rédigée (prises de parole sous la forme « Prénom : … » quand il y en a), « Décision prise : … », votes au format « Pour : x Contre : y Abstentions : z », ou « Pas de vote. » / « Pas de vote pour ce point qui est informatif ».
 6. « Points à inscrire au prochain CA » en liste, puis « Questions diverses ».
 7. « Tableau de suivi des décisions et des actions » (N° | Décision / Action | Responsable | Échéance | Statut avec ☒ À faire ☐ En cours ☐ Fait), précédé de « Ce tableau devra être lu en ouverture de chaque séance. Anaïs le mettra à jour avant chaque CA. », en ajoutant les actions décidées pendant la séance. Rien après ce tableau.
+${STYLE_IA} Les intitulés, tirets et formules de la trame ci-dessus restent tels quels.
 N'invente aucun fait, nom ou chiffre. Si un point n'a pas de notes, écris « Pas de notes pour ce point ».
 ${(() => { const m = crModele(); return m ? `
 Voici un compte rendu réel du SA13 (${m.label}) qui sert de modèle. Reprends sa structure, ses intitulés, sa mise en forme (cases ☒/☐, « Pour : x Contre : y Abstentions : z », tableau de suivi numéroté) et son ton. N'en reprends aucun contenu : seuls les éléments de séance ci-dessous comptent.
@@ -2204,8 +2208,8 @@ ${crData(c)}`, el, txt => { const c2 = caCur(); if (!c2) return; c2.cr = txt; sa
 /* ---------- Action faite : post LinkedIn et e-mail aux adhérents ---------- */
 let adhTo = ''; try { adhTo = localStorage.getItem(LS + '-adh') || ''; } catch (e) {}
 const commTpl = a => ({
-  post: `${a.titre}\n\nLe Syndicat des Architectes des Bouches-du-Rhône (SA13) avance pour ses adhérents et pour l'architecture sur notre territoire.${a.resp ? '\nMerci à ' + a.resp + ' pour ce travail.' : ''}\n\nPlus d'informations : www.sa13.fr\n\n#architecture #Marseille #BouchesDuRhone #SA13`,
-  mail: `Chères adhérentes, chers adhérents,\n\nNous avons le plaisir de vous informer que l'action suivante a été menée à bien par le conseil d'administration du SA13 :\n\n${a.titre}\n\nNous restons à votre disposition pour toute question.\n\nBien cordialement,\nLe Conseil d'administration du SA13`
+  post: `${a.titre}\n\nLe Syndicat des Architectes des Bouches-du-Rhône (SA13) a terminé cette action${a.faitLe ? ' le ' + fmtD(a.faitLe) : ''}.${a.resp ? '\nMerci à ' + a.resp + ', qui l\'a menée.' : ''}\n\nwww.sa13.fr\n\n#architecture #SA13`,
+  mail: `Chères adhérentes, chers adhérents,\n\nLe conseil d'administration du SA13 a terminé l'action suivante${a.faitLe ? ' le ' + fmtD(a.faitLe) : ''} :\n\n${a.titre}\n\n${a.resp ? a.resp + ' a suivi ce dossier. ' : ''}Pour toute question, répondez à cet e-mail.\n\nBien cordialement,\nLe Conseil d'administration du SA13`
 });
 function proposeComm(a) {
   openDialog('Faire savoir · ' + a.titre, `<p class="tl-sub">L'action est terminée. Préparez un post LinkedIn et un e-mail aux adhérents, ou fermez si elle reste interne. Rien n'est publié ni envoyé sans vous.</p>
@@ -2243,10 +2247,11 @@ form.addEventListener('click', e => {
   if (k === 'ai') {
     const ctx = `Action terminée : « ${a.titre} »${a.resp ? ', portée par ' + a.resp : ''}${a.seance ? ', décidée au ' + a.seance : ''}.${$('f-cmx').value.trim() ? ' Précisions : ' + $('f-cmx').value.trim() + '.' : ''}`;
     const base = `Tu rédiges pour le SA13, le Syndicat des Architectes des Bouches-du-Rhône. ${ctx}
-N'invente aucun chiffre, nom, date ni résultat absent de ces éléments. Français, texte brut sans Markdown.`;
-    askAI(base + `\nÉcris un post LinkedIn de 60 à 120 mots qui valorise cette action auprès des architectes et des partenaires, ton professionnel et chaleureux, termine par 3 ou 4 hashtags pertinents et « www.sa13.fr ». Réponds avec le post seul.`, $('f-cmp'), () => {
+N'invente aucun chiffre, nom, date ni résultat absent de ces éléments. Français, texte brut sans Markdown.
+${STYLE_IA}`;
+    askAI(base + `\nÉcris un post LinkedIn de 60 à 120 mots, lu par des architectes et des partenaires du syndicat. La première phrase dit ce qui a été fait. Dis ensuite ce que cela change pour les architectes, seulement si les éléments le précisent ; sinon fais plus court. Pas d'emoji ni de question pour faire réagir. Termine par « www.sa13.fr » et 2 hashtags. Réponds avec le post seul.`, $('f-cmp'), () => {
       syncLi();
-      askAI(base + `\nÉcris un court e-mail d'information aux adhérents (80 à 150 mots), qui commence par « Chères adhérentes, chers adhérents, » et se termine par « Le Conseil d'administration du SA13 ». Réponds avec le corps de l'e-mail seul, sans objet.`, $('f-cmm'), () => {});
+      askAI(base + `\nÉcris un e-mail d'information aux adhérents (150 mots au plus), qui va droit à ce qui a été fait, qui commence par « Chères adhérentes, chers adhérents, » et se termine par « Le Conseil d'administration du SA13 ». Réponds avec le corps de l'e-mail seul, sans objet.`, $('f-cmm'), () => {});
     });
   }
 });
@@ -2255,9 +2260,9 @@ const TYPES_PA = ['Événement', 'Article ou newsletter', 'Publication réseaux'
 function bilanTemplate(p) {
   const acts = [...(p.actions || [])].sort((a, b) => String(a.date).localeCompare(b.date));
   return [`Bonjour${p.contact ? ' ' + p.contact : ''},`, '',
-    `Merci pour votre soutien en tant que partenaire${p.pack ? ' ' + p.pack : ''} du SA13. Voici les actions menées ensemble${p.debut ? ' depuis le ' + fmtD(p.debut) : ''} :`, '',
+    `Vous êtes partenaire${p.pack ? ' ' + p.pack : ''} du SA13, et nous vous en remercions. Voici les actions menées ensemble${p.debut ? ' depuis le ' + fmtD(p.debut) : ''} :`, '',
     ...(acts.length ? acts.map(a => `- ${fmtD(a.date)} · ${a.type} · ${a.titre}${a.notes ? ' : ' + a.notes : ''}`) : ['- (aucune action enregistrée pour l\'instant)']), '',
-    p.renouv ? `Votre partenariat arrive à échéance le ${fmtD(p.renouv)}. Nous serions heureux d'échanger avec vous sur son renouvellement.` : 'Nous restons à votre disposition pour préparer la suite de notre partenariat.', '',
+    p.renouv ? `Votre partenariat arrive à échéance le ${fmtD(p.renouv)}. Quand pouvons-nous en parler ?` : 'Quand pouvons-nous parler de la suite de ce partenariat ?', '',
     ...(parrainOf(p) ? [`Votre interlocuteur dédié au SA13 reste ${parrainOf(p)}.`, ''] : []), 'Bien cordialement,', 'Le SA13'].join('\n');
 }
 function paList(p) {
@@ -2302,7 +2307,7 @@ function openPartner(id) {
       <button type="button" class="btn btn-sm" data-paadd="${esc(id)}"><i class="ti ti-plus"></i>Ajouter l'action</button></div>
     <h4>Bilan à envoyer au partenaire</h4>
     <div class="toolbar">${CAP.sample ? '<button type="button" class="btn btn-sm btn-primary" data-pbilan="ai"><i class="ti ti-sparkles"></i>Rédiger avec l\'IA</button>' : ''}<button type="button" class="btn btn-sm" data-pbilan="tpl"><i class="ti ti-template"></i>Modèle</button></div>
-    <textarea class="inp" rows="9" id="f-bilan" placeholder="Valorisez les actions menées pour ce partenaire avant son renouvellement."></textarea>
+    <textarea class="inp" rows="9" id="f-bilan" placeholder="Récapitulatif des actions menées, à envoyer avant le renouvellement."></textarea>
     <div class="toolbar"><button type="button" class="btn btn-sm" data-pbilan="copy"><i class="ti ti-copy"></i>Copier</button><button type="button" class="btn btn-sm" data-pbilan="draft"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button></div>
     <p class="hint" id="draft-bilan">${p0.email ? 'Destinataire : ' + esc(p0.email) : 'Pas d\'e-mail sur la fiche : le brouillon sera créé sans destinataire.'}</p>
     <h4>Comptes rendus de réunion (${(p0.crs || []).length})</h4>
@@ -2330,8 +2335,8 @@ form.addEventListener('click', e => {
   if (k === 'copy') copyText(ta.value);
   if (k === 'draft') { if (!ta.value.trim()) ta.value = bilanTemplate(p); makeDraft('bilan', p.email ? [p.email] : [], subj, ta.value); }
   if (k === 'ai') askAI(`Rédige un e-mail de bilan de partenariat de la part du SA13 (Syndicat des Architectes des Bouches-du-Rhône) à son partenaire « ${p.nom} », pack ${p.pack}.
-But : valoriser les actions menées pour ce partenaire et préparer son renouvellement. Ton chaleureux et professionnel, 150 à 250 mots, en français, texte brut sans Markdown, sans objet.
-Cite chaque action ci-dessous avec sa date. N'invente aucune action, aucun chiffre ni aucune retombée.${p.contact ? ' Le contact s\'appelle ' + p.contact + '.' : ''}${p.renouv ? ' Le renouvellement est prévu le ' + fmtD(p.renouv) + '.' : ''}${p.notes ? ' Contreparties prévues au pack : ' + p.notes + '.' : ''}
+But : montrer au partenaire ce que le SA13 a fait pour lui et préparer son renouvellement. Ton cordial et direct, 250 mots au plus, en français, texte brut sans Markdown, sans objet.
+Cite chaque action ci-dessous avec sa date. N'invente aucune action, aucun chiffre ni aucune retombée. ${STYLE_IA}${p.contact ? ' Le contact s\'appelle ' + p.contact + '.' : ''}${p.renouv ? ' Le renouvellement est prévu le ' + fmtD(p.renouv) + '.' : ''}${p.notes ? ' Contreparties prévues au pack : ' + p.notes + '.' : ''}
 ${parrainOf(p) ? 'Rappelle que son interlocuteur dédié (référent) au SA13 est ' + parrainOf(p) + '. ' : ''}Signe « Le SA13 ».
 
 Actions menées :
@@ -2676,8 +2681,9 @@ function bilanTexte(a) {
 }
 function bilanPrompt(a) {
   return `Tu es secrétaire général du SA13, le Syndicat des Architectes des Bouches-du-Rhône. Rédige le bilan moral du conseil d'administration présenté à l'${agLabel(a).toLowerCase()} du ${a.date ? fmtLong(a.date) : 'prochaine AG'}.
-Règles : français, ton sobre, chaleureux et factuel, texte brut sans Markdown (titres en majuscules, listes avec des tirets), 600 à 900 mots.
-Structure : introduction ; vie du conseil (nombre de CA, principales décisions) ; actions menées regroupées par thème (défense de la profession, partenariats et événements, formation, communication, vie du syndicat) ; partenaires ; commissions ; chantiers en cours et perspectives ; remerciements aux conseillers, à Anaïs, aux partenaires et aux adhérents.
+Règles : français, ton sobre et factuel, texte brut sans Markdown (titres en majuscules, listes avec des tirets), 900 mots au plus.
+${STYLE_IA}
+Structure : période couverte en une phrase ; vie du conseil (nombre de CA, principales décisions) ; actions menées regroupées par thème (défense de la profession, partenariats et événements, formation, communication, vie du syndicat) ; partenaires ; commissions ; chantiers en cours et prochaines dates ; remerciements aux conseillers, à Anaïs, aux partenaires et aux adhérents.
 N'invente aucun fait, nom, chiffre ou date : utilise seulement les éléments ci-dessous. Si une rubrique est vide, n'en parle pas.
 
 Éléments :
@@ -3137,7 +3143,7 @@ function bilanFinTexte(y) {
   return L.join('\n');
 }
 const bilanFinPrompt = y => `Tu es le trésorier du Syndicat des Architectes des Bouches-du-Rhône (SA13). Rédige le rapport financier de l'exercice ${y} présenté à l'assemblée générale ordinaire, en français, ton sobre et factuel, à partir UNIQUEMENT des chiffres ci-dessous (n'invente aucun montant ni aucun fait).
-Garde EXACTEMENT la structure du document fourni (en-tête, tableaux au format « a | b | c », résolution, signatures) et ajoute sous la Synthèse un paragraphe « Analyse » de 6 à 10 phrases : évolution des recettes et des dépenses par rapport à ${y - 1}, postes qui expliquent l'écart, poids du reversement UNSFA, niveau de trésorerie, points de vigilance pour ${y + 1}. Si une donnée manque, dis-le simplement.
+Garde EXACTEMENT la structure du document fourni (en-tête, tableaux au format « a | b | c », résolution, signatures) et ajoute sous la Synthèse un paragraphe « Analyse » de 10 phrases au plus : évolution des recettes et des dépenses par rapport à ${y - 1}, postes qui expliquent l'écart, poids du reversement UNSFA, niveau de trésorerie, points de vigilance pour ${y + 1}. Si une donnée manque, dis-le. ${STYLE_IA}
 Historique des exercices : ${finSorted().map(f => `${f.annee} : recettes ${eur(sumL(f.recettes))}, dépenses ${eur(sumL(f.depenses))}${f.adherents !== '' ? ', ' + f.adherents + ' adhérents' : ''}${finComplet(f) ? '' : ' (partiel)'}`).join(' ; ')}.
 Document à compléter :
 ${bilanFinTexte(y)}`;
@@ -3443,12 +3449,12 @@ function renderDrive() {
       : DRV.busy ? 'Lecture du Drive…' : cfg.lastSync ? `Dernière lecture le ${new Date(cfg.lastSync).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}${cfg.lastBy ? ' par ' + esc(prenom(cfg.lastBy)) : ''} · ${cfg.lastCount || 0} fichiers dans le dossier · ${imp} importés${cfg.reste ? ` · ${cfg.reste} restent à lire` : ''}.` : 'Pas encore lu.'}${cfg.lastError && (!cfg.lastSync || cfg.lastErrorLe > cfg.lastSync) ? ` <span class="badge badge-red">Erreur : ${esc(cfg.lastError)}</span>` : ''}</p>
     ${D.length ? `<ul class="drv-list">${D.filter(d => d.statut !== 'ignoré').slice(0, 8).map(d => `<li><span class="badge ${d.statut === 'importé' ? 'badge-green' : d.statut === 'rien de nouveau' ? 'badge-grey' : 'badge-amber'}">${esc(d.statut)}</span> ${/^https:\/\//.test(d.url) ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titre)}</a>` : esc(d.titre)} <span class="tl-sub">${esc(DRV_LBL[d.kind] || '')}${d.cible ? ' → ' + esc(d.cible) : ''}</span></li>`).join('')}</ul>` : ''}
     ${av.length ? `<p class="hint">${av.length} document${av.length > 1 ? 's' : ''} à vérifier à la main (chiffres non reconnus ou PV d'AG).</p>` : ''}
-    <details class="drv-info"><summary>Comment ça marche</summary><p class="hint">La lecture se fait avec le compte Google de la personne connectée, automatiquement à l'ouverture (toutes les 30 minutes au plus). Les nouveaux documents complètent l'intranet sans rien remplacer. Un ODJ, un CR, une convocation ou un PV lié au Drive se met à jour dans les deux sens : « Enregistrer dans le Drive » envoie la version de l'intranet, une modification faite dans le Drive revient dans l'intranet.</p></details>`;
+    <details class="drv-info"><summary>Comment ça marche</summary><p class="hint">À l'ouverture, l'intranet lit le dossier avec votre compte Google, au plus une fois toutes les 30 minutes. Les nouveaux documents s'ajoutent sans rien remplacer. Pour un ODJ, un CR, une convocation ou un PV lié au Drive, « Enregistrer dans le Drive » envoie la version de l'intranet, et vos modifications dans le Drive reviennent dans l'intranet.</p></details>`;
 }
 function drvForm() {
   const cfg = drvCfg();
   openDialog('Dossier Drive SA13', `<label>Lien du dossier Google Drive<input class="inp" id="f-drv" value="${esc(cfg.folderUrl || '')}" placeholder="https://drive.google.com/drive/folders/…"></label>
-    <p class="hint">Toutes les personnes qui ouvrent l'intranet doivent avoir accès à ce dossier dans leur Drive et avoir branché le connecteur Google Drive à leur compte Claude. Les sous-dossiers sont lus aussi.</p>
+    <p class="hint">Chaque personne doit avoir accès à ce dossier dans son Drive et avoir branché le connecteur Google Drive à son compte Claude. Les sous-dossiers sont lus aussi.</p>
     <label>Dossier d'archives (NAS du syndicat synchronisé dans le Drive)<input class="inp" id="f-arc" value="${esc(arcCfg().folderUrl || '')}" placeholder="https://drive.google.com/drive/folders/…"></label>
     <p class="hint">Les archives ne sont pas importées : la bulle de questions y cherche les documents à la demande et donne le lien du fichier.</p>`, 'Enregistrer', () => {
     const u = $('f-drv').value.trim(), id = drvFolderId(u), ua = $('f-arc').value.trim(), ida = drvFolderId(ua);
@@ -3547,7 +3553,7 @@ ${texte.slice(0, 30000)}`, {modelTier: 'default'});
 function elusDialog() {
   const ags = S.ag.filter(a => (a.pv || '').trim()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   openDialog('Conseillers élus à l\'AG élective', `<p class="hint">Collez le procès-verbal de l'AG élective (ou choisissez une AG saisie dans l'intranet). L'intranet relève les élus, les compare à l'annuaire et vous propose la liste avant tout changement. Les conseillers non réélus ne sont pas supprimés : ils passent en « anciens conseillers » et sortent du quorum.</p>
-    ${ags.length ? `<label>AG enregistrée<select class="inp" id="f-elag"><option value="">— Coller un texte —</option>${ags.map(a => `<option value="${esc(a.id)}">${esc(agLabel(a))}</option>`).join('')}</select></label>` : ''}
+    ${ags.length ? `<label>AG enregistrée<select class="inp" id="f-elag"><option value="">Coller un texte</option>${ags.map(a => `<option value="${esc(a.id)}">${esc(agLabel(a))}</option>`).join('')}</select></label>` : ''}
     <label>Texte du PV ou liste des élus<textarea class="inp" id="f-eltx" rows="9" placeholder="Résultats du vote : sont élus au conseil d'administration…"></textarea></label>
     <div id="f-elres"></div>`, 'Analyser', () => {
     const tx = $('f-eltx').value.trim(); if (!tx) { toast('Collez d\'abord le PV ou la liste des élus'); return false; }
@@ -3811,7 +3817,7 @@ async function chatAsk(q) {
   const fid = /drive\.google\.com/.test(q) ? drvFolderId((q.match(/https:\/\/\S+/) || [''])[0]) : '';
   if (fid) {
     putItem('config', {...arcCfg(), folderId: fid, folderUrl: (q.match(/https:\/\/\S+/) || [''])[0], par: ME.name || '', le: new Date().toISOString()});
-    CHAT.msgs.push({who: 'ai', t: 'J\'ai enregistré ce dossier comme archives du syndicat. Vous pouvez maintenant me demander d\'y retrouver un document, par exemple « retrouve le courrier à la mairie de 2012 ». Je cherche dans les fichiers sans rien importer. Pour que je réponde, la personne connectée doit avoir accès à ce dossier dans son Drive.'});
+    CHAT.msgs.push({who: 'ai', t: 'J\'ai enregistré ce dossier comme archives du syndicat. Demandez-moi un document, par exemple « retrouve le courrier à la mairie de 2012 ». Je cherche dans les fichiers sans rien importer. Il faut avoir accès à ce dossier dans son Drive.'});
     chatKeep(); chatBubble(); return;
   }
   CHAT.busy = true; chatBubble();
@@ -3823,7 +3829,7 @@ async function chatAsk(q) {
 1. Sur le fonctionnement de l'intranet : réponds à partir du GUIDE.
 2. Sur le syndicat (actions, décisions des CA, commissions, partenaires, adhérents, finances, agenda, documents d'archives) : réponds uniquement à partir des DONNÉES, des EXTRAITS DES COMPTES RENDUS et des ARCHIVES DU DRIVE ci-dessous, avec les dates, noms et chiffres exacts qu'elles contiennent.
 Pour une action ou une décision passée, cite toujours le compte rendu (intitulé et date), la personne chargée et l'échéance si le texte les donne. Le statut à jour d'une action est celui de la rubrique ACTIONS ; si une action ne figure que dans un compte rendu, dis que sa suite n'est pas connue de l'intranet. Certains comptes rendus manquent : une réponse sur une longue période peut être incomplète, signale-le.
-Règles : français, 2 à 8 phrases ou une courte liste, texte brut sans Markdown. N'invente rien : si l'information n'est pas dans les données, dis-le et indique où elle devrait être saisie. Termine par le renvoi vers l'onglet concerné, écrit exactement entre crochets, par exemple [actions] ou [conseils] (onglets possibles : conseils, actions, commissions, partenariats, adherents, finances, planning, annuaire). Si la question demande une modification de l'intranet ou une fonction qui n'existe pas, dis-le franchement et propose de la transmettre comme remarque au bureau.
+Règles : français, 2 à 8 phrases ou une courte liste, texte brut sans Markdown. La première phrase répond à la question, sans la reformuler ; pas de « bonne question » ni d'offre d'aide à la fin. N'invente rien : si l'information n'est pas dans les données, dis-le et indique où elle devrait être saisie. Termine par le renvoi vers l'onglet concerné, écrit exactement entre crochets, par exemple [actions] ou [conseils] (onglets possibles : conseils, actions, commissions, partenariats, adherents, finances, planning, annuaire). Si la question demande une modification de l'intranet ou une fonction qui n'existe pas, dis-le franchement et propose de la transmettre comme remarque au bureau.
 Date du jour : ${todayISO()}. Page affichée : ${TITLES[curPage()] || curPage()}.
 GUIDE :
 ${GUIDE}
