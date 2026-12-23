@@ -30,6 +30,7 @@ a{color:inherit}
 .logo{width:56px;height:56px;border-radius:50%;background:#fff;padding:2px;flex:none;display:block}
 .brand{flex:1}
 .brand h1{font-size:22px;color:#fff}
+.crold{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.crold:last-child{border-bottom:0}.linkbtn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-align:left}.linkbtn:hover{color:var(--accent,#FF6900);text-decoration:underline}
 .ver-badge{display:inline-block;vertical-align:middle;margin-left:8px;padding:1px 7px;border:1px solid #FF6900;border-radius:4px;color:#FF6900;font:600 12px/1.4 Inter,Arial,sans-serif;letter-spacing:.04em}
 .brand p{font-size:13px;color:#B8BDBC}
 .top-meta{display:flex;gap:8px;align-items:center;font-size:12px}
@@ -483,6 +484,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <div><h2>Conseils et AG</h2><p>Ordre du jour, séance et compte rendu de chaque conseil ; convocation, résolutions, bilan moral et PV des assemblées générales.</p></div>
       <div class="toolbar">
         <button class="btn" id="btn-cal"><i class="ti ti-calendar-down"></i>Synchroniser l'agenda SA13</button>
+        <button class="btn" id="btn-imp-cr"><i class="ti ti-file-import"></i>Ancien CR</button>
         <button class="btn btn-primary" id="btn-new-ca"><i class="ti ti-plus"></i>Réunion</button>
       </div>
     </div>
@@ -544,7 +546,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <section class="page" id="page-partenariats">
     <div class="page-head">
       <div><h2>Partenariats</h2><p>Packs Or, Argent et Bronze, du premier contact au renouvellement. Ouvrez une fiche pour noter les actions menées.</p></div>
-      <div class="toolbar"><button class="btn" data-bulkpa><i class="ti ti-users-group"></i>Action pour plusieurs partenaires</button><button class="btn btn-primary" data-add="partenaires"><i class="ti ti-plus"></i>Partenaire</button></div>
+      <div class="toolbar"><button class="btn" data-bulkpa><i class="ti ti-users-group"></i>Action pour plusieurs partenaires</button><button class="btn" data-crpimp><i class="ti ti-file-import"></i>Ancien CR</button><button class="btn btn-primary" data-add="partenaires"><i class="ti ti-plus"></i>Partenaire</button></div>
     </div>
     <div class="stat-grid">
       <div class="stat-card"><div class="stat-label">Prospects</div><div class="stat-value" id="ps-Prospect">0</div></div>
@@ -560,6 +562,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     <div class="card">
       <div class="pipeline" id="pipeline-full"></div>
     </div>
+    <div class="card" id="pa-crs"></div>
     <div class="card">
       <div class="card-header"><div class="card-title"><i class="ti ti-list-details"></i>Dossiers</div></div>
       <div class="scroll">
@@ -601,7 +604,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
   <section class="page" id="page-finances">
     <div class="page-head">
       <div><h2>Finances</h2><p>Comptes de chaque exercice, évolution sur plusieurs années et rapport financier pour l'AG.</p></div>
-      <button class="btn btn-primary" id="btn-new-fy"><i class="ti ti-plus"></i>Exercice</button>
+      <div class="toolbar"><button class="btn" data-crfinimp><i class="ti ti-file-import"></i>Ancien CR d'AG</button><button class="btn btn-primary" id="btn-new-fy"><i class="ti ti-plus"></i>Exercice</button></div>
     </div>
     <div id="fin-main"></div>
     <div class="stat-grid" id="fin-kpi"></div>
@@ -610,6 +613,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-table"></i>Exercices</div><span class="tl-sub">Cliquez une ligne pour saisir ou corriger les comptes</span></div>
       <div class="scroll"><table><thead><tr><th>Exercice</th><th>Adhérents</th><th>Recettes</th><th>Dépenses</th><th>Résultat</th><th class="hide-sm">Source</th></tr></thead><tbody id="fin-table"></tbody></table></div></div>
     <div class="card" id="fin-bilan-card"></div>
+    <div class="card" id="fin-crag"></div>
   </section>
   <!-- ADHÉRENTS -->
   <section class="page" id="page-adherents">
@@ -831,6 +835,7 @@ function renderParrains() {
     <div class="chips">${by[n].sort((a, b) => a.nom.localeCompare(b.nom)).map(p => `<button class="chip chip-btn" data-partner="${esc(p.id)}">${esc(p.nom)}${p.statut !== 'Actif' ? ' · ' + esc(p.statut) : ''}</button>`).join('')}</div></div>`).join('') || empty('Aucun partenaire.');
 }
 function renderPartenariats() {
+  renderCRPartenariat();
   renderParrains();
   STATUTS_P.forEach(s => $('ps-' + s).textContent = S.partenaires.filter(p => p.statut === s).length);
   $('ps-renouv').textContent = S.partenaires.filter(p => p.renouv && daysTo(p.renouv) <= 90).length;
@@ -2084,6 +2089,9 @@ function openPartner(id) {
     <textarea class="inp" rows="9" id="f-bilan" placeholder="Valorisez les actions menées pour ce partenaire avant son renouvellement."></textarea>
     <div class="toolbar"><button type="button" class="btn btn-sm" data-pbilan="copy"><i class="ti ti-copy"></i>Copier</button><button type="button" class="btn btn-sm" data-pbilan="draft"><i class="ti ti-mail-forward"></i>Créer le brouillon Gmail</button></div>
     <p class="hint" id="draft-bilan">${p0.email ? 'Destinataire : ' + esc(p0.email) : 'Pas d\'e-mail sur la fiche : le brouillon sera créé sans destinataire.'}</p>
+    <h4>Comptes rendus de réunion (${(p0.crs || []).length})</h4>
+    ${crListe(p0.crs, 'crpv')}
+    <div class="toolbar"><button type="button" class="btn btn-sm" data-crpimp="${esc(id)}"><i class="ti ti-file-import"></i>Ajouter un ancien CR</button></div>
     <button type="button" class="btn btn-sm" data-pfiche="${esc(id)}"><i class="ti ti-pencil"></i>Modifier la fiche</button>`, 'Fermer', () => {}, null, true);
   $('f-pad').value = todayISO();
   UI.partner = id;
@@ -2113,6 +2121,137 @@ ${parrainOf(p) ? 'Rappelle que son interlocuteur dédié (référent) au SA13 es
 Actions menées :
 ${(p.actions || []).map(a => `- ${fmtD(a.date)}, ${a.type} : ${a.titre}${a.notes ? ' (' + a.notes + ')' : ''}`).join('\n') || '- aucune action enregistrée'}`, ta, () => {});
 });
+
+/* ---------- Import d'anciens comptes rendus (.docx, .txt ou texte collé) ---------- */
+async function docxTexte(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Fichier Word illisible');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for (let k = 0; k < n; k++) {
+    const meth = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    if (name === 'word/document.xml') {
+      const st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u8.subarray(st, st + cs);
+      const xml = meth === 0 ? new TextDecoder().decode(raw) : await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      return wordXmlTexte(xml);
+    }
+    p += 46 + nl + xl + cl;
+  }
+  throw new Error('Pas de texte dans ce fichier Word');
+}
+function wordXmlTexte(xml) {
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', d = new DOMParser().parseFromString(xml, 'application/xml');
+  const para = el => { let s = ''; el.querySelectorAll('*').forEach(x => { if (x.namespaceURI !== W) return; if (x.localName === 't') s += x.textContent; else if (x.localName === 'tab') s += '\t'; else if (x.localName === 'br' || x.localName === 'cr') s += '\n'; }); return s; };
+  const out = [], body = d.getElementsByTagNameNS(W, 'body')[0];
+  if (!body) return '';
+  [...body.children].forEach(el => {
+    if (el.localName === 'p') out.push(para(el));
+    else if (el.localName === 'tbl') { [...el.getElementsByTagNameNS(W, 'tr')].forEach(tr => out.push([...tr.children].filter(c => c.localName === 'tc').map(tc => [...tc.children].filter(x => x.localName === 'p').map(para).join(' ').trim()).join(' | '))); out.push(''); }
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+async function lireFichierTexte(f) {
+  if (/\.docx$/i.test(f.name)) return docxTexte(await f.arrayBuffer());
+  if (/\.(txt|md|text|csv)$/i.test(f.name) || /^text\//.test(f.type)) return (await f.text()).trim();
+  throw new Error('Format non pris en charge : utilisez un .docx ou un .txt (ou collez le texte)');
+}
+const dateDuNom = s => { const m = String(s).match(/(20\d\d)[-_.]?(\d\d)[-_.]?(\d\d)/) || String(s).match(/(?:^|\D)(\d\d)(\d\d)(\d\d)(?:\D|$)/); if (!m) return ''; return m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `20${m[1]}-${m[2]}-${m[3]}`; };
+/* Champs communs : fichier, titre, date, texte. Le fichier remplit le texte (et la date si on la trouve dans le nom). */
+const impChamps = (titreLbl, titrePh) => `<label>Fichier Word ou texte (facultatif)<input class="inp" type="file" id="f-impfile" accept=".docx,.txt,.md,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+  <p class="hint" id="f-impinfo">Choisissez un .docx ou un .txt, ou collez le texte ci-dessous (depuis un PDF ou un Google Doc).</p>
+  <div class="row"><label>${titreLbl}<input class="inp" id="f-imptitre" placeholder="${esc(titrePh)}"></label><label>Date<input class="inp" type="date" id="f-impdate"></label></div>
+  <label>Texte du compte rendu<textarea class="inp mail" rows="12" id="f-imptexte"></textarea></label>`;
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'f-impfile') return;
+  const f = e.target.files && e.target.files[0], info = $('f-impinfo'); if (!f) return;
+  info.textContent = 'Lecture de ' + f.name + '…';
+  try {
+    const txt = await lireFichierTexte(f);
+    $('f-imptexte').value = txt;
+    if (!$('f-impdate').value) $('f-impdate').value = dateDuNom(f.name);
+    if (!$('f-imptitre').value) $('f-imptitre').value = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ');
+    info.textContent = f.name + ' : ' + txt.length.toLocaleString('fr-FR') + ' caractères lus. Relisez la date et le titre.';
+  } catch (err) { info.textContent = err.message; }
+});
+const impLire = () => ({titre: $('f-imptitre').value.trim(), date: $('f-impdate').value, texte: $('f-imptexte').value.trim()});
+function impValide(v) {
+  if (!v.texte) { $('f-imptexte').focus(); toast('Ajoutez le texte ou un fichier'); return false; }
+  if (!v.date) { $('f-impdate').focus(); toast('Indiquez la date de la réunion'); return false; }
+  return true;
+}
+const crDoc = v => ({id: uid(), titre: v.titre || 'Compte rendu', date: v.date, texte: v.texte.slice(0, 60000), ajouteLe: todayISO(), ajoutePar: ME.name || ''});
+const crListe = (l, attr) => (l || []).length ? [...l].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(d => `<div class="crold"><button type="button" class="linkbtn" data-${attr}="${esc(d.id)}"><i class="ti ti-file-text"></i>${esc(fmtD(d.date))} · ${esc(d.titre)}</button><span class="tl-sub">${Math.round(d.texte.length / 100) / 10} k car.</span></div>`).join('') : '<p class="hint">Aucun compte rendu ajouté.</p>';
+function voirCR(d, onDel) {
+  openDialog(d.titre + ' · ' + fmtD(d.date), `<textarea class="inp mail" rows="22" readonly id="f-crold">${esc(d.texte)}</textarea>
+    <div class="toolbar"><button type="button" class="btn btn-sm" id="crold-copy"><i class="ti ti-copy"></i>Copier</button><button type="button" class="btn btn-sm" id="crold-word"><i class="ti ti-file-type-doc"></i>Word</button></div>`, 'Fermer', () => {}, onDel, true);
+  $('crold-copy').onclick = () => copyText(d.texte);
+  $('crold-word').onclick = () => docSave(d.titre + ' · ' + fmtD(d.date), d.texte, true);
+}
+
+/* Conseils : un ancien CR crée un conseil archivé (ou complète le conseil de même date resté sans CR) */
+function importerCRConseil() {
+  const max = Math.max(0, ...S.conseils.map(caNum));
+  openDialog('Ajouter un ancien compte rendu de CA', impChamps('N° ou intitulé', 'CA #' + max) + '<p class="hint">Le compte rendu est rangé comme archive : il sert de modèle et n\'entre pas dans les alertes de validation.</p>', 'Ajouter', () => {
+    const v = impLire(); if (!impValide(v)) return false;
+    const same = S.conseils.map(normCA).find(c => c.date === v.date && !String(c.cr || '').trim());
+    if (same) { saveCA({...same, cr: v.texte.slice(0, 60000), crArchive: true, crValideLe: same.crValideLe || v.date, label: same.label || v.titre}, true); UI.ca = same.id; toast('CR ajouté au ' + same.label + ' du ' + fmtD(v.date)); }
+    else { const c = normCA({id: 'imp-' + uid(), label: v.titre || 'CA du ' + fmtD(v.date), date: v.date, source: 'import', cr: v.texte.slice(0, 60000), crArchive: true, crValideLe: v.date, odj: []}); saveCA(c, true); UI.ca = c.id; toast('Ancien CR ajouté'); }
+    renderConseils();
+  });
+}
+
+/* Partenariats : CR rattachés à un partenaire (champ crs) ou au comité stratégique partenarial (config/crpartenariat) */
+const crPartCfg = () => S.config.find(x => x.id === 'crpartenariat') || {id: 'crpartenariat', crs: []};
+function importerCRPartenariat(pid) {
+  const opts = `<option value="">Comité stratégique partenarial (tous les partenaires)</option>${[...S.partenaires].sort((a, b) => String(a.nom).localeCompare(String(b.nom))).map(p => `<option value="${esc(p.id)}" ${p.id === pid ? 'selected' : ''}>${esc(p.nom)}</option>`).join('')}`;
+  openDialog('Ajouter un ancien compte rendu de partenariat', `<label>Rattaché à<select class="inp" id="f-imppart">${opts}</select></label>` + impChamps('Intitulé', 'Comité stratégique partenarial'), 'Ajouter', () => {
+    const v = impLire(); if (!impValide(v)) return false;
+    const id = $('f-imppart').value, d = crDoc(v);
+    if (id) { const p = S.partenaires.find(x => x.id === id); putItem('partenaires', {...p, crs: [...(p.crs || []), d]}); }
+    else { const c = crPartCfg(); putItem('config', {...c, crs: [...(c.crs || []), d]}); }
+    toast('Compte rendu ajouté');
+  });
+}
+function renderCRPartenariat() {
+  const el = $('pa-crs'); if (!el) return;
+  const all = [...(crPartCfg().crs || []).map(d => ({...d, ou: 'Comité'})), ...S.partenaires.flatMap(p => (p.crs || []).map(d => ({...d, ou: p.nom, pid: p.id})))].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-archive"></i>Anciens comptes rendus (${all.length})</div><button class="btn btn-sm" data-crpimp><i class="ti ti-file-import"></i>Ajouter un ancien CR</button></div>
+    ${all.length ? all.map(d => `<div class="crold"><button type="button" class="linkbtn" data-crpv="${esc(d.id)}"><i class="ti ti-file-text"></i>${esc(fmtD(d.date))} · ${esc(d.titre)}</button><span class="badge badge-grey">${esc(d.ou)}</span></div>`).join('') : '<p class="hint">Comités stratégiques, réunions avec un partenaire : ajoutez un .docx, un .txt ou collez le texte.</p>'}`;
+}
+function voirCRPart(id) {
+  const c = crPartCfg(), inCfg = (c.crs || []).find(d => d.id === id);
+  if (inCfg) return voirCR(inCfg, () => putItem('config', {...c, crs: c.crs.filter(d => d.id !== id)}));
+  const p = S.partenaires.find(x => (x.crs || []).some(d => d.id === id)); if (!p) return;
+  voirCR(p.crs.find(d => d.id === id), () => putItem('partenaires', {...p, crs: p.crs.filter(d => d.id !== id)}));
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-crpimp]')) { e.preventDefault(); return importerCRPartenariat(e.target.closest('[data-crpimp]').dataset.crpimp || ''); }
+  const v = e.target.closest('[data-crpv]'); if (v) { e.preventDefault(); return voirCRPart(v.dataset.crpv); }
+  const f = e.target.closest('[data-crfin]'); if (f) { e.preventDefault(); return voirCRFin(f.dataset.crfin); }
+  if (e.target.closest('[data-crfinimp]')) { e.preventDefault(); return importerCRAG(); }
+});
+
+/* Finances : anciens comptes rendus d'AG rangés par exercice (champ crAG du doc fy-AAAA) */
+function importerCRAG() {
+  openDialog('Ajouter un ancien compte rendu d\'AG', `<label>Exercice concerné<input class="inp" type="number" id="f-impy" value="${FINUI.y || anneeCour() - 1}" min="2000" max="2100"></label><p class="hint">L'AG approuve en général les comptes de l'année précédente : une AG de mars 2024 porte sur l'exercice 2023.</p>` + impChamps('Intitulé', 'AG ordinaire'), 'Ajouter', () => {
+    const v = impLire(); if (!impValide(v)) return false;
+    const y = +$('f-impy').value || +String(v.date).slice(0, 4) - 1;
+    const f = S.finances.find(x => +x.annee === y), base = f ? {...f, id: f.id || 'fy-' + y} : {id: 'fy-' + y, annee: y, source: 'CR d\'AG importé'};
+    putItem('finances', {...base, crAG: [...(base.crAG || []), crDoc(v)]}); FINUI.y = y; renderFinances(); toast('Compte rendu d\'AG ajouté à l\'exercice ' + y);
+  });
+  const dt = $('f-impdate'); dt.addEventListener('change', () => { if (dt.value) $('f-impy').value = +dt.value.slice(0, 4) - 1; });
+}
+function voirCRFin(id) {
+  const f = S.finances.find(x => (x.crAG || []).some(d => d.id === id)); if (!f) return;
+  voirCR(f.crAG.find(d => d.id === id), () => putItem('finances', {...f, crAG: f.crAG.filter(d => d.id !== id)}));
+}
+function renderCRAG() {
+  const el = $('fin-crag'); if (!el) return;
+  const all = S.finances.flatMap(f => (f.crAG || []).map(d => ({...d, annee: f.annee}))).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-archive"></i>Anciens comptes rendus d'AG (${all.length})</div><button class="btn btn-sm" data-crfinimp><i class="ti ti-file-import"></i>Ajouter un ancien CR d'AG</button></div>
+    ${all.length ? all.map(d => `<div class="crold"><button type="button" class="linkbtn" data-crfin="${esc(d.id)}"><i class="ti ti-file-text"></i>${esc(fmtD(d.date))} · ${esc(d.titre)}</button><span class="badge badge-grey">Exercice ${d.annee}</span></div>`).join('') : '<p class="hint">Rapports financiers et comptes rendus des AG passées : ajoutez un .docx, un .txt ou collez le texte.</p>'}`;
+}
 
 /* ---------- Assemblées générales : convocation, résolutions, quorum, bilan moral, PV ---------- */
 const AGUI = {id: null};
@@ -2581,6 +2720,7 @@ function svgBars(rows, opt) {
 }
 function renderFinances() {
   const el = $('fin-main'); if (!el) return;
+  renderCRAG();
   const F = finSorted();
   if (!FINUI.y || !F.some(f => f.annee === FINUI.y)) FINUI.y = (F.filter(finComplet).pop() || F.filter(f => f.recettes.length || f.depenses.length).pop() || F[F.length - 1] || {}).annee || anneeCour() - 1;
   const cur = finOf(FINUI.y), prev = finOf(FINUI.y - 1);
@@ -3456,6 +3596,7 @@ $('filter-sort').value = ACTS.k; $('filter-sort').addEventListener('change', e =
 
 $('btn-cal').onclick = syncCal;
 $('btn-new-ca').onclick = () => caForm(null);
+$('btn-imp-cr').onclick = () => importerCRConseil();
 
 $('today-date').textContent = new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
 let start = location.hash.slice(1);
