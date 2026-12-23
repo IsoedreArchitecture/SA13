@@ -1021,9 +1021,9 @@ function renderAnciensPart() {
   el.hidden = !L.length; if (!L.length) return;
   el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-history"></i>Anciens partenaires (${L.length})</div></div>
     <p class="hint">Partenaires de 2007 à 2025 relevés dans les archives. Les contacts datent de l’année indiquée : à vérifier avant d’écrire. « Ajouter » crée la fiche dans les prospects.</p>
-    <div class="scroll"><table><thead><tr><th>Entreprise</th><th>Dernier contact connu</th><th class="hide-sm">E-mail</th><th class="hide-sm">Téléphone</th><th>Vu en</th><th>Prospect</th></tr></thead><tbody>${[...L].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(a => {
+    <div class="scroll"><table><thead><tr><th>Entreprise</th><th>Dernier contact connu</th><th class="hide-sm">E-mail</th><th class="hide-sm">Téléphone</th><th class="hide-sm">Vu en</th><th>Prospect</th></tr></thead><tbody>${[...L].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(a => {
     const p = ancRepris(a);
-    return `<tr><td style="font-weight:500">${esc(a.nom)}</td><td>${esc(a.contact || '—')}</td><td class="hide-sm">${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : '—'}</td><td class="hide-sm">${esc(a.tel || '—')}</td><td data-sort="${esc(a.vu || '')}">${esc(a.vu || '—')}</td><td data-sort="${p ? 1 : 0}">${p ? `<button class="link-btn" data-partner="${esc(p.id)}">${esc(p.statut || 'Repris')}</button>` : `<button class="btn btn-sm" data-ancrep="${esc(a.nom)}" aria-label="Ajouter ${esc(a.nom)} aux prospects">Ajouter</button>`}</td></tr>`;
+    return `<tr><td style="font-weight:500">${esc(a.nom)}</td><td>${esc(a.contact || '—')}</td><td class="hide-sm">${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : '—'}</td><td class="hide-sm">${esc(a.tel || '—')}</td><td class="hide-sm" data-sort="${esc(a.vu || '')}">${esc(a.vu || '—')}</td><td data-sort="${p ? 1 : 0}">${p ? `<button class="link-btn" data-partner="${esc(p.id)}">${esc(p.statut || 'Repris')}</button>` : `<button class="btn btn-sm" data-ancrep="${esc(a.nom)}" aria-label="Ajouter ${esc(a.nom)} aux prospects">Ajouter</button>`}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 document.addEventListener('click', e => {
