@@ -445,6 +445,7 @@ dialog label.bk-item{flex-direction:row;font-weight:500;color:var(--ink,inherit)
 .chip-btn:hover{transform:translateY(-1px);border-color:var(--orange)}
 .live-card{border-left:4px solid var(--line, #ddd)}.live-card.on{border-left-color:var(--orange)}.live-card .tl-sub{margin:4px 0 10px}
 .act-link{margin-left:8px;font-size:12px;font-weight:500;color:var(--orange);text-decoration:none;display:inline-flex;align-items:center;gap:3px}.act-link:hover{text-decoration:underline}
+.avt.adh{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--orange)}.cp-people .x-btn{margin-left:auto}.cp-adh{margin:12px 0 16px}.cp-adh>div,.adhs-add{display:flex;gap:8px;margin-top:6px}.cp-adh .inp,.adhs-add .inp{flex:1;min-width:0}.adhs{display:flex;flex-wrap:wrap;gap:6px}.adhs:not(:empty){margin-top:6px}.adh-p{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding-left:12px;font-size:14px}
 .th-sort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;text-transform:inherit;letter-spacing:inherit}.th-sort i{opacity:.45;font-size:14px}.th-sort.on i{opacity:1;color:var(--orange)}.th-sort:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .seance-meta{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
 .presence-item.visio{background:var(--t-green);border-color:var(--green);border-style:dashed}
@@ -458,7 +459,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
 .pa-add{border:1px dashed var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .pa-add label,.pa-add .row{width:100%}
 @media(max-width:900px){.ca-layout,.seance-grid{grid-template-columns:minmax(0,1fr)}.ca-list{position:static;max-height:none}}
-@media(max-width:700px){.odj-row{grid-template-columns:28px minmax(0,1fr) auto}.odj-row [data-pf=porteur],.odj-row [data-pf=duree],.odj-headrow{display:none}.p-info{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.odj-row{grid-template-columns:28px minmax(0,1fr) auto}.odj-row [data-pf=porteur]{grid-column:2;grid-row:2}.odj-row .row-btns{grid-column:3;grid-row:1}.odj-row [data-pf=duree],.odj-headrow{display:none}.p-info{grid-template-columns:minmax(0,1fr)}}
 .actsel-filters label{min-width:140px}
 .actsel-list{max-height:46vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;padding:4px 8px;margin-top:8px}
 .actsel-row{display:flex;flex-direction:row;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,#eee);cursor:pointer;font-weight:400}
@@ -688,7 +689,7 @@ dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bot
           <option value="synd">Actions syndicales</option>
           <option value="urg">Urgence haute</option>
         </select>
-        <select id="filter-sort" class="inp" aria-label="Tri"><option value="echeance">Tri par échéance</option><option value="urgence">Tri par urgence</option><option value="responsable">Tri par responsable</option><option value="statut">Tri par statut</option></select>
+        <select id="filter-sort" class="inp" aria-label="Tri"><option value="echeance">Tri par échéance</option><option value="urgence">Tri par urgence</option><option value="responsable">Tri par responsable</option><option value="statut">Tri par statut</option><option value="titre">Tri par intitulé</option><option value="seance">Tri par séance</option></select>
         <button class="btn btn-primary" data-add="actions"><i class="ti ti-plus"></i>Action</button>
       </div>
     </div>
@@ -1026,9 +1027,9 @@ function renderPartenariats() {
     const col = n === null ? 'var(--text-muted)' : n < 0 ? 'var(--red)' : n <= 90 ? 'var(--amber)' : 'var(--text-muted)';
     const na = (p.actions || []).length, last = [...(p.actions || [])].sort((x, y) => String(y.date).localeCompare(x.date))[0];
     return `<tr class="click" data-partner="${esc(p.id)}">
-    <td style="font-weight:500">${esc(p.nom)}${p.pole ? `<br><span class="tl-sub">${esc(poleLbl(p.pole))}</span>` : ''}</td><td><span class="badge ${packBadge(p.pack)}">${esc(p.pack || 'à préciser')}</span></td>
-    <td><span class="badge ${statBadgeP(p.statut)}">${esc(p.statut)}</span></td>
-    <td class="hide-sm">${esc(parrainOf(p) || '—')}</td><td>${na ? '<b>' + na + '</b> <span class="tl-sub">· ' + esc(fmtShort(last.date)) + '</span>' : '<span class="tl-sub">aucune</span>'}</td><td style="color:${col}">${p.renouv ? esc(fmtD(p.renouv)) + (n < 0 ? ' (dépassé)' : '') : '—'}</td></tr>`;
+    <td style="font-weight:500">${esc(p.nom)}${p.pole ? `<br><span class="tl-sub">${esc(poleLbl(p.pole))}</span>` : ''}</td><td data-sort="${{Or: 1, Argent: 2, Bronze: 3}[p.pack] || ''}"><span class="badge ${packBadge(p.pack)}">${esc(p.pack || 'à préciser')}</span></td>
+    <td data-sort="${STATUTS_P.indexOf(p.statut) + 1}"><span class="badge ${statBadgeP(p.statut)}">${esc(p.statut)}</span></td>
+    <td class="hide-sm">${esc(parrainOf(p) || '—')}</td><td data-sort="${na}">${na ? '<b>' + na + '</b> <span class="tl-sub">· ' + esc(fmtShort(last.date)) + '</span>' : '<span class="tl-sub">aucune</span>'}</td><td data-sort="${esc(p.renouv || '')}" style="color:${col}">${p.renouv ? esc(fmtD(p.renouv)) + (n < 0 ? ' (dépassé)' : '') : '—'}</td></tr>`;
   }).join('') || '<tr><td colspan="6">' + empty('Aucun partenaire.') + '</td></tr>';
 }
 
@@ -1181,11 +1182,11 @@ const echKey = a => a.echeance || '9999-99-99';
 function actSort(list) {
   const d = ACTS.dir, byEch = (a, b) => echKey(a).localeCompare(echKey(b)), byUrg = (a, b) => URG_R[urgOf(a)] - URG_R[urgOf(b)];
   const STAT_R = {'À faire': 0, 'En cours': 1, 'Fait': 2}, byResp = (a, b) => (a.resp || '\uffff').localeCompare(b.resp || '\uffff', 'fr'), bySt = (a, b) => (STAT_R[a.statut] ?? 1) - (STAT_R[b.statut] ?? 1);
-  return [...list].sort((a, b) => ACTS.k === 'urgence' ? (byUrg(a, b) * d || byEch(a, b)) : ACTS.k === 'responsable' ? (byResp(a, b) * d || byEch(a, b)) : ACTS.k === 'statut' ? (bySt(a, b) * d || byEch(a, b)) : (byEch(a, b) * d || byUrg(a, b)));
+  return [...list].sort((a, b) => ACTS.k === 'urgence' ? (byUrg(a, b) * d || byEch(a, b)) : ACTS.k === 'responsable' ? (byResp(a, b) * d || byEch(a, b)) : ACTS.k === 'titre' ? a.titre.localeCompare(b.titre, 'fr', {numeric: true}) * d : ACTS.k === 'seance' ? ((caDateOf(a.seance) || '').localeCompare(caDateOf(b.seance) || '') || String(a.seance || '').localeCompare(String(b.seance || ''), 'fr', {numeric: true})) * d : ACTS.k === 'statut' ? (bySt(a, b) * d || byEch(a, b)) : (byEch(a, b) * d || byUrg(a, b)));
 }
 function actSortHead() {
-  const th = (k, l) => `<th><button class="th-sort ${ACTS.k === k ? 'on' : ''}" data-actsort="${k}" aria-label="Trier par ${l.toLowerCase()}">${l}<i class="ti ti-${ACTS.k === k ? (ACTS.dir > 0 ? 'sort-ascending' : 'sort-descending') : 'arrows-sort'}"></i></button></th>`;
-  return `<tr><th>Action</th><th class="hide-sm">Séance</th>${th('responsable', 'Responsable')}${th('urgence', 'Urgence')}${th('echeance', 'Échéance')}${th('statut', 'Statut')}</tr>`;
+  const th = (k, l, cl) => `<th${cl ? ` class="${cl}"` : ''} aria-sort="${ACTS.k === k ? (ACTS.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button class="th-sort ${ACTS.k === k ? 'on' : ''}" data-actsort="${k}" aria-label="Trier par ${l.toLowerCase()}">${l}<i class="ti ti-${ACTS.k === k ? (ACTS.dir > 0 ? 'sort-ascending' : 'sort-descending') : 'arrows-sort'}"></i></button></th>`;
+  return `<tr>${th('titre', 'Action')}${th('seance', 'Séance', 'hide-sm')}${th('responsable', 'Responsable')}${th('urgence', 'Urgence')}${th('echeance', 'Échéance')}${th('statut', 'Statut')}</tr>`;
 }
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-actsort]');
@@ -1254,7 +1255,7 @@ function renderPlanning() {
   $('planning-timeline').innerHTML = (up.map(e => tlItem(e)).join('') || empty('Aucun événement à venir.')) +
     (past.length ? '<div class="tl-sep">Passés</div>' + past.map(e => tlItem(e, true)).join('') : '');
   $('comm-table').innerHTML = sorted(S.comm, 'date').map(c => `<tr class="click" data-edit="comm" data-id="${esc(c.id)}">
-    <td style="color:var(--text-muted);white-space:nowrap">${esc(fmtShort(c.date))}</td><td style="font-weight:500">${esc(c.action)}</td>
+    <td data-sort="${esc(c.date || '')}" style="color:var(--text-muted);white-space:nowrap">${esc(fmtShort(c.date))}</td><td style="font-weight:500">${esc(c.action)}</td>
     <td class="hide-sm"><span class="badge badge-navy">${esc(c.type)}</span></td><td><span class="badge ${statBadgeC(c.statut)}">${esc(c.statut)}</span></td></tr>`).join('')
     || '<tr><td colspan="4">' + empty('Aucune publication prévue.') + '</td></tr>';
 }
@@ -1271,9 +1272,17 @@ const TYPO_IC = {'Syndical': 'users-group', 'Administratif': 'folder', 'Formatio
 const typoCol = k => (TYPOS.find(x => x[0] === k) || [, '#7D8590'])[1];
 const typoIc = k => TYPO_IC[k] || 'users';
 const initiales = n => String(n || '').trim().split(/\s+/).map(x => x[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-const avatar = (n, chef) => `<span class="avt ${chef ? 'chef' : ''}" title="${esc(n)}${chef ? ', responsable' : ''}">${esc(initiales(n))}</span>`;
-const comParts = c => [...new Set([c.responsable, ...(c.membres || [])].filter(Boolean))];
-const avatars = (c, max) => { const P = comParts(c); return `<span class="avs">${c.responsable ? '' : '<span class="avt vide" title="Responsable à désigner">?</span>'}${P.slice(0, max).map(n => avatar(n, n === c.responsable)).join('')}${P.length > max ? `<span class="avt plus" title="${esc(P.slice(max).join(', '))}">+${P.length - max}</span>` : ''}</span>`; };
+const avatar = (n, chef, adh) => `<span class="avt ${chef ? 'chef' : ''} ${adh ? 'adh' : ''}" title="${esc(n)}${chef ? ', responsable' : adh ? ', adhérent' : ''}">${esc(initiales(n))}</span>`;
+// équipe = responsable + conseillers membres + adhérents hors conseil ; les graphiques par conseiller ne comptent que comCons
+const comCons = c => [...new Set([c.responsable, ...(c.membres || [])].filter(Boolean))];
+const comAdh = c => (c.adherents || []).filter(a => a && a.nom);
+const comParts = c => [...new Set([...comCons(c), ...comAdh(c).map(a => a.nom)])];
+const adhHorsCA = () => { const L = S.adhpublic.length ? S.adhpublic : S.adherents; return L.filter(a => !a.radie && (a.nom || a.prenom) && !membreDeAdh(a)).map(a => ({id: a.id, nom: adhNom(a), email: a.email || ''})).sort((x, y) => x.nom.localeCompare(y.nom, 'fr')); };
+const adhPers = n => { const k = normT(n); if (!k) return null; const a = adhHorsCA().find(x => normT(x.nom) === k), f = a && S.adherents.find(x => x.id === a.id), c = a || S.commissions.flatMap(comAdh).find(x => normT(x.nom) === k); return c ? {nom: c.nom, email: c.email || '', tel: (f && f.tel) || '', role: 'Adhérent'} : null; };
+// nom saisi (ordre prénom-nom libre) -> fiche adhérent si elle existe, sinon nom seul
+const adhChoix = q => { const w = normT(q).split(' ').filter(Boolean).sort().join(' '), a = w && adhHorsCA().find(x => normT(x.nom).split(' ').sort().join(' ') === w); return a ? {id: a.id, nom: a.nom, email: a.email} : {id: '', nom: q.trim(), email: ''}; };
+const dlAdh = id => `<datalist id="${id}">${adhHorsCA().map(a => `<option value="${esc(a.nom)}">`).join('')}</datalist>`;
+const avatars = (c, max) => { const P = comParts(c); return `<span class="avs">${c.responsable ? '' : '<span class="avt vide" title="Responsable à désigner">?</span>'}${P.slice(0, max).map(n => avatar(n, n === c.responsable, !comCons(c).includes(n))).join('')}${P.length > max ? `<span class="avt plus" title="${esc(P.slice(max).join(', '))}">+${P.length - max}</span>` : ''}</span>`; };
 const jx = d => { const n = daysTo(d); return n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : n > 0 ? 'dans ' + n + ' jours' : 'dépassée de ' + -n + ' jour' + (n < -1 ? 's' : ''); };
 const comObj = c => c.objectif || c.resume || c.echeanceObjet || '';
 const comNext = (c, t) => [...(c.reunions || [])].sort().find(d => d >= t) || '';
@@ -1281,9 +1290,9 @@ function comRow(c, t) {
   const done = pointDuMois(c), next = comNext(c, t), last = (c.points || [])[0];
   const lateE = c.echeance && c.echeance < t, txt = last ? last.texte : (c.avancement || ''), nT = comActs(c).filter(a => a.statut !== 'Fait').length;
   return `<tr class="click tc" style="--tc:${typoCol(c.type)}" data-comopen="${esc(c.id)}"><td><button class="link-btn" data-comopen="${esc(c.id)}"><i class="ti ti-${typoIc(c.type)}" style="color:var(--tc-ink);font-size:18px" title="${esc(c.type || 'Non classé')}"></i>${esc(c.nom)}</button></td>
-    <td class="hide-sm">${avatars(c, 4)}</td><td class="hide-sm">${nT || '—'}</td>
-    <td class="hide-sm">${next ? esc(fmtShort(next)) : '—'}</td><td class="hide-sm" style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</td>
-    <td class="hide-sm com-last" title="${esc(txt)}">${esc(txt || '—')}</td>
+    <td class="hide-sm" data-sort="${esc(c.responsable || '')}">${avatars(c, 4)}</td><td class="hide-sm" data-sort="${nT}">${nT || '—'}</td>
+    <td class="hide-sm" data-sort="${next}">${next ? esc(fmtShort(next)) : '—'}</td><td class="hide-sm" data-sort="${esc(c.echeance || '')}" style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</td>
+    <td class="hide-sm com-last" data-sort="${esc(last ? last.date : '')}" title="${esc(txt)}">${esc(txt || '—')}</td>
     <td>${c.archive ? '' : done ? '<span class="cc-ok"><i class="ti ti-check"></i>Fait</span>' : `<button class="cc-pt" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>`}</td></tr>`;
 }
 function renderComViz() {
@@ -1321,7 +1330,7 @@ function renderComViz() {
 /* Graphiques des commissions : répartition par conseiller, qui participe où, tâches, activité, étapes */
 const comRoles = (n, C) => ({resp: C.filter(c => c.responsable === n), memb: C.filter(c => c.responsable !== n && (c.membres || []).includes(n))});
 function comParConseiller(C) {
-  const noms = [...new Set([...membresTri().map(m => m.nom), ...C.flatMap(comParts)])].filter(Boolean);
+  const noms = [...new Set([...membresTri().map(m => m.nom), ...C.flatMap(comCons)])].filter(Boolean);
   return noms.map(n => ({n, ...comRoles(n, C)})).map(x => ({...x, v: x.resp.length + x.memb.length})).sort((a, b) => b.v - a.v || b.resp.length - a.resp.length || a.n.localeCompare(b.n));
 }
 const legende = L => `<div class="gr-leg">${L.map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}</div>`;
@@ -1372,7 +1381,7 @@ function comTypoActions(C) {
   // temps et actions syndicales rattachés par typologie : nombre de commissions, membres mobilisés, points faits sur 12 mois
   const y = new Date(); y.setFullYear(y.getFullYear() - 1); const lim = y.toISOString().slice(0, 10);
   const rows = [...TYPOS, TYPO_NC].map(([k, col]) => { const L = C.filter(c => (typeOf(c) || 'Non classé') === k); if (!L.length) return null;
-    const mb = new Set(L.flatMap(c => [c.responsable, ...(c.membres || [])].filter(Boolean))).size, pts = L.reduce((t, c) => t + (c.points || []).filter(p => (p.date || '') >= lim).length, 0);
+    const mb = new Set(L.flatMap(comParts)).size, pts = L.reduce((t, c) => t + (c.points || []).filter(p => (p.date || '') >= lim).length, 0);
     return {k, col, n: L.length, mb, pts}; }).filter(Boolean);
   if (!rows.length) return '';
   return `<div><h4 class="av-h">Engagement par typologie</h4><div class="scroll"><table class="tbl-sm"><thead><tr><th>Typologie</th><th>Commissions</th><th>Membres</th><th>Points (12 mois)</th></tr></thead><tbody>${rows.map(r => `<tr><td><i class="av-dot" style="background:${r.col}"></i> ${esc(r.k)}</td><td>${r.n}</td><td>${r.mb}</td><td>${r.pts}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -1393,7 +1402,7 @@ function renderCommissions() {
   const q = COMV.q.toLowerCase();
   const cats = [...TYPOS, TYPO_NC].map(([k, col]) => ({k, col, n: all.filter(c => (c.type || 'Non classé') === k).length})).filter(x => x.n);
   if (COMV.type && !cats.some(x => x.k === COMV.type)) COMV.type = '';
-  const list = all.filter(c => (!COMV.type || (c.type || 'Non classé') === COMV.type) && (COMV.arch || COMV.filt !== 'afaire' || !pointDuMois(c)) && (!q || [c.nom, c.responsable, c.objectif, ...(c.membres || [])].join(' ').toLowerCase().includes(q)));
+  const list = all.filter(c => (!COMV.type || (c.type || 'Non classé') === COMV.type) && (COMV.arch || COMV.filt !== 'afaire' || !pointDuMois(c)) && (!q || [c.nom, c.objectif, ...comParts(c)].join(' ').toLowerCase().includes(q)));
   $('com-types').innerHTML = cats.length > 1 ? `<button data-comtype="" class="${COMV.type ? '' : 'on'}" aria-pressed="${!COMV.type}">Tous les domaines <span>${all.length}</span></button>` + cats.map(x => `<button data-comtype="${esc(x.k)}" class="${COMV.type === x.k ? 'on' : ''}" aria-pressed="${COMV.type === x.k}"><i style="background:${x.col}"></i>${esc(x.k)} <span>${x.n}</span></button>`).join('') : '';
   document.querySelectorAll('[data-comview]').forEach(b => b.classList.toggle('on', b.dataset.comview === view));
   document.querySelectorAll('.com-bar [data-comfilt]').forEach(b => b.classList.toggle('on', b.dataset.comfilt === COMV.filt));
@@ -1428,6 +1437,37 @@ function comCard(c, t, i) {
 
 function render() { renderCommissions(); renderDashboard(); renderConseils(); renderPartenariats(); renderActions(); renderAnnuaire(); renderPlanning(); renderAG(); renderAdherents(); renderFinances(); renderAdhEvo(); renderDemandes(); renderDrive(); chatBubble(); applyBureau(); syncAdhPublic(); }
 
+/* ---------- Tri par colonne de tous les tableaux : un clic croissant, deux décroissant, trois ordre d'origine ----------
+   La valeur triée est data-sort si la cellule en a un, sinon son texte (montants et nombres reconnus). Le choix est gardé par tableau. */
+const TRI = (() => { try { return JSON.parse(localStorage.getItem(LS + '-tri')) || {}; } catch (e) { return {}; } })();
+const triNum = x => { const t = x.replace(/[\s\u00a0\u202f€%]/g, '').replace('−', '-').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(t) ? +t : null; };
+const triVal = td => { if (!td) return ''; const v = (td.dataset.sort !== undefined ? td.dataset.sort : td.textContent).trim(); return /^(—|-|à préciser|aucune?)$/i.test(v) ? '' : v; };
+const triCle = t => (t.closest('.page') || {}).id + '|' + [...t.tHead.rows[0].cells].map(c => c.dataset.tl || c.textContent.trim()).join('|').replace(/ de (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)/, '');
+function triTable(t) {
+  const h = t.tHead && t.tHead.rows[0], b = t.tBodies[0]; if (!h || !b || t.closest('.doc-prev') || h.querySelector('[data-actsort]')) return;
+  const mat = t.classList.contains('gr-mat'), key = triCle(t), st = TRI[key];
+  [...h.cells].forEach((th, i) => {
+    if (!th.querySelector('[data-tri]')) { const l = th.textContent.trim(); if (!l || (mat && i)) return; th.dataset.tl = l; th.innerHTML = `<button type="button" class="th-sort" data-tri="${i}" aria-label="Trier par ${esc(l.toLowerCase())}">${esc(l)}<i class="ti ti-arrows-sort"></i></button>`; }
+    const on = st && st.i === i, bt = th.firstElementChild, ic = 'ti ti-' + (on ? (st.d > 0 ? 'sort-ascending' : 'sort-descending') : 'arrows-sort'), ar = on ? (st.d > 0 ? 'ascending' : 'descending') : 'none';
+    bt.classList.toggle('on', !!on); if (bt.lastElementChild.className !== ic) bt.lastElementChild.className = ic; if (th.getAttribute('aria-sort') !== ar) th.setAttribute('aria-sort', ar);
+  });
+  const R = [...b.rows]; if (R.length < 2) return;
+  const neuf = R.some(r => r._o === undefined); if (neuf) R.forEach((r, i) => { r._o = i; });
+  const L = R.map(r => ({r, v: st ? triVal(r.cells[st.i]) : ''})), num = st && L.every(x => !x.v || triNum(x.v) !== null);
+  L.sort((x, y) => { if (st) { if (!x.v !== !y.v) return x.v ? -1 : 1; const c = num ? triNum(x.v || '0') - triNum(y.v || '0') : x.v.localeCompare(y.v, 'fr', {numeric: true, sensitivity: 'base'}); if (c) return c * st.d; } return x.r._o - y.r._o; });
+  if (L.some((x, i) => x.r !== R[i])) b.append(...L.map(x => x.r));
+}
+const triTout = () => document.querySelectorAll('.page table').forEach(triTable);
+const triObs = new MutationObserver(() => { triObs.disconnect(); try { triTout(); } finally { triVeille(); } });
+const triVeille = () => triObs.observe(document.querySelector('.content'), {childList: true, subtree: true});
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-tri]'); if (!s) return; e.stopPropagation();
+  const t = s.closest('table'), k = triCle(t), i = +s.dataset.tri, c = TRI[k];
+  if (!c || c.i !== i) TRI[k] = {i, d: 1}; else if (c.d > 0) TRI[k] = {i, d: -1}; else delete TRI[k];
+  try { localStorage.setItem(LS + '-tri', JSON.stringify(TRI)); } catch (er) {} triTable(t);
+}, true);
+triTout(); triVeille();
+
 /* ---------- Formulaires (fenêtre intégrée, pas de prompt()) ---------- */
 const respOpts = () => ['', ...membresTri().map(m => m.nom)];
 const FORMS = {
@@ -1455,7 +1495,8 @@ const FORMS = {
     {k: 'statut', l: 'Statut', type: 'select', opts: ['À rédiger', 'En validation', 'Publié']}, {k: 'texte', l: 'Texte', type: 'textarea'}], blank: () => ({action: '', date: todayISO(), type: 'Newsletter', statut: 'À rédiger', texte: ''})},
   commissions: {title: 'Commission', fields: () => [
     {k: 'nom', l: 'Nom de la commission', req: 1}, {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'responsable', l: 'Responsable', type: 'select', opts: respOpts()},
-    {k: 'membres', l: 'Membres', type: 'multi', opts: respOpts().filter(Boolean)},
+    {k: 'membres', l: 'Membres du conseil', type: 'multi', opts: respOpts().filter(Boolean)},
+    {k: 'adherents', l: 'Adhérents hors conseil', type: 'adhs'},
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceObjet', l: 'Objet de l\'échéance'},
 
     {k: 'avancement', l: 'Avancement ou remarques', type: 'textarea'}],
@@ -1468,6 +1509,9 @@ const FORMS = {
 
 const dlg = $('dlg'), form = $('dlg-form');
 let onSubmit = null, onDelete = null;
+const adhPuce = a => `<span class="adh-p" data-adh="${esc(JSON.stringify({id: a.id || '', nom: a.nom, email: a.email || ''}))}">${esc(a.nom)}<button type="button" class="x-btn" data-adhsdel aria-label="Retirer ${esc(a.nom)}"><i class="ti ti-x"></i></button></span>`;
+const adhsLire = el => [...el.querySelectorAll('[data-adh]')].map(x => JSON.parse(x.dataset.adh));
+function adhsAjouter(id) { const q = $(id + '-q'), el = $(id), v = q.value.trim(); if (!v) return q.focus(); const a = adhChoix(v); if (!adhsLire(el).some(x => normT(x.nom) === normT(a.nom))) el.insertAdjacentHTML('beforeend', adhPuce(a)); q.value = ''; q.focus(); }
 function field(f, v) {
   const id = 'f-' + f.k;
   if (f.type === 'checkbox') return `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> ${esc(f.l)}</label>`;
@@ -1477,6 +1521,7 @@ function field(f, v) {
     return `<label>${esc(f.l)}<select class="inp" id="${id}">${opts.map(o => `<option value="${esc(o[0])}" ${o[0] === v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
   }
   if (f.type === 'multi') { const sel = Array.isArray(v) ? v : []; const all = [...new Set([...f.opts, ...sel])]; return `<div><label>${esc(f.l)}</label><div class="multi" id="${id}">${all.map(o => `<label><input type="checkbox" value="${esc(o)}" ${sel.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>`; }
+  if (f.type === 'adhs') { const L = (Array.isArray(v) ? v : []).filter(a => a && a.nom); return `<div><label for="${id}-q">${esc(f.l)}</label><div class="adhs" id="${id}">${L.map(adhPuce).join('')}</div><div class="adhs-add"><input class="inp" id="${id}-q" list="${id}-dl" placeholder="Nom de l'adhérent" autocomplete="off"><button type="button" class="btn btn-sm" data-adhsadd="${id}"><i class="ti ti-plus"></i>Ajouter</button></div>${dlAdh(id + '-dl')}</div>`; }
   if (f.type === 'textarea') return `<label>${esc(f.l)}<textarea class="inp" id="${id}" rows="3">${esc(v)}</textarea></label>`;
   return `<label>${esc(f.l)}<input class="inp" id="${id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.req ? 'required' : ''} ${f.step ? 'step="' + f.step + '" min="0"' : ''}></label>`;
 }
@@ -1491,12 +1536,14 @@ function openDialog(title, html, submitLabel, submit, del, wide) {
 form.addEventListener('submit', e => { e.preventDefault(); if (onSubmit && onSubmit() === false) return; dlg.close(); });
 form.addEventListener('click', e => {
   if (e.target.closest('#dlg-cancel')) dlg.close();
+  const aj = e.target.closest('[data-adhsadd]'); if (aj) { adhsAjouter(aj.dataset.adhsadd); return; }
+  const re = e.target.closest('[data-adhsdel]'); if (re) { re.closest('[data-adh]').remove(); return; }
   const d = e.target.closest('#dlg-del');
   if (d) { if (d.dataset.sure) { onDelete(); dlg.close(); } else { d.dataset.sure = 1; d.innerHTML = '<i class="ti ti-alert-triangle"></i>Confirmer ?'; } }
 });
 function readFields(fields) {
   const o = {};
-  fields.forEach(f => { const el = $('f-' + f.k); o[f.k] = f.type === 'multi' ? [...el.querySelectorAll('input:checked')].map(i => i.value) : f.type === 'checkbox' ? el.checked : f.type === 'number' ? Number(el.value) || 0 : el.value.trim(); });
+  fields.forEach(f => { const el = $('f-' + f.k); o[f.k] = f.type === 'multi' ? [...el.querySelectorAll('input:checked')].map(i => i.value) : f.type === 'adhs' ? ($(el.id + '-q').value.trim() && adhsAjouter(el.id), adhsLire(el)) : f.type === 'checkbox' ? el.checked : f.type === 'number' ? Number(el.value) || 0 : el.value.trim(); });
   return o;
 }
 function openForm(c, id, preset, after) {
@@ -1674,20 +1721,20 @@ function odjMail(c) {
 const odjObjet = c => c.odjObjet || `SA13 · Ordre du jour du ${c.label}${c.date ? ' du ' + fmtD(c.date) : ''}`;
 const crObjet = c => c.crObjet || `SA13 · Compte rendu du ${c.label}${c.date ? ' du ' + fmtD(c.date) : ''}`;
 
+const porteurChamp = (p, i) => { const N = membresTri().map(m => m.nom), v = p.porteur || ''; return `<select class="inp" data-pf="porteur" data-i="${i}" aria-label="Porteur du point ${i + 1}"><option value="">Porteur</option>${(v && !N.includes(v) ? [v, ...N] : N).map(n => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="__autre">Autre nom…</option></select>`; };
 function stepODJ(c) {
   const tot = c.odj.reduce((s, p) => s + (+p.duree || 0), 0);
   const prev = caPrev(c);
   const rep = prev ? [...prev.odj.filter(p => p.titre && p.statut !== 'traité' && !ROUTINE.test(p.titre)).map(p => p.titre), ...String(prev.prochainCA || '').split('\n').map(x => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean)].filter((t, k, arr) => !c.odj.some(x => x.titre === t) && arr.indexOf(t) === k) : [];
   const rows = c.odj.map((p, i) => `<div class="odj-row"><span class="num ${p.origine ? 'rep' : ''}" ${p.origine ? `title="Inscrit au ${esc(p.origine)}"` : ''}>${i + 1}</span>
     <input class="inp" data-pf="titre" data-i="${i}" value="${esc(p.titre)}" placeholder="Intitulé du point" aria-label="Intitulé du point ${i + 1}">
-    <input class="inp" data-pf="porteur" data-i="${i}" value="${esc(p.porteur)}" list="dl-membres" placeholder="Porteur" aria-label="Porteur du point ${i + 1}">
+    ${porteurChamp(p, i)}
     <input class="inp" type="number" min="0" step="5" data-pf="duree" data-i="${i}" value="${esc(p.duree)}" aria-label="Durée du point ${i + 1} en minutes">
     <span class="row-btns"><button class="icon-btn" data-pmove="${i}|-1" aria-label="Monter le point ${i + 1}"><i class="ti ti-arrow-up"></i></button><button class="icon-btn" data-pmove="${i}|1" aria-label="Descendre le point ${i + 1}"><i class="ti ti-arrow-down"></i></button><button class="icon-btn del" data-pdel="${i}" aria-label="Supprimer le point ${i + 1}"><i class="ti ti-x"></i></button></span></div>`).join('');
   return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-list-numbers"></i>Points à traiter</div><span class="tl-sub">${c.odj.length} points · ${tot} min</span></div>
     <div class="odj-row odj-headrow"><span></span><span>Intitulé</span><span>Porteur</span><span>Min</span><span></span></div>
     ${rows || empty('Aucun point pour l\'instant.')}
     ${c.odj.some(p => p.origine) ? `<p class="hint"><span class="num rep" style="display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px"></span>Points inscrits automatiquement depuis le ${esc(c.odj.find(p => p.origine).origine)} : points à inscrire au prochain CA et points reportés.</p>` : ''}
-    <datalist id="dl-membres">${membresTri().map(m => `<option value="${esc(m.nom)}">`).join('')}</datalist>
     <div class="toolbar" style="margin-top:12px"><button class="btn btn-sm" data-padd><i class="ti ti-plus"></i>Point</button>
     ${rep.length ? `<button class="btn btn-sm" data-preprise><i class="ti ti-arrow-back-up"></i>Reprendre ${rep.length} point${rep.length > 1 ? 's' : ''} reporté${rep.length > 1 ? 's' : ''} ou prévu${rep.length > 1 ? 's' : ''} au ${esc(prev.label)}</button>` : ''}</div></div>
   ${actsCard(c)}
@@ -2493,7 +2540,7 @@ function renderCRAG() {
 
 /* ---------- Page d'une commission : résumé, objectif, étapes clés, participants, réunions, CR, tâches, historique ---------- */
 const comById = id => S.commissions.find(x => x.id === id);
-const membreNom = n => S.membres.find(m => m.nom === n) || null;
+const membreNom = n => S.membres.find(m => m.nom === n) || adhPers(n);
 const telIntl = t => { let d = String(t || '').replace(/[^\d+]/g, ''); if (d.startsWith('00')) d = '+' + d.slice(2); if (/^0\d{9}$/.test(d)) d = '+33' + d.slice(1); return d; };
 const smsLink = (tel, txt) => 'sms:' + telIntl(tel) + '?&body=' + encodeURIComponent(txt);
 const tacheMsg = (a, c) => `Bonjour ${String(a.resp || '').split(' ')[0]},\n\nUne tâche de la commission « ${c.nom} » t'est attribuée dans l'intranet SA13 :\n- ${a.titre}${a.echeance ? '\n- Échéance : ' + fmtD(a.echeance) : ''}${a.urgence && a.urgence !== 'Normale' ? '\n- Urgence : ' + a.urgence : ''}\n\nMerci de mettre à jour son statut dans l'intranet quand c'est fait.\n\n${ME.name || 'Le SA13'}`;
@@ -2562,7 +2609,8 @@ function comPage(c) {
     </div>
     <aside class="cp-side">
       <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Équipe</div><button class="btn btn-sm" data-edit="commissions" data-id="${id}"><i class="ti ti-user-plus"></i>Membres</button></div>
-        <ul class="cp-people">${c.responsable ? '' : '<li><span class="avt vide">?</span><span><b>Responsable à désigner</b></span></li>'}${parts.map(n => { const m = membreNom(n) || {}, r = n === c.responsable; return `<li>${avatar(n, r)}<span><b>${esc(n)}</b><small>${r ? 'Responsable de la commission' : esc(m.role || 'Membre')}</small>${m.email ? `<small><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></small>` : ''}</span></li>`; }).join('')}</ul>
+        <ul class="cp-people">${c.responsable ? '' : '<li><span class="avt vide">?</span><span><b>Responsable à désigner</b></span></li>'}${parts.map(n => { const m = membreNom(n) || {}, r = n === c.responsable, ad = !comCons(c).includes(n); return `<li>${avatar(n, r, ad)}<span><b>${esc(n)}</b><small>${r ? 'Responsable de la commission' : ad ? 'Adhérent' : esc(m.role || 'Membre')}</small>${m.email ? `<small><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></small>` : ''}</span>${ad ? `<button class="x-btn" data-cpadhdel="${esc(n)}" aria-label="Retirer ${esc(n)}" title="Retirer de la commission"><i class="ti ti-x"></i></button>` : ''}</li>`; }).join('')}</ul>
+        <div class="cp-adh"><label for="cp-adh-q">Ajouter un adhérent</label><div><input class="inp" id="cp-adh-q" list="cp-adh-dl" placeholder="Nom de l'adhérent" autocomplete="off"><button class="btn btn-sm" data-cpadhadd><i class="ti ti-plus"></i>Ajouter</button></div>${dlAdh('cp-adh-dl')}</div>
         <label>Participants extérieurs<textarea class="inp" rows="2" data-cpf="participantsExt" placeholder="Nom, structure, e-mail">${esc(c.participantsExt || '')}</textarea></label></section>
       <section class="card"><div class="card-header"><div class="card-title"><i class="ti ti-calendar-event"></i>Réunions et CR</div><button class="btn btn-sm" data-cpcradd=""><i class="ti ti-file-import"></i>Ajouter un CR</button></div>
         ${avenir.length || dates.length ? `<ul class="cp-reu">${avenir.map(d => `<li class="av">${jour(d)}<span class="m"><b>Réunion à venir</b><small>${jx(d)}</small></span><button class="x-btn" data-creudel="${id}|${esc(d)}" aria-label="Retirer la réunion" title="Retirer la réunion"><i class="ti ti-x"></i></button></li>`).join('')}
@@ -2591,6 +2639,8 @@ document.addEventListener('click', e => {
     if (COMV.brou) delete COMV.brou[c.id];
     comSave(c, {points: [{date: d, texte: tx}, ...(c.points || [])].sort((a, b) => b.date.localeCompare(a.date)), reunions: reunions.sort(), avancement: tx}); toast('Point enregistré'); return;
   }
+  if (t.closest('[data-cpadhadd]')) { const q = $('cp-adh-q'), v = q.value.trim(); if (!v) return q.focus(); const a = adhChoix(v), L = comAdh(c); if (comParts(c).some(n => normT(n) === normT(a.nom))) { toast(a.nom + ' est déjà dans l\'équipe'); return; } comSave(c, {adherents: [...L, a]}); toast(a.nom + ' ajouté à la commission'); return; }
+  const adl = t.closest('[data-cpadhdel]'); if (adl) { comSave(c, {adherents: comAdh(c).filter(a => a.nom !== adl.dataset.cpadhdel)}); return; }
   if (t.closest('[data-cpetadd]')) { const ti = $('cp-et-t').value.trim(); if (!ti) return $('cp-et-t').focus(); comSave(c, {etapes: [...(c.etapes || []), {id: uid(), titre: ti, date: $('cp-et-d').value, fait: false}]}); return; }
   const ed = t.closest('[data-cpetdel]'); if (ed) { comSave(c, {etapes: (c.etapes || []).filter(x => x.id !== ed.dataset.cpetdel)}); return; }
   const cr = t.closest('[data-cpcr]'); if (cr) { const d = (c.crs || []).find(x => x.id === cr.dataset.cpcr); if (d) voirCR(d, () => comSave(c, {crs: (comById(c.id).crs || []).filter(x => x.id !== d.id)})); return; }
@@ -2629,7 +2679,7 @@ document.addEventListener('focusout', e => {
 document.addEventListener('input', e => { if (e.target.id === 'cp-pt') (COMV.brou = COMV.brou || {})[COMV.page] = e.target.value; });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return;
-  const b = {'cp-et-t': '[data-cpetadd]', 'cp-ta-t': '[data-cptaadd]'}[e.target.id]; if (!b) return;
+  const b = {'cp-et-t': '[data-cpetadd]', 'cp-ta-t': '[data-cptaadd]', 'cp-adh-q': '[data-cpadhadd]'}[e.target.id]; if (!b) return;
   e.preventDefault(); const x = document.querySelector(b); if (x) { x.focus(); x.click(); }
 });
 // tâches : glisser une carte d'une colonne à l'autre change son statut
@@ -3131,7 +3181,7 @@ function renderFinances() {
   const bloc = (t, k, c) => { const p = postes(k), mx = Math.max(1, ...p.flatMap(x => x[1])); return `<div><h4 class="av-h">${t}</h4>${p.map(([n, [a, b]]) => `<div class="fin-row"><span class="av-name" title="${esc(n)}">${esc(n)}</span><span class="fin-bars"><span style="width:${a * 100 / mx}%;background:${c}" title="${FINUI.y} : ${eur(a)}"></span><span class="prev" style="width:${b * 100 / mx}%" title="${FINUI.y - 1} : ${eur(b)}"></span></span><span class="av-num">${eur(a)}</span></div>`).join('') || '<p class="tl-sub">Aucune ligne.</p>'}</div>`; };
   $('fin-postes').innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-list-details"></i>Détail par poste</div><label class="tl-sub">Exercice <select class="inp inp-sm" id="fin-y">${F.map(f => `<option ${f.annee === FINUI.y ? 'selected' : ''}>${f.annee}</option>`).join('')}</select></label></div>
     <div class="av-grid">${bloc('Recettes', 'recettes', 'var(--fin-r)')}${bloc('Dépenses', 'depenses', 'var(--fin-d)')}</div><p class="hint">Barre pleine : ${FINUI.y}. Barre grise : ${FINUI.y - 1}.</p>`;
-  $('fin-table').innerHTML = [...F].reverse().map(f => { const r = sumL(f.recettes), d = sumL(f.depenses); return `<tr class="click" data-finedit="${f.annee}"><td><b>${f.annee}</b>${finComplet(f) ? '' : ' <span class="badge badge-grey">partiel</span>'}</td><td>${f.adherents !== '' ? f.adherents : '—'}</td><td>${r ? eur(r) : '—'}</td><td>${d ? eur(d) : '—'}</td><td style="color:${r && d && r - d < 0 ? 'var(--red)' : 'inherit'}">${r && d ? eur(r - d) : '—'}</td><td class="hide-sm tl-sub">${esc(f.source)}</td></tr>`; }).join('') || `<tr><td colspan="6">${empty('Aucun exercice. Ajoutez le premier avec « Exercice ».')}</td></tr>`;
+  $('fin-table').innerHTML = [...F].reverse().map(f => { const r = sumL(f.recettes), d = sumL(f.depenses); return `<tr class="click" data-finedit="${f.annee}"><td data-sort="${f.annee}"><b>${f.annee}</b>${finComplet(f) ? '' : ' <span class="badge badge-grey">partiel</span>'}</td><td>${f.adherents !== '' ? f.adherents : '—'}</td><td data-sort="${r || ''}">${r ? eur(r) : '—'}</td><td data-sort="${d || ''}">${d ? eur(d) : '—'}</td><td data-sort="${r && d ? r - d : ''}" style="color:${r && d && r - d < 0 ? 'var(--red)' : 'inherit'}">${r && d ? eur(r - d) : '—'}</td><td class="hide-sm tl-sub">${esc(f.source)}</td></tr>`; }).join('') || `<tr><td colspan="6">${empty('Aucun exercice. Ajoutez le premier avec « Exercice ».')}</td></tr>`;
   // bilan financier AG
   const ae = document.activeElement; if (ae && ae.id === 'fin-bilan') return;
   $('fin-bilan-card').innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-report-money"></i>Bilan financier pour l'AG · exercice ${FINUI.y}</div></div>
@@ -3714,12 +3764,13 @@ const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Archit
 - Notifications : cloche en haut à droite, sur tous les onglets. Elle contient les tâches (en retard, dans les 7 jours, plus tard, sans date) et les demandes en cours. « Mes tâches » ou « Tout le conseil » si la personne est reconnue. La case coche une tâche comme faite, un clic sur le titre ouvre la fiche. La pastille compte les tâches en retard ou à faire sous 7 jours et les demandes ; un simple point orange signale des tâches ouvertes sans urgence.
 - Ouverture : le logo SA13 se dessine une fois par session ; un clic la passe, un clic sur le logo la rejoue.
 - Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (par défaut seulement les actions cochées « À inscrire à l'ordre du jour du prochain CA » ; bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV. Modèles par défaut (décision de clement, 23/12/2026) : le CR suit la trame du CR n° 22 du 11/12/2026, le PV d'AG celle du PV de l'AGE du 15/12/2026.
-- Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
+- Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par n'importe quelle colonne via les en-têtes.
 - Liste des commissions : cartes colorées par domaine (boutons « Tableau » pour la vue compacte et « Graphiques » : commissions et tâches par conseiller, qui participe à quoi, réunions et points sur 12 mois, étapes, domaines), filtres par domaine et « Point à faire », archives.
 - Page d'une commission (clic n'importe où sur sa carte) : objectif modifiable sous le titre, « Où en est-on » pour écrire le point du mois, étapes clés datées à cocher, tâches en trois colonnes (À faire, En cours, Fait) à glisser ou à faire avancer d'un clic, équipe (et extérieurs), réunions et comptes rendus (ajout d'un .docx, .txt ou texte collé), historique ; les icônes d'une tâche préviennent son responsable : brouillon Gmail ou SMS pré-rempli ; « Rappel par e-mail » regroupe les tâches en cours.
 - Anciens comptes rendus : bouton « Ancien CR » dans Conseils (crée un conseil archivé), Partenariats (rattaché à un partenaire ou au comité stratégique) et Finances (CR d'AG rangé par exercice).
 
-- Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
+- Listes : dans tous les tableaux, un clic sur l'en-tête d'une colonne trie (croissant, puis décroissant, puis ordre d'origine) ; le choix est gardé sur l'appareil.
+- Commissions : fiche, équipe (conseillers et adhérents hors conseil : page de la commission, bloc Équipe, « Ajouter un adhérent » ; un adhérent peut recevoir des tâches et être prévenu par e-mail), réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
 - Adhérents : noms et e-mails visibles par tous ; cotisations et autres coordonnées réservées au bureau (mot de passe). Finances : réservées au bureau. Si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
 - Adhérents : cotisations par année, colonne « Années » (nombre d'années cotisées connues et première année ; les listings remontent à 2018, plus la liste 2019), relance individuelle ou « Relance groupée » (un brouillon Gmail, adhérents « À relancer » en Cci, modèle de réadhésion du bureau), import copier-coller, évolution du nombre d'adhérents.
@@ -3896,7 +3947,7 @@ function dataDigest() {
   L.push('ACTIONS [actions] :');
   S.actions.forEach(a => L.push(`- ${cut(a.titre, 100)} | resp. ${a.resp || '—'} | échéance ${a.echeance || a.echeanceTxt || '—'} | ${a.statut}${a.statut === 'Fait' && a.faitLe ? ' le ' + a.faitLe : ''} | urgence ${urgOf(a)}${a.seance ? ' | ' + a.seance : ''}${a.commission && comById(a.commission) ? ' | commission ' + comById(a.commission).nom : ''}${a.archive ? ' | archivée' : ''}${a.lien ? ' | lien ' + a.lien : ''}`));
   L.push('COMMISSIONS [commissions] :');
-  S.commissions.forEach(c => L.push(`- ${c.nom} | resp. ${c.responsable || '—'}${(c.membres || []).length ? ' | membres ' + [].concat(c.membres).join(', ') : ''} | réunions ${(c.reunions || []).slice(-4).join(', ') || '—'} | échéance ${c.echeance || '—'}${c.archive ? ' | archivée' : ''} | avancement : ${cut(c.avancement || (c.points || [])[0]?.texte, 200)}${comObj(c) ? ' | objectif : ' + cut(comObj(c), 160) : ''}${(c.etapes || []).length ? ' | étapes : ' + c.etapes.map(e => cut(e.titre, 60) + (e.fait ? ' (franchie)' : e.date ? ' (' + e.date + ')' : '')).join(' ; ') : ''}`));
+  S.commissions.forEach(c => L.push(`- ${c.nom} | resp. ${c.responsable || '—'}${(c.membres || []).length ? ' | membres ' + [].concat(c.membres).join(', ') : ''}${comAdh(c).length ? ' | adhérents participants ' + comAdh(c).map(a => a.nom).join(', ') : ''} | réunions ${(c.reunions || []).slice(-4).join(', ') || '—'} | échéance ${c.echeance || '—'}${c.archive ? ' | archivée' : ''} | avancement : ${cut(c.avancement || (c.points || [])[0]?.texte, 200)}${comObj(c) ? ' | objectif : ' + cut(comObj(c), 160) : ''}${(c.etapes || []).length ? ' | étapes : ' + c.etapes.map(e => cut(e.titre, 60) + (e.fait ? ' (franchie)' : e.date ? ' (' + e.date + ')' : '')).join(' ; ') : ''}`));
   L.push('PARTENAIRES [partenariats] :');
   S.partenaires.forEach(x => L.push(`- ${x.nom} | pack ${x.pack || '?'} | ${x.statut || ''}${x.pole ? ' | ' + poleLbl(x.pole) : ''} | référent ${x.parrain || '—'} | contact ${x.contact || '—'} | renouvellement ${x.renouv || '—'}${(x.actions || []).length ? ' | actions : ' + x.actions.slice(-3).map(a => (a.date || '') + ' ' + cut(a.titre, 60)).join(' ; ') : ''}`));
   const A = bureauOuvert() ? S.adherents.map(normAdh) : [];
@@ -3985,6 +4036,15 @@ function pilDateAjouter(i) {
   const e = {id: uid(), titre, date: pilDate(i.date), heure: String(i.heure || '').trim().slice(0, 10), lieu: String(i.lieu || '').trim().slice(0, 160), type: 'event', agendaSA13: true};
   return pilPropose('Ajouter la date « ' + titre + ' »', [fmtD(e.date), e.heure, e.lieu, 'inscrite aussi dans l\'agenda Google SA13'].filter(Boolean).join(' · '), () => { putItem('agenda', e); pushAgenda(e); return null; });
 }
+function pilParticipant(i) {
+  const c = pilCom(i.commission), L = [...membresTri().map(m => ({nom: m.nom, ca: true})), ...adhHorsCA()], x = pilTrouve(L, m => m.nom, i.personne, 'la personne');
+  if (comParts(c).includes(x.nom)) throw new Error(`${x.nom} participe déjà à cette commission.`);
+  return pilPropose('Ajouter ' + x.nom + ' à la commission ' + c.nom, x.ca ? 'conseiller' : 'adhérent', () => {
+    const cur = comById(c.id), av = {membres: cur.membres || [], adherents: comAdh(cur)};
+    comSave(cur, x.ca ? {membres: [...av.membres, x.nom]} : {adherents: [...av.adherents, {id: x.id, nom: x.nom, email: x.email}]});
+    return () => { const c2 = comById(c.id); if (c2) comSave(c2, av); };
+  });
+}
 function pilPoint(i) {
   const c = pilCom(i.commission), texte = String(i.texte || '').trim().slice(0, 2000); if (!texte) throw new Error('Il manque le texte du point.');
   const pt = {date: todayISO(), texte};
@@ -4006,6 +4066,7 @@ const pilOutils = () => {
     T('creer_action', 'Propose une nouvelle action (validation demandée).', {titre: s('intitulé court, commençant par un verbe'), responsable: s('nom du conseiller'), echeance: D, urgence: urg, prochain_ca: ca, commission: s('commission concernée')}, ['titre'], pilActionCreer),
     T('modifier_action', 'Propose de modifier une action existante : statut, responsable, échéance, urgence, intitulé (validation demandée).', {action: s('intitulé exact, tel qu\'écrit dans les DONNÉES'), statut: {type: 'string', enum: ['À faire', 'En cours', 'Fait']}, responsable: s('nom du conseiller'), echeance: D, urgence: urg, prochain_ca: ca, nouveau_titre: s('nouvel intitulé')}, ['action'], pilActionModifier),
     T('ajouter_date', 'Propose d\'ajouter un événement au planning et à l\'agenda Google SA13 (validation demandée). Pas pour un CA ou une AG.', {titre: s('intitulé'), date: D, heure: s('ex. 18h30'), lieu: s('lieu')}, ['titre', 'date'], pilDateAjouter),
+    T('ajouter_participant', 'Propose d\'ajouter un conseiller ou un adhérent aux participants d\'une commission (validation demandée).', {commission: s('nom de la commission'), personne: s('prénom et nom')}, ['commission', 'personne'], pilParticipant),
     T('point_commission', 'Propose d\'enregistrer le point d\'avancement d\'une commission à la date du jour (validation demandée).', {commission: s('nom de la commission'), texte: s('le point, avec les faits donnés par la personne et rien d\'autre')}, ['commission', 'texte'], pilPoint),
     T('ajouter_point_odj', 'Propose d\'ajouter un point à l\'ordre du jour du prochain CA (validation demandée).', {titre: s('intitulé du point'), porteur: s('nom du conseiller'), duree: {type: 'number', description: 'minutes'}}, ['titre'], pilODJ)];
 };
@@ -4109,12 +4170,12 @@ function renderAdherents() {
   const q = ADUI.q.toLowerCase();
   const list = all.filter(a => (ADUI.f === 'tous' ? !a.radie : ADUI.f === 'radies' ? a.radie : etat(a) === ADUI.f) && (!q || [adhNom(a), a.agence, a.email, a.ville].join(' ').toLowerCase().includes(q)));
   $('adh-table').innerHTML = list.map(a => { const c = derniereCot(a), h = [...(a.historique || [])].sort((x, y) => (y.date || '').localeCompare(x.date || ''))[0], e = adhEcheance(a), s = etat(a);
-    return `<tr><td><button class="link-btn" data-adh="${esc(a.id)}">${esc(adhNom(a))}</button>${a.agence ? `<div class="tl-sub">${esc(a.agence)}</div>` : ''}</td>
+    return `<tr><td data-sort="${esc([a.nom, a.prenom].filter(Boolean).join(' ') || a.agence || '')}"><button class="link-btn" data-adh="${esc(a.id)}">${esc(adhNom(a))}</button>${a.agence ? `<div class="tl-sub">${esc(a.agence)}</div>` : ''}</td>
       <td><span class="badge ${adhBadge(s)}">${s}</span></td>
-      <td class="hide-sm">${c ? esc(c.annee) + (c.montant ? ' · ' + esc(c.montant) + ' €' : '') : '—'}</td>
-      <td class="hide-sm" title="${esc(adhAnnees(a).join(', '))}">${adhAnneesTxt(a)}</td>
-      <td style="color:${e && e < t && !a.radie ? 'var(--red)' : 'inherit'}">${e ? esc(fmtD(e)) : '—'}</td>
-      <td class="hide-sm com-last" title="${h ? esc(h.texte) : ''}">${h ? esc(fmtShort(h.date)) + ' · ' + esc(h.type) + (h.texte ? ' – ' + esc(h.texte) : '') : '—'}</td></tr>`; }).join('')
+      <td class="hide-sm" data-sort="${c ? +c.annee + (+c.montant || 0) / 1e5 : ''}">${c ? esc(c.annee) + (c.montant ? ' · ' + esc(c.montant) + ' €' : '') : '—'}</td>
+      <td class="hide-sm" data-sort="${adhAnnees(a).length}" title="${esc(adhAnnees(a).join(', '))}">${adhAnneesTxt(a)}</td>
+      <td data-sort="${e || ''}" style="color:${e && e < t && !a.radie ? 'var(--red)' : 'inherit'}">${e ? esc(fmtD(e)) : '—'}</td>
+      <td class="hide-sm com-last" data-sort="${esc(h ? h.date : '')}" title="${h ? esc(h.texte) : ''}">${h ? esc(fmtShort(h.date)) + ' · ' + esc(h.type) + (h.texte ? ' – ' + esc(h.texte) : '') : '—'}</td></tr>`; }).join('')
     || `<tr><td colspan="6"><p class="empty">${all.length ? 'Aucun adhérent ne correspond.' : 'Aucun adhérent. Ajoutez-les un par un ou importez votre liste depuis un tableur.'}</p></td></tr>`;
 }
 const TYPES_H = ['Cotisation', 'Relance', 'Échange', 'Événement', 'Formation', 'Autre'];
@@ -4270,10 +4331,12 @@ document.addEventListener('input', e => {
   const el = e.target; if (!el.dataset || !el.closest('#ca-detail')) return;
   const c = caCur(); if (!c) return;
   if (el.dataset.cf) { c[el.dataset.cf] = el.value; saveCA(c); }
-  else if (el.dataset.pf) { const p = c.odj[+el.dataset.i]; if (!p) return; p[el.dataset.pf] = el.dataset.pf === 'duree' ? Number(el.value) || 0 : el.value; saveCA(c); }
+  else if (el.dataset.pf) { const p = c.odj[+el.dataset.i]; if (!p) return;
+    if (el.tagName === 'SELECT' && el.value === '__autre') { const n = document.createElement('input'); n.className = 'inp'; n.dataset.pf = 'porteur'; n.dataset.i = el.dataset.i; n.placeholder = 'Prénom NOM'; n.setAttribute('aria-label', el.getAttribute('aria-label')); n.value = p.porteur || ''; setTimeout(() => { el.replaceWith(n); n.focus(); n.select(); }, 0); return; }
+    p[el.dataset.pf] = el.dataset.pf === 'duree' ? Number(el.value) || 0 : el.value; saveCA(c); }
 });
 document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('#ca-detail')) setTimeout(() => { const ae = document.activeElement; if (!(ae && $('ca-detail').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) renderConseils(); }, 0); });
-form.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'f-pati' || e.target.id === 'f-pano')) { e.preventDefault(); form.querySelector('[data-paadd]').click(); } });
+form.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'f-adherents-q' && e.target.value.trim()) { e.preventDefault(); adhsAjouter('f-adherents'); return; } if (e.key === 'Enter' && (e.target.id === 'f-pati' || e.target.id === 'f-pano')) { e.preventDefault(); form.querySelector('[data-paadd]').click(); } });
 $('filter-resp').addEventListener('change', renderActions);
 $('filter-status').addEventListener('change', renderActions);
 $('filter-sort').value = ACTS.k; $('filter-sort').addEventListener('change', e => { ACTS.k = e.target.value; ACTS.dir = 1; try { localStorage.setItem(LS + '-actsort', JSON.stringify(ACTS)); } catch (er) {} renderActions(); });
