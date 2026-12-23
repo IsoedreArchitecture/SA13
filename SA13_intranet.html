@@ -756,6 +756,7 @@ dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bot
       </table>
       </div>
     </div>
+    <div class="card" id="pa-anciens" hidden></div>
   </section>
 
   <!-- PLANNING -->
@@ -1012,8 +1013,28 @@ function renderParrains() {
   $('parrain-grid').innerHTML = names.map(n => `<div class="parrain-card"><div class="parrain-name">${n ? esc(n) : 'Sans référent'}<span class="badge ${n ? 'badge-grey' : 'badge-red'}">${by[n].length}</span></div>
     <div class="chips">${by[n].sort((a, b) => a.nom.localeCompare(b.nom)).map(p => `<button class="chip chip-btn" data-partner="${esc(p.id)}">${esc(p.nom)}${p.statut !== 'Actif' ? ' · ' + esc(p.statut) : ''}</button>`).join('')}</div></div>`).join('') || empty('Aucun partenaire.');
 }
+/* Anciens partenaires à relancer (config/ancienspartenaires) : liste relevée dans les archives, un clic en fait un prospect */
+const ancPart = () => ((S.config.find(x => x.id === 'ancienspartenaires') || {}).liste || []);
+const ancRepris = a => S.partenaires.find(p => normT(p.nom) === normT(a.nom));
+function renderAnciensPart() {
+  const el = $('pa-anciens'), L = ancPart(); if (!el) return;
+  el.hidden = !L.length; if (!L.length) return;
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-history"></i>Anciens partenaires (${L.length})</div></div>
+    <p class="hint">Partenaires de 2007 à 2025 relevés dans les archives. Les contacts datent de l’année indiquée : à vérifier avant d’écrire. « Ajouter » crée la fiche dans les prospects.</p>
+    <div class="scroll"><table><thead><tr><th>Entreprise</th><th>Dernier contact connu</th><th class="hide-sm">E-mail</th><th class="hide-sm">Téléphone</th><th>Vu en</th><th>Prospect</th></tr></thead><tbody>${[...L].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(a => {
+    const p = ancRepris(a);
+    return `<tr><td style="font-weight:500">${esc(a.nom)}</td><td>${esc(a.contact || '—')}</td><td class="hide-sm">${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : '—'}</td><td class="hide-sm">${esc(a.tel || '—')}</td><td data-sort="${esc(a.vu || '')}">${esc(a.vu || '—')}</td><td data-sort="${p ? 1 : 0}">${p ? `<button class="link-btn" data-partner="${esc(p.id)}">${esc(p.statut || 'Repris')}</button>` : `<button class="btn btn-sm" data-ancrep="${esc(a.nom)}" aria-label="Ajouter ${esc(a.nom)} aux prospects">Ajouter</button>`}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ancrep]'); if (!b) return;
+  const a = ancPart().find(x => x.nom === b.dataset.ancrep); if (!a || ancRepris(a)) return;
+  putItem('partenaires', {id: uid(), nom: a.nom, pack: '', pole: '', statut: 'Prospect', parrain: ME.mid ? nomDe(ME.mid) : '', contact: a.contact || '', email: a.email || '', tel: a.tel || '', debut: '', renouv: '', actions: [], notes: 'Ancien partenaire' + (a.vu ? ', contact connu en ' + a.vu + ', à vérifier' : '') + '.'});
+  toast(a.nom + ' ajouté aux prospects');
+});
 function renderPartenariats() {
   renderCRPartenariat();
+  renderAnciensPart();
   renderParrains();
   STATUTS_P.forEach(s => $('ps-' + s).textContent = S.partenaires.filter(p => p.statut === s).length);
   $('ps-renouv').textContent = S.partenaires.filter(p => p.renouv && daysTo(p.renouv) <= 90).length;
@@ -1950,6 +1971,8 @@ const errMsg = e => {
   return 'Échec : ' + (e && e.message || e);
 };
 
+/* Limite de demandes atteinte : une nouvelle tentative après 20 s avant d'afficher l'erreur */
+const sampleRetry = async (p, o) => { try { return await CAP.sample(p, o); } catch (e) { if (!e || e.code !== 'rate_limited') throw e; toast('Beaucoup de demandes en cours, nouvel essai dans 20 secondes.'); await new Promise(r => setTimeout(r, 20000)); return CAP.sample(p, o); } };
 async function initCaps() {
   if (!window.claude || !window.claude.use) { CAP.sample = false; renderConseils(); return; }
   window.claude.use('mcp').then(m => { CAP.mcp = m; renderDrive(); setTimeout(autoDrive, 8000); }).catch(() => {});
@@ -3950,6 +3973,8 @@ function dataDigest() {
   S.commissions.forEach(c => L.push(`- ${c.nom} | resp. ${c.responsable || '—'}${(c.membres || []).length ? ' | membres ' + [].concat(c.membres).join(', ') : ''}${comAdh(c).length ? ' | adhérents participants ' + comAdh(c).map(a => a.nom).join(', ') : ''} | réunions ${(c.reunions || []).slice(-4).join(', ') || '—'} | échéance ${c.echeance || '—'}${c.archive ? ' | archivée' : ''} | avancement : ${cut(c.avancement || (c.points || [])[0]?.texte, 200)}${comObj(c) ? ' | objectif : ' + cut(comObj(c), 160) : ''}${(c.etapes || []).length ? ' | étapes : ' + c.etapes.map(e => cut(e.titre, 60) + (e.fait ? ' (franchie)' : e.date ? ' (' + e.date + ')' : '')).join(' ; ') : ''}`));
   L.push('PARTENAIRES [partenariats] :');
   S.partenaires.forEach(x => L.push(`- ${x.nom} | pack ${x.pack || '?'} | ${x.statut || ''}${x.pole ? ' | ' + poleLbl(x.pole) : ''} | référent ${x.parrain || '—'} | contact ${x.contact || '—'} | renouvellement ${x.renouv || '—'}${(x.actions || []).length ? ' | actions : ' + x.actions.slice(-3).map(a => (a.date || '') + ' ' + cut(a.titre, 60)).join(' ; ') : ''}`));
+  const anc = ancPart().filter(a => !ancRepris(a));
+  if (anc.length) L.push('ANCIENS PARTENAIRES à relancer, 2007-2025 (contact et année du dernier contact connu, à vérifier) [partenariats] : ' + anc.map(a => a.nom + (a.contact ? ' (' + a.contact + ', ' + a.vu + ')' : '')).join(' ; '));
   const A = bureauOuvert() ? S.adherents.map(normAdh) : [];
   if (!A.length && S.adhpublic.length) { L.push(`ADHÉRENTS [adherents] : ${S.adhpublic.filter(a => !a.radie).length} (noms et e-mails seulement ; cotisations et autres coordonnées réservées au bureau).`); S.adhpublic.filter(a => !a.radie).slice(0, 400).forEach(a => L.push(`- ${adhNom(a)}${a.email ? ' | ' + a.email : ''}`)); }
   if (A.length) { L.push(`ADHÉRENTS [adherents] : ${A.length} fiches.`); A.slice(0, 400).forEach(a => { const d = derniereCot(a); L.push(`- ${adhNom(a)}${a.agence ? ' (' + a.agence + ')' : ''} | dernière cotisation ${d ? d.annee : 'aucune'}${a.radie ? ' | radié' : ''}`); }); }
@@ -4126,7 +4151,7 @@ EXTRAITS DES COMPTES RENDUS pour cette question :
 ${ext || 'aucun passage trouvé'}
 ${arc && arc.err ? 'ARCHIVES DU DRIVE : recherche impossible (' + arc.err + ').\n' : arc ? 'ARCHIVES DU DRIVE (fichiers trouvés pour cette question ; cite le ou les fichiers utiles avec leur titre et leur lien exact, ne cite jamais un fichier absent de cette liste' + (bureauOuvert() ? '' : ' ; les documents financiers et la liste des adhérents sont réservés au bureau et ont été retirés') + ') :\n' + (arc.length ? arc.map(f => `- ${f.titre} (${f.date}) ${f.url}${f.extrait ? ' — ' + f.extrait : ''}`).join('\n') : 'aucun fichier trouvé') + '\n' : ''}${questionsDigest() ? 'QUESTIONS DÉJÀ POSÉES PAR LES CONSEILLERS (avec la réponse donnée ; reste cohérent avec elles, sauf si les DONNÉES ont changé depuis) :\n' + questionsDigest() + '\n' : ''}${hist ? 'Échange précédent :\n' + hist + '\n' : ''}${lire ? 'La réponse sera lue à voix haute : 2 à 4 phrases courtes, sans liste, sans lien ni sigle inutile. Garde le renvoi final entre crochets.\n' : ''}Question${oral ? ' (dictée : des noms propres peuvent être mal reconnus, rapproche-les de ceux des DONNÉES)' : ''} : ${q}`;
     let r;
-    try { r = await CAP.sample(prompt, {modelTier: 'default', tools: [...crOutils(), ...pilOutils()]}); }
+    try { r = await sampleRetry(prompt, {modelTier: 'default', tools: [...crOutils(), ...pilOutils()]}); }
     catch (e) { if (!e || /not_granted|rate_limited|consent|denied/.test(e.code || '')) throw e; PIL.prop = []; r = await CAP.sample(prompt + '\n(Les outils sont indisponibles pour cette réponse : tu ne peux rien ouvrir ni proposer de modification, dis-le si on te le demande.)', {modelTier: 'default'}); } // sans recherche complémentaire si les outils ne sont pas acceptés
     const rep = (r && r.text || '').trim() || 'Pas de réponse.';
     CHAT.msgs.push({who: 'ai', t: rep, q}); saveQuestion(q, rep); if (lire && CHAT.open) setTimeout(() => voxDire(rep).then(() => { if (oral && VOX.tts && !VOX.off && PIL.prop.length && CHAT.open && !CHAT.busy && !VOX.on && !VOX.coupe) voxMic(true); }), 0);
