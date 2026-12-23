@@ -1597,42 +1597,46 @@ function crData(c) {
   return L.filter(x => x !== null).join('\n');
 }
 const crModeles = () => caSorted().filter(c => c.crArchive && (c.cr || '').trim().length > 300).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
-const crModele = () => { const l = crModeles(); return l.find(c => c.crModele) || l[0] || null; };
+const MODELE_CR_DEFAUT = {id: '', label: 'CR n° 22 du 11/12/2026 (modèle par défaut)', cr: "SYNDICAT DES ARCHITECTES DES BOUCHES-DU-RHÔNE [SA13]\n\nCOMPTE-RENDU DE CONSEIL D'ADMINISTRATION\n\nSéance N° 22 – 11/12/2026 – 12h00 à 14h00\n\nNote à l’attention des conseillers-ères\n\nLes absences et les retards empêchent le CA de délibérer valablement et bloquent ses décisions.\n\nVous êtes invité-e à être présent-e à l’heure.\n\nComposition et quorum\n\nNom / Fonction | Présent(e) | Absent(e)\nOlivier ARMAND – Président | ☒ | ☐\nAndré BATTESTI – Conseiller | ☐ | ☒\nAudrey BECCARIA – Vice-Présidente | ☒ | ☐\nÉric CHEVALIER – Vice-Président | ☒ | ☐\nClément FORVIEUX – Secrétaire général | ☒ | ☐\nAntoine LALLEMENT – Vice-Président | ☐ | ☒\nOdile GRANDE – Trésorière | ☒ | ☐\nPhilippe BERBERSARKISSIAN – Conseiller | ☒ | ☒\nPierre COULET – Conseiller | ☐ | ☒\nLouiza FERGANI – Secrétaire adjointe | ☒ | ☐\nMarc MONIER – Conseiller | ☒ | ☐\nSimon PARRILLA – Conseiller | ☐ | ☒\nKevin ROCCARO – Conseiller | ☐ | ☒\nAnaïs (non-votant) | ☒ | ☐\nPrésents : 9 | Total votants : 8 / 13\n\n12h30 : début de séance et présence de Olivier, Marc, Odile, Louiza, Audrey, Philippe, Anaïs.\n\n12h45 : arrivée de Clément Forvieux\n\nOrdre du jour\n\n1. Retour sur le groupe de travail Acteurs de la commande publique avec la FBTP\n\n2. Réflexion tour de table des conseillers\n\n3. Planification des événements 2027\n\n4. Organisation de l'AGE\n\n5. Point SDA\n\n6. Points à inscrire au prochain CA\n\n7. Questions diverses\n\nDésignation du facilitateur et du greffier\n\nFacilitateur de séance : Philippe BERBERSARKISSIAN\n\nGreffier : Louiza FERGANI\n\nValidation du dernier compte-rendu de CA\n\nLe compte-rendu de la séance précédente est validé sans modification\n\nPour : 7 | Contre : 0 | Abstentions : 1\n\nPoint 1 - Retour sur le groupe de travail Acteurs de la commande publique avec la FBTP\n\nLe sujet est la facturation en marché public via Chorus Pro.\n\nOlivier et Louiza ont assisté à cette deuxième réunion le 9 décembre avec la Fédération du Bâtiment.\n\nÉtaient également présents : des représentants de la métropole, de la région, du département et d'Euroméditerranée (maîtrise d'ouvrage), trois représentants d'entreprises et la FBTP.\n\nLe but de ces réunions est l'élaboration d’un guide des bonnes pratiques et d’un modèle d'état d'acompte.\n\nLe formateur spécialiste de Chorus Pro a rappelé les points suivants :\n\n- Chorus Pro est un outil de suivi de paiement et non de facturation. L'entreprise dépose un état d'avancement (et non une facture) ; le maître d'œuvre le valide et dépose son certificat de paiement ; seul ce certificat parvient au maître d'ouvrage.\n\n- Les retards de paiement ne proviennent pas de la plateforme mais de pratiques inadaptées : délais non respectés, factures envoyées par mail hors Chorus, confusion entre état d'avancement et facture.\n\n- Le maître d'ouvrage doit récupérer manuellement la facture de l'entreprise dans un répertoire spécifique ; ce n'est pas automatique.\n\n- La seule facture en marché public est le DGD (décompte général définitif), qui fige le paiement.\n\nPosition d'Olivier : appliquer simplement les règles à chaque maillon de la chaîne. Le maître d'œuvre dispose de 7 jours pour traiter l'état d'acompte et doit s'en tenir à son rôle.\n\nPosition des maîtres d'ouvrage : volonté unanime d'interdire le traitement de factures hors Chorus, afin de sécuriser les délais contractuels et d'éviter le paiement d'intérêts moratoires.\n\nConsensus : les maîtres d'ouvrage présents s'engagent à participer à l'élaboration de deux livrables :\n\n- un guide des bonnes pratiques, diffusé aux maîtres d'ouvrage publics, aux architectes et aux entreprises\n\n- un modèle d'état d'acompte commun (fichier Excel) pour l'ensemble des maîtres d'ouvrage publics du département 13.\n\nLa prochaine réunion du groupe de travail est prévue début février, sur le même sujet, avec un focus sur les solutions concrètes pour fiabiliser le processus.\n\nPas de vote pour ce point qui est informatif\n\nPoint 2 - Réflexion tour de table des conseillers\n\nAudrey : Poursuite du travail avec Anaïs sur la communication et la sollicitation des adhérents sur les visites de chantiers. Elle souhaite poursuivre la question des partenariats pour la formation.\n\nOlivier : Le syndicat participe désormais au bureau de l'ALEC en tant que secrétaire. L'enjeu est de veiller à ce que l'ALEC ne déborde pas sur la prescription et ne délivre pas de prix moyens aux prestations (distorsion de concurrence). Des éléments écrits (données, idées, positions) doivent être produits pour les réunions du bureau de l'ALEC.\n\nÉric : A indiqué ne pas porter d’action spécifique mais s’est déclaré compétent sur la rénovation énergétique. Il se propose d'épauler Olivier sur l'ALEC.\n\nClément :\n\nMarc : Propose d'être présent dans des instances institutionnelles et d'endosser des mandats pour faire évoluer les pratiques professionnelles. Il a également proposé d’élargir la prospection auprès des entreprises et de créer des animations pour les adhérents existants.\n\nPhilippe : Annonce laisser sa place au coworking. Il souhaite porter des points syndicaux (permis de construire, relation avec la ville) et finaliser la publication du livre sur la revitalisation des centres-villes avec le club de l'immobilier dont il suit les commissions.\n\nDécision prise : mise en place d'un tour de table des conseillers à chaque CA à partir de janvier 2027, présenté comme un levier de responsabilisation et permettant à chacun de faire le point régulièrement sur l’avancement d’une action qu’il porte.\n\nIl est re précisé qu'un CA sur deux doit être un CA -Atelier de travail collaboratif pour la production d'un texte sur une ou plusieurs actions en cours.\n\nPoint 3 – Planification des événements 2027\n\nLe calendrier 2027 est à construire dès janvier (vœux, événements partenaires, visites de chantier, brunchs, formations).\n\nLa trésorière insiste sur la nécessité d'être « moteur » dès le début d'année pour fidéliser partenaires et adhérents existants. Les événements sont perçus comme essentiels au maintien du réseau.\n\nAudrey s’est proposée pour réfléchir, en début d’année, à un calendrier d’événements avec les partenaires existants pour le premier trimestre ou semestre 2027.\n\nPas de vote.\n\nPoint 4 – Organisation de l’AGE\n\nOdile présentera l'état financier arrêté au 30 novembre. Un rendez-vous avec le comptable a eu lieu mercredi 9 décembre. Le déficit est estimé à environ 12 000 euros.\n\nClément s'occupera de l'émargement et de la gestion des procurations.\n\nMise en place de la salle vers 17h30.\n\nPoint 5 – Point SDA\n\nAucun membre du CA de la SDA n'est venu en fin de séance.\n\nPoint 6 – Points à inscrire au prochain CA\n\n- Construction du calendrier d'événements 2027 (vœux, événements partenaires, visites de chantier, brunchs, formations)\n\n- Premier tour de table des conseillers (dès janvier 2027\n\n- 50 ans de la loi sur l'architecture en 2027\n\nPoint 7 – Questions diverses\n\nTableau de suivi des décisions et des actions\n\nCe tableau devra être lu en ouverture de chaque séance. Anaïs le mettra à jour avant chaque CA.\n\nN° | Décision / Action | Responsable | Échéance | Statut\n1 | Mezzanine : calculer la clause d’indexation et préparer l’avenant de la convention pour mise en place en janvier 2027. | Odile/anaïs | ☒ À faire ☐ En cours ☐ Fait\n2 | Organiser une rencontre avec la FBTP pour le 18 mars 2027 ; lancer un groupe de travail restreint. | Clément | Au plus tôt | ☒ À faire ☐ En cours ☐ Fait\n3 | Architecte de copropriétés : Rencontrer les représentants des copropriétés et syndics ; préciser missions, financements et responsabilités. | Olivier | ☒ À faire ☐ En cours ☐ Fait\n4 | Révision du scan 3D (800 à 1 500 €) et de la tablette (120 €) | Dès trésorerie disponible | ☒ À faire ☐ En cours ☐ Fait\n5 | Renvoi du flyer partenariat aux adhérents | Anaïs | Au plus tôt | ☒ À faire ☐ En cours ☐ Fait\n6 | Questionnaire adhérents : Partager le formulaire pour relecture, le finaliser puis le diffuser. | Anaïs | Diffuser au CA mais pas de retour donc pas diffuser | ☒ À faire ☐ En cours ☐ Fait\n7 | 50 ans de la loi sur l’architecture en 2027. À mettre à l’ordre du jour d’un prochain CA | CA | ☒ À faire ☐ En cours ☐ Fait\n8 | Dossier assurance pour les vélux et cheneau suite aux intempéries de juillet | Philippe | Délais de 30 jours à compter du 29/10/26 | ☒ À faire ☐ En cours ☐ Fait\n9 | Prendre rendez-vous avec l’UNSFA | Odile / Olivier | 21/12/26 | ☐ À faire ☒ En cours ☐ Fait\n10 | Élaboration d’un guide de bonnes pratiques et modèle d’état d’acompte avec le groupe de travail FBTP | Olivier/clément/Louiza | En cours | ☐ À faire ☒ En cours ☐ Fait\n11 | Sondage sur les relations avec les architectes conseil du CAUE à faire et diffuser aux adhérents | ☐ À faire ☐ En cours ☒ Fait\n12 | Mettre en place le calendrier des événements 2027 | CA | 15/01/2027 | ☒ À faire ☐ En cours ☐ Fait"};
+const crModele = () => crModeles().find(c => c.crModele) || MODELE_CR_DEFAUT;
 const BOX = (on) => on ? '☒' : '☐';
 const premierPrenom = n => String(n || '').split(' ')[0];
+// Trame du CR par défaut : CR de la séance n° 22 du 11/12/2026 (modèle fourni par clement le 23/12/2026).
+const ROUT_FAC = /facilitateur|greffier/i, ROUT_CR = /validation du (dernier )?compte.rendu/i, ROUT_TAB = /tableau de suivi/i;
 function crTemplate(c) {
-  const q = quorumOf(c), next = caSorted().find(x => x.date && x.date > c.date), mem = membresTri();
-  const nb = s => mem.filter(m => c.presence[m.id] === s).length;
+  const q = quorumOf(c), mem = membresTri();
   const st = m => c.presence[m.id] || '';
+  const ici = m => st(m) === 'present' || st(m) === 'visio';
   const L = ['SYNDICAT DES ARCHITECTES DES BOUCHES-DU-RHÔNE [SA13]', 'COMPTE-RENDU DE CONSEIL D\'ADMINISTRATION',
-    `Séance N° ${caNum(c) || '—'} – ${c.date ? fmtD(c.date) : '___'}${horaire(c) ? ' – ' + horaire(c) : ''}`, c.lieu || SIEGE, '',
+    `Séance N° ${caNum(c) || '—'} – ${c.date ? c.date.split('-').reverse().join('/') : '___'}${horaire(c) ? ' – ' + horaire(c) : ''}`, '',
     'Note à l\'attention des conseillers-ères', 'Les absences et les retards empêchent le CA de délibérer valablement et bloquent ses décisions.', 'Vous êtes invité-e à être présent-e à l\'heure.', '',
-    'Composition et quorum', 'Nom / Fonction | Présent(e) | Absent(e) | Pouvoir donné à',
-    ...mem.map(m => `${m.nom} – ${m.role}${st(m) === 'visio' ? ' (visio)' : ''} | ${BOX(st(m) === 'present' || st(m) === 'visio')} | ${BOX(st(m) === 'absent' || st(m) === 'pouvoir')} | ${st(m) === 'pouvoir' ? '___' : ''}`),
-    `Présents : ${nb('present') + nb('visio')}${nb('visio') ? ' (dont ' + nb('visio') + ' en visio)' : ''} | Représentés (pouvoirs) : ${nb('pouvoir')} | Total votants : ${q.total} / ${q.n} | Quorum (${q.requis}) ${q.ok ? 'atteint' : 'non atteint'}`];
-  if (c.ouverture) { const deb = mem.filter(m => (st(m) === 'present' || st(m) === 'visio') && !c.arrivees[m.id]).map(m => premierPrenom(m.nom)); L.push(`${c.ouverture} : début de séance${deb.length ? ' et présence de ' + deb.join(', ') : ''}.`); }
-  mem.filter(m => c.arrivees[m.id]).forEach(m => L.push(`Arrivée de ${premierPrenom(m.nom)} à ${c.arrivees[m.id]}`));
+    'Composition et quorum', 'Nom / Fonction | Présent(e) | Absent(e)',
+    ...mem.map(m => `${m.votant === false ? m.nom + ' (non-votant)' : m.nom + ' – ' + (m.role || 'Conseiller')}${st(m) === 'visio' ? ' (visio)' : st(m) === 'pouvoir' ? ' (pouvoir donné)' : ''} | ${BOX(ici(m))} | ${BOX(st(m) === 'absent' || st(m) === 'pouvoir')}`),
+    `Présents : ${mem.filter(ici).length} | Total votants : ${q.total} / ${q.n}`, ''];
+  if (c.ouverture) { const deb = mem.filter(m => ici(m) && !c.arrivees[m.id]).map(m => premierPrenom(m.nom)); L.push(`${c.ouverture} : début de séance${deb.length ? ' et présence de ' + deb.join(', ') : ''}.`); }
+  mem.filter(m => c.arrivees[m.id]).sort((x, y) => String(c.arrivees[x.id]).localeCompare(String(c.arrivees[y.id]))).forEach(m => L.push(`${c.arrivees[m.id]} : arrivée de ${m.nom}`));
   const pts = c.odj.filter(p => p.titre);
-  L.push('', 'Ordre du jour', ...pts.map((p, i) => `${i + 1}. ${p.titre}`), '',
-    'Désignation du facilitateur et du greffier', `Facilitateur de séance : ${c.facilitateur || '___'}`, `Greffier : ${c.greffier || '___'}`, '');
+  const sujets = pts.filter(p => !ROUT_FAC.test(p.titre) && !ROUT_CR.test(p.titre) && !ROUT_TAB.test(p.titre));
   const vote = v => (v.pour || v.contre || v.abstention) ? `Pour : ${v.pour} Contre : ${v.contre} Abstentions : ${v.abstention}` : '';
-  pts.forEach((p, i) => {
-    if (/facilitateur/i.test(p.titre)) return;
-    L.push(`Point ${i + 1} - ${p.titre}`);
+  L.push('', 'Ordre du jour', ...sujets.map((p, i) => `${i + 1}. ${p.titre}`), '',
+    'Désignation du facilitateur et du greffier', `Facilitateur de séance : ${c.facilitateur || '___'}`, `Greffier : ${c.greffier || '___'}`, '');
+  const pcr = pts.find(p => ROUT_CR.test(p.titre));
+  if (pcr) { L.push('Validation du dernier compte-rendu de CA', pcr.synthese || pcr.notes || pcr.decision || '___'); const v = vote(pcr.votes); if (v) L.push(v); L.push(''); }
+  sujets.forEach((p, i) => {
+    L.push(`Point ${i + 1} – ${p.titre}`);
+    const prochain = /prochain CA/i.test(p.titre), divers = /questions diverses/i.test(p.titre);
     if (p.statut === 'reporté') L.push('Point reporté au prochain CA.');
-    else L.push(p.synthese || p.notes || '___');
-    if (p.decision) L.push('Décision : ' + p.decision);
-    const v = vote(p.votes); if (v) L.push(v);
+    else if (prochain) { const l = c.prochainCA.split('\n').map(x => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean); if (l.length) L.push(...l.map(x => '- ' + x)); else if (p.synthese || p.notes) L.push(p.synthese || p.notes); }
+    else if (p.synthese || p.notes) L.push(p.synthese || p.notes);
+    else if (!divers) L.push('___');
+    if (p.decision) L.push('Décision prise : ' + p.decision);
+    S.actions.filter(a => a.point === p.id).forEach(a => L.push(`Action : ${a.titre}${a.resp ? ' (' + a.resp + ')' : ''}${a.echeance ? ', échéance ' + fmtD(a.echeance) : ''}`));
+    const v = vote(p.votes); if (v) L.push(v); else if (!prochain && !divers && p.statut !== 'reporté') L.push('Pas de vote.');
     L.push('');
   });
-  const rep = pts.filter(p => p.statut === 'reporté');
-  if (rep.length) L.push('Points reportés au prochain CA', ...rep.map(p => '- ' + p.titre), '');
-  if (c.prochainCA.trim()) L.push(`Points à mettre au prochain CA${next ? ' du ' + fmtLong(next.date) : ''}`, ...c.prochainCA.split('\n').filter(x => x.trim()).map(x => '• ' + x.replace(/^[-•\s]+/, '')), '');
   const box3 = s => `${BOX(s === 'À faire')} À faire ${BOX(s === 'En cours')} En cours ${BOX(s === 'Fait')} Fait`;
-  L.push('Tableau de suivi des décisions et actions', 'Ce tableau est lu en ouverture de chaque séance. Anaïs le met à jour avant chaque CA.', 'N° | Décision / Action | Responsable | Échéance | Statut',
-    ...actsCA(c).map((a, i) => `${i + 1} | ${a.titre} | ${a.resp || '___'} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || '___')} | ${box3(a.statut)}`), '');
-  L.push('Prochaine séance', next ? `Date : ${fmtD(next.date)}${next.heure ? ' – ' + next.heure : ''} – ${next.lieu || SIEGE}` : 'Date : à fixer', '');
-  L.push(`Rédigé par ${c.greffier || '___'} (greffier)`, 'Date : ___/___/____', `Validé par le Président${(() => { const pr = mem.find(m => /^président$/i.test(m.role || '')); return pr ? ', ' + pr.nom : ''; })()}`, 'Date : ___/___/____');
+  L.push('Tableau de suivi des décisions et des actions', 'Ce tableau devra être lu en ouverture de chaque séance. Anaïs le mettra à jour avant chaque CA.', 'N° | Décision / Action | Responsable | Échéance | Statut',
+    ...actsCA(c).map((a, i) => `${i + 1} | ${a.titre} | ${a.resp || ''} | ${a.echeance ? fmtD(a.echeance) : (a.echeanceTxt || '')} | ${box3(a.statut)}`));
   return L.join('\n');
 }
 
@@ -1640,7 +1644,7 @@ function stepCR(c) {
   return `<div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Compte rendu</div>${c.crEnvoyeLe ? `<span class="badge badge-green">Envoyé le ${esc(fmtD(c.crEnvoyeLe))}</span>` : ''}</div>
     <div class="toolbar">${CAP.sample !== false ? '<button class="btn btn-sm btn-primary" data-aicr><i class="ti ti-sparkles"></i>Rédiger avec l\'IA</button>' : ''}<button class="btn btn-sm" data-regen="cr"><i class="ti ti-template"></i>Modèle sans IA</button></div>
     <p class="hint">${c.crArchive ? 'Compte rendu d\'origine importé. ' : ''}Avec ou sans IA, le compte rendu reprend la trame des CR du SA13. Relisez-le avant de l'envoyer.</p>
-    ${crModeles().length ? `<label class="lbl-f">CR modèle pour l'IA<select class="inp" data-crmodele>${crModeles().map(m => `<option value="${esc(m.id)}" ${crModele() && crModele().id === m.id ? 'selected' : ''}>${esc(m.label)} du ${esc(fmtD(m.date))}</option>`).join('')}</select></label>` : ''}
+    ${`<label class="lbl-f">CR modèle pour l'IA<select class="inp" data-crmodele><option value="" ${crModele() === MODELE_CR_DEFAUT ? 'selected' : ''}>${esc(MODELE_CR_DEFAUT.label)}</option>${crModeles().map(m => `<option value="${esc(m.id)}" ${crModele() && crModele().id === m.id ? 'selected' : ''}>${esc(m.label)} du ${esc(fmtD(m.date))}</option>`).join('')}</select></label>`}
     <label class="lbl-f">Objet<input class="inp" data-cf="crObjet" value="${esc(crObjet(c))}"></label>
     <label class="lbl-f">Texte<textarea class="inp mail" rows="22" data-cf="cr" placeholder="Cliquez sur « Rédiger avec l'IA » ou « Modèle sans IA » pour partir des notes de séance.">${esc(c.cr)}</textarea></label>
     <p class="hint">${destHint()}</p>
@@ -1953,14 +1957,13 @@ function conseilClick(t) {
     askAI(`Tu es secrétaire général du SA13, le Syndicat des Architectes des Bouches-du-Rhône. Rédige le compte rendu du conseil d'administration à partir des éléments ci-dessous.
 Règles : français, ton sobre et professionnel, texte brut sans Markdown (titres en majuscules, listes avec des tirets).
 Suis la trame habituelle des comptes rendus du SA13, dans cet ordre :
-1. En-tête « COMPTE-RENDU DE CONSEIL D'ADMINISTRATION », numéro de séance, date, horaires, lieu.
-2. COMPOSITION ET QUORUM : chaque membre avec sa fonction et son statut, nombre de présents (dont visio), pouvoirs, total votants, quorum ; heure de début et arrivées en cours de séance s'il y en a.
-3. Facilitateur et greffier.
-4. ORDRE DU JOUR numéroté.
-5. Chaque point : « POINT n – TITRE », synthèse rédigée, votes au format « Pour : x · Contre : y · Abstentions : z », décision.
-6. POINTS À INSCRIRE AU PROCHAIN CA.
-7. TABLEAU DE SUIVI DES DÉCISIONS ET ACTIONS (action | responsable | échéance | statut), en ajoutant les actions décidées pendant la séance.
-8. PROCHAINE SÉANCE, puis « Rédigé par … (greffier) · Validé par le Président ».
+1. En-tête « SYNDICAT DES ARCHITECTES DES BOUCHES-DU-RHÔNE [SA13] », « COMPTE-RENDU DE CONSEIL D'ADMINISTRATION », « Séance N° n – date – horaires ».
+2. « Note à l'attention des conseillers-ères » sur les absences et les retards.
+3. « Composition et quorum » : tableau Nom / Fonction | Présent(e) | Absent(e) avec cases ☒/☐ (Anaïs notée non-votante), puis « Présents : x | Total votants : y / n », heure de début avec les présents et heures d'arrivée.
+4. « Ordre du jour » numéroté (sans les points de routine), « Désignation du facilitateur et du greffier », « Validation du dernier compte-rendu de CA » avec son vote.
+5. Chaque sujet : « Point n – Titre », synthèse rédigée (prises de parole sous la forme « Prénom : … » quand il y en a), « Décision prise : … », votes au format « Pour : x Contre : y Abstentions : z », ou « Pas de vote. » / « Pas de vote pour ce point qui est informatif ».
+6. « Points à inscrire au prochain CA » en liste, puis « Questions diverses ».
+7. « Tableau de suivi des décisions et des actions » (N° | Décision / Action | Responsable | Échéance | Statut avec ☒ À faire ☐ En cours ☐ Fait), précédé de « Ce tableau devra être lu en ouverture de chaque séance. Anaïs le mettra à jour avant chaque CA. », en ajoutant les actions décidées pendant la séance. Rien après ce tableau.
 N'invente aucun fait, nom ou chiffre. Si un point n'a pas de notes, écris « Pas de notes pour ce point ».
 ${(() => { const m = crModele(); return m ? `
 Voici un compte rendu réel du SA13 (${m.label}) qui sert de modèle. Reprends sa structure, ses intitulés, sa mise en forme (cases ☒/☐, « Pour : x Contre : y Abstentions : z », tableau de suivi numéroté) et son ton. N'en reprends aucun contenu : seuls les éléments de séance ci-dessous comptent.
@@ -2183,32 +2186,40 @@ function convocTemplate(a) {
     'PROCURATION', `Je soussigné(e), ……………………………… membre du Syndicat des Architectes des Bouches-du-Rhône, donne procuration à ………………………………, membre du Syndicat des Architectes des Bouches-du-Rhône, pour me représenter à l'${agLabel(a).toLowerCase()} du ${a.date ? fmtLong(a.date) : '___'}.`,
     'À ……………… le ………………', '(signature)', '', 'Le Conseil d\'administration du SA13'].join('\n');
 }
+// Trame du PV par défaut : PV de l'AGE du 15/12/2026 (modèle fourni par clement le 23/12/2026).
 function pvTemplate(a) {
   const q = agQuorum(a), mem = membresTri ? membresTri() : [];
   const pres = a.presidentSeance || ((mem.find(m => /^président$/i.test(m.role || '')) || {}).nom) || '___';
   const sec = a.secretaireSeance || ((mem.find(m => /^secrétaire général/i.test(m.role || '')) || {}).nom) || '___';
-  const res = a.resolutions;
-  const vu = r => +r.pour || +r.contre || +r.abstention;
-  const L = [DOC_ORG, `PROCÈS-VERBAL DE L'${agLabel(a).toUpperCase()}`, `${a.date ? fmtLong(a.date) : '___'}${a.heure ? ' – ' + a.heure : ''}`, a.lieu || SIEGE, '',
-    'Composition et quorum', 'Adhérents à jour | Présents | Pouvoirs | Total votants | Quorum requis',
-    `${q.n || '___'} | ${a.presents || 0} | ${a.pouvoirs || 0} | ${q.v} | ${q.req || '___'}`,
-    q.n ? (q.ok ? `Le quorum est atteint (${q.v} votants sur ${q.req} requis) : l'assemblée peut délibérer valablement.` : `Le quorum n'est pas atteint (${q.v} votants sur ${q.req} requis).`) : 'Quorum : ___',
+  const res = a.resolutions, vu = r => +r.pour || +r.contre || +r.abstention;
+  const nomAG = a.type === 'AGE' ? 'Assemblée Générale Extraordinaire' : 'Assemblée Générale Ordinaire';
+  const an = a.date ? +a.date.slice(0, 4) - (a.type === 'AGE' ? 0 : 1) : '';
+  const dl = a.date ? fmtLong(a.date) : '';
+  const L = [`PROCÈS VERBAL DE L'${nomAG.toUpperCase()}${an ? ' ' + an : ''}`, `DU ${a.date ? dl.replace(/^\S+\s/, '').toUpperCase() : '___'}`, '',
+    `L'${nomAG} du Syndicat des Architectes des Bouches-du-Rhône, dûment convoquée, s'est tenue ${dl || '___'} ${a.lieu && a.lieu !== SIEGE ? 'à ' + a.lieu : 'en son siège, 130 Avenue du Prado à Marseille'}.`, '',
+    'Composition et quorum',
+    q.n ? (q.ok ? `Le quorum a été atteint et l'${nomAG} a pu valablement se tenir.` : `Le quorum n'a pas été atteint (${q.v} votants pour ${q.req} requis).`) : 'Quorum : ___',
     'La feuille d\'émargement et les pouvoirs sont annexés au présent procès-verbal.', '',
-    `${a.ouverture || '___'} : ouverture de la séance.`, '',
+    `${a.ouverture ? String(a.ouverture).toUpperCase() : '___'} : ouverture de la séance.`, '',
+    'Adhérent.e.s syndiqué.e.s électeurs | Adhérent.e.s Présent.e.s | Pouvoirs reçus | Total adhérents votants | Quorum requis',
+    `${q.n || '___'} | ${a.presents || 0} | ${a.pouvoirs || 0} | ${q.v} | ${q.req || '___'}`, '',
     'Bureau de l\'assemblée', `Président de séance : ${pres}`, `Secrétaire de séance : ${sec}`, ''];
   const odj = (a.odj || '').split('\n').map(x => x.replace(/^[-•\d.\s]+/, '').trim()).filter(Boolean);
-  if (odj.length || res.length) L.push('Ordre du jour', ...(odj.length ? odj : res.map(r => r.titre)).map((x, i) => `${i + 1}. ${x}`), '');
+  L.push('Ordre du jour', 'L\'ordre du jour a été rappelé par le président.', ...(odj.length ? odj : ['___']), '');
+  if (res.length) L.push('Il a été fait lecture et vote des différentes résolutions proposées :', '');
   res.forEach((r, i) => {
     L.push(`Résolution ${i + 1} – ${r.titre || '___'}`);
     if (r.texte) L.push(...r.texte.split('\n').filter(x => x.trim()));
     if (vu(r)) L.push(`Pour : ${r.pour} Contre : ${r.contre} Abstentions : ${r.abstention}`, `Résultat : la résolution ${i + 1} est ${resAdoptee(r) || '___'}.`);
-    else L.push('Pour : ___ Contre : ___ Abstentions : ___');
+    else L.push('Pour : ___ Contre : ___ Abstentions : ___', `Résultat : la résolution ${i + 1} est ___.`);
     L.push('');
   });
+  const cap = x => x ? x[0].toUpperCase() + x.slice(1) : '___';
   if (res.length) L.push('Récapitulatif des votes', 'N° | Résolution | Pour | Contre | Abstentions | Résultat',
-    ...res.map((r, i) => `${i + 1} | ${r.titre || '___'} | ${vu(r) ? r.pour : '___'} | ${vu(r) ? r.contre : '___'} | ${vu(r) ? r.abstention : '___'} | ${vu(r) ? (resAdoptee(r) || '___') : '___'}`), '');
-  L.push('Clôture', `L'ordre du jour étant épuisé, la séance est levée à ${a.cloture || '___'}.`, '',
-    'Signatures', 'Le Président de séance | Le Secrétaire de séance', `${pres} | ${sec}`, 'Signature : | Signature :');
+    ...res.map((r, i) => `${i + 1} | ${r.titre || '___'} | ${vu(r) ? r.pour : '___'} | ${vu(r) ? r.contre : '___'} | ${vu(r) ? r.abstention : '___'} | ${vu(r) ? cap(resAdoptee(r)) : '___'}`), '');
+  L.push(`L'ordre du jour étant clos, l'${nomAG} a été levée à ${a.cloture || '___'}.`, '', 'Le Conseil d\'Administration a remercié vivement l\'ensemble des adhérents.', '',
+    `Fait à Marseille, le ${a.date && todayISO() > a.date ? fmtLong(todayISO()).replace(/^\S+\s/, '') : '___'}`, '',
+    'Le Président | Le secrétaire général', `${pres} | ${sec}`);
   return L.join('\n');
 }
 
@@ -3095,7 +3106,7 @@ const questionsDigest = () => S.remarques.filter(r => r.type === 'question' && r
 const normRem = r => ({type: 'remarque', texte: '', de: '', nom: '', page: '', le: '', statut: 'nouvelle', reponse: '', ...r});
 const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Architectes des Bouches-du-Rhône). Onglets :
 - Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
-- Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (par défaut seulement les actions cochées « À inscrire à l'ordre du jour du prochain CA » ; bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV.
+- Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (par défaut seulement les actions cochées « À inscrire à l'ordre du jour du prochain CA » ; bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV. Modèles par défaut (décision de clement, 23/12/2026) : le CR suit la trame du CR n° 22 du 11/12/2026, le PV d'AG celle du PV de l'AGE du 15/12/2026.
 - Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
 - Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
