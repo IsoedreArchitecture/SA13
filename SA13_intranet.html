@@ -504,9 +504,68 @@ dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bot
 #com-stats .av-h{display:none}#gr-tip span{display:block}#page-annuaire .card{margin-top:16px}#com-stats .haut{grid-row:span 2}.gr-b.tl{grid-template-columns:minmax(110px,170px) minmax(0,1fr) 20px 76px}.cs em.rouge{color:var(--red)}.pipeline{padding:2px}
 #gr-tip{position:fixed;z-index:90;max-width:300px;background:#090E0E;color:#E6E8E6;border-radius:9px;padding:8px 11px;font-size:13px;line-height:1.4;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.28)}#gr-tip b{display:block;color:#fff;font-weight:600}
 @media(max-width:900px){.gr{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.gr-b,.gr-b.tl{grid-template-columns:118px minmax(0,1fr) auto;gap:8px}.gr-b em{grid-column:2/-1}.gr-cols{gap:1px}.gr-cols small{font-size:10px}.gr-mat td:first-child,.gr-mat th:first-child{min-width:130px}}
+.pile{display:grid;gap:16px;min-width:0;align-content:start}.pile>.card{margin:0}
+/* notifications */
+.nt-w{position:relative}.nt-btn{position:relative;width:42px;height:42px;border-radius:50%;border:0;background:#1C2424;color:#fff;font-size:21px;display:grid;place-items:center;cursor:pointer;transition:background .15s,transform .12s}.nt-btn:hover,.nt-btn[aria-expanded=true]{background:#2E3939}.nt-btn:active{transform:scale(.95)}
+.nt-n{position:absolute;top:-3px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--orange);color:#090E0E;font:700 12px/20px var(--font);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--head)}
+.nt{position:absolute;right:0;top:calc(100% + 10px);width:430px;max-height:min(680px,calc(100vh - 100px));overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:var(--sh2),0 24px 60px rgba(0,0,0,.28);padding:16px 18px 12px;z-index:40;font-size:15px;transform-origin:100% 0;animation:nt .18s cubic-bezier(.2,0,0,1)}@keyframes nt{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.nt-t{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;margin-bottom:6px}.nt-t h2{font-size:20px;color:var(--ink)}
+.nt .card{box-shadow:none;background:var(--soft);padding:12px 14px;margin:6px 0 10px;border-radius:12px}.nt .card .card-title{font-size:15px}.nt .card.vide .tl-sub{margin-top:2px}
+.nt-h{display:flex;gap:8px;font:600 13px/1.3 var(--font);color:var(--muted);padding:14px 0 2px}.nt-h span{font-weight:500;font-variant-numeric:tabular-nums}.nt-h.rouge{color:var(--red)}
+.nt-a{flex:1;min-width:0;background:none;border:0;text-align:left;color:inherit;cursor:pointer;padding:0;font:inherit}.nt-a b{display:block;font-weight:600;font-size:14.5px;line-height:1.35}.nt-a small{font-size:13px;color:var(--muted)}.nt-a:hover b{color:var(--orange-ink)}
+.nt .action-check{position:relative}.nt .action-check:after{content:"";position:absolute;inset:-8px}
+.nt-vide{display:flex;align-items:center;gap:10px;color:var(--muted);padding:18px 0}.nt-vide i{color:var(--green);font-size:22px}
+.nt-p{position:sticky;bottom:-12px;background:var(--card);padding:10px 0 12px;margin-top:8px;border-top:1px solid var(--line)}.nt-p .btn{width:100%}
+@media(max-width:700px){.nt{position:fixed;left:8px;right:8px;top:64px;width:auto;max-height:calc(100dvh - 80px)}}
+@media(max-width:1300px){.nt-on .chat-fab{visibility:hidden}}
+/* ouverture */
+.logo{cursor:pointer}
+#intro{position:fixed;inset:0;z-index:200;background:#090E0E;display:grid;place-items:center;overflow:hidden;cursor:pointer;transition:opacity .36s ease-out}#intro[hidden]{display:none}#intro.out{opacity:0;pointer-events:none}
+#intro svg{width:min(74vmin,620px);height:auto;overflow:visible;transform-origin:49.94% 69.4%;animation:in-z .95s cubic-bezier(.7,0,.6,1) 1.95s forwards}
+#intro .tr{stroke:#F5F4F0;stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;animation:in-t .62s cubic-bezier(.4,0,.1,1) var(--d) forwards}
+#intro .tr[stroke-width="5"]{stroke-width:5}#intro .den{stroke:#F5F4F0;stroke-width:4;opacity:0;animation:in-o .3s linear 1.15s forwards}
+#intro .tx{font:500 59px/1 Inter,'Segoe UI',sans-serif;fill:#F5F4F0}#intro .lt{fill-opacity:0;animation:in-f .32s ease-out var(--d) forwards}#intro .or{fill:#FF6900;font-weight:700}
+#intro .seuil{fill:var(--bg);opacity:0;animation:in-o .01s linear 1.5s forwards}
+#intro .po{fill:#EA4E1B;opacity:0;transform-box:fill-box;animation:in-o .3s ease-out 1.02s forwards,in-pg .62s cubic-bezier(.5,0,.15,1) 1.52s forwards}#intro .po path{stroke:#8E2A08;stroke-width:2.5}#intro .po.g{transform-origin:0 50%}#intro .po.d{transform-origin:100% 50%;animation-name:in-o,in-pd}
+@keyframes in-t{to{stroke-dashoffset:0}}@keyframes in-o{to{opacity:1}}@keyframes in-f{to{fill-opacity:1}}@keyframes in-pg{to{transform:skewY(9deg) scaleX(.14)}}@keyframes in-pd{to{transform:skewY(-9deg) scaleX(.14)}}@keyframes in-z{to{transform:scale(34)}}
+@media print{#intro{display:none}}
 </style>
 </head>
 <body>
+<div id="intro" hidden aria-hidden="true"></div>
+<script>
+/* Ouverture : la façade du logo se dessine, la porte s'ouvre, on entre dans l'intranet.
+   Une fois par session, passe au premier clic ou à la première touche, absente si l'appareil demande moins d'animations. Un clic sur le logo la rejoue. */
+(() => {
+  const el = document.getElementById('intro'), calme = matchMedia('(prefers-reduced-motion:reduce)').matches; let fin = 0;
+  const T = (d, t, c) => `<path class="tr" pathLength="1" d="${d}" style="--d:${t}ms"${c ? ` stroke-width="${c}"` : ''}/>`;
+  const lettres = (s, t0, pas) => { let k = 0, o = ''; for (const x of s.split(/(\*[^*]+\*)/)) { const or = x[0] === '*'; for (const l of or ? x.slice(1, -1) : x) o += `<tspan class="lt${or ? ' or' : ''}" style="--d:${t0 + pas * k++}ms">${l}</tspan>`; } return o; };
+  const dessin = () => `<svg viewBox="0 0 900 900" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <defs><path id="in-h" d="M73.3 475A376 376 0 1 1 824.7 475"/><path id="in-b" d="M92 652A409 409 0 0 0 806 652"/></defs>
+    <g class="fa">${[
+      T('M250 720H650', 0, 5), T('M290 720V657M610 720V657', 90), T('M278 657V643H617V657Z', 170), T('M383 720L403 706H495L517 720', 200),
+      T('M290 643V532M610 643V532M356 643V532M376 643V532M524 643V532M544 643V532', 260), T('M290 574H356M544 574H610M290 608H356M544 608H610M376 574H404M495 574H524M376 608H404M495 608H524', 340),
+      T('M280 532V515H615V532Z', 420), T('M290 515V285M610 515V285', 500), T('M384 515V460H517V515M390 513Q450 430 510 513M406 513Q450 452 494 513', 540),
+      T('M354 285V468H384M544 285V468H517M390 460V297M404 460V297M496 460V297M510 460V297', 600), T('M382 297V287H412V297ZM488 297V287H518V297Z', 700),
+      T('M301 332A21 31 0 1 0 343 332A21 31 0 1 0 301 332M553 332A21 31 0 1 0 595 332A21 31 0 1 0 553 332', 720),
+      T('M288 285V268H608V285Z', 760), T('M282 258V235H611V258Z', 830), T('M292 235V188H607V235M355 235V207H542V235', 900)].join('')}
+      <path class="den" d="M314 263H584" stroke-dasharray="3 7"/>
+      ${T('M59 510Q68 580 97 636M847 510Q838 580 809 636', 620)}</g>
+    <text class="tx" textLength="1140"><textPath href="#in-h">${lettres('*S*YNDICAT DES *A*RCHITECTES *13*', 260, 34)}</textPath></text>
+    <text class="tx" textLength="840"><textPath href="#in-b">${lettres('BOUCHES-DU-RHÔNE', 620, 38)}</textPath></text>
+    <rect class="seuil" x="404" y="544" width="91" height="162"/>
+    <g class="po g"><rect x="404" y="544" width="45.5" height="162"/><path d="M412 553H442V575H412ZM412 583H442V667H412ZM412 675H442V698H412Z"/></g>
+    <g class="po d"><rect x="449.5" y="544" width="45.5" height="162"/><path d="M457 553H487V575H457ZM457 583H487V667H457ZM457 675H487V698H457Z"/></g>
+  </svg>`;
+  const fermer = vite => { clearTimeout(fin); if (el.hidden) return; el.classList.add('out'); fin = setTimeout(() => { el.hidden = true; el.className = ''; el.innerHTML = ''; }, vite ? 220 : 380); };
+  const jouer = () => { clearTimeout(fin); el.className = ''; el.innerHTML = dessin(); el.hidden = false; fin = setTimeout(fermer, 2850); };
+  el.addEventListener('click', () => fermer(true));
+  document.addEventListener('keydown', () => { if (!el.hidden) fermer(true); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.logo') && !calme) jouer(); });
+  let vu = false; try { vu = sessionStorage.getItem('sa13-intro') === '1'; sessionStorage.setItem('sa13-intro', '1'); } catch (e) {}
+  if (!vu && !calme) jouer();
+})();
+</script>
 <header class="top">
   <div class="top-in">
     <img class="logo" src="data:image/webp;base64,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" alt="Logo du Syndicat des Architectes des Bouches-du-Rhône">
@@ -514,7 +573,14 @@ dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bot
       <h1>SA13<span class="hide-sm"> · Conseil d'administration</span> <span class="ver-badge" title="Version de l'intranet">V1.1</span></h1>
       <p>Syndicat des Architectes des Bouches-du-Rhône, mandat 2026-2028</p>
     </div>
-    <div class="top-meta"><span class="today" id="today-date"></span><span class="sync" id="sync">Connexion…</span></div>
+    <div class="top-meta"><span class="today" id="today-date"></span><span class="sync" id="sync">Connexion…</span>
+      <div class="nt-w"><button class="nt-btn" id="notif-btn" aria-label="Notifications" aria-expanded="false" aria-controls="notif" title="Notifications"><i class="ti ti-bell"></i><span class="nt-n" id="notif-n" hidden></span></button>
+        <div class="nt" id="notif" role="region" aria-label="Notifications" hidden>
+          <div class="nt-t"><h2>Notifications</h2><div class="seg" id="notif-seg" role="group" aria-label="Tâches affichées"></div></div>
+          <div class="card" id="dem-card" hidden></div>
+          <div id="actions-preview"></div>
+          <div class="nt-p"><button class="btn btn-sm" data-go="actions">Toutes les actions</button></div>
+        </div></div></div>
   </div>
   <nav class="tabs" id="nav" aria-label="Rubriques">
     <a class="nav-item" data-page="dashboard" tabindex="0"><i class="ti ti-layout-dashboard"></i><span>Accueil</span></a>
@@ -551,22 +617,19 @@ dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bot
       </div>
     </div>
     <div class="cr-alert" id="cr-alert" hidden></div>
-    <div class="card" id="dem-card" hidden></div>
     <div class="grid-2">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title"><i class="ti ti-clock-exclamation"></i>Actions à suivre</div>
-          <button class="btn btn-sm" data-go="actions">Toutes les actions</button>
-        </div>
-        <div id="actions-preview"></div>
-      </div>
+      <div class="pile">
       <div class="card">
         <div class="card-header">
           <div class="card-title"><i class="ti ti-calendar-event"></i>À venir</div>
           <button class="btn btn-sm" data-go="planning">Planning</button>
         </div>
         <div id="agenda-timeline"></div>
-        <div class="card-header" style="margin:22px 0 10px"><div class="card-title"><i class="ti ti-users"></i>Commissions par conseiller</div><button class="btn btn-sm" data-comgraph>Tous les graphiques</button></div>
+      </div>
+      <div class="card" id="drv-card" hidden></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Commissions par conseiller</div><button class="btn btn-sm" data-comgraph>Tous les graphiques</button></div>
         <div id="st-comqui"></div>
       </div>
     </div>
@@ -577,7 +640,6 @@ dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bot
       </div>
       <div class="pipeline" id="pipeline-mini"></div>
     </div>
-    <div class="card" id="drv-card" hidden></div>
     <p class="hint" id="st-ca-count"></p>
   </section>
 
@@ -910,14 +972,7 @@ function renderDashboard() {
   $('st-part').textContent = actifs.length;
   $('st-renouv').textContent = renouv.length + ' à renouveler sous 90 j';
 
-  $('actions-preview').innerHTML = sorted(open, 'echeance').slice(0, 9).map(a => `
-    <div class="action-item">
-      <button class="action-check" data-done="${esc(a.id)}" title="Marquer comme fait"><i class="ti ti-check"></i></button>
-      <div class="action-body click" data-edit="actions" data-id="${esc(a.id)}">
-        <div class="action-title">${esc(a.titre)}</div>
-        <div class="action-meta"><span>${esc(a.resp)}</span><span style="color:${isLate(a) ? 'var(--red)' : 'var(--text-muted)'}">${esc(fmtD(a.echeance))}</span><span class="badge ${statBadgeA(a.statut)}" style="padding:1px 6px">${esc(a.statut)}</span></div>
-      </div>
-    </div>`).join('') || empty('Aucune action ouverte.');
+  renderNotif();
 
   const up = sorted(agendaAll().filter(e => e.date >= t), 'date');
   const soon = up.filter(e => daysTo(e.date) <= 30);
@@ -3152,7 +3207,7 @@ function renderAdhEvo() {
     ${cot.some(Boolean) ? `<h4 class="av-h">Cotisations encaissées</h4>${svgBars(A.map((a, i) => ({l: String(a.y), v: [cot[i]]})), {cols: [{c: 'var(--fin-d)', l: 'Cotisations'}], money: true, h: 160, aria: 'Cotisations par année'})}` : ''}
     <p class="hint">Sources : rapports moraux 2022 et 2024, PV de l'AG du 31 mars 2025, puis les cotisations saisies dans l'onglet. Les chiffres se corrigent dans Finances, exercice par exercice.</p>`;
 }
-/* ---------- Demandes adressées à un membre (affichées à l'accueil) ---------- */
+/* ---------- Demandes adressées à un membre (affichées dans la cloche) ---------- */
 const ME = {id: null, name: '', email: '', mid: null};
 const DEM_PAGES = [['', 'Aucune'], ['conseils', 'Conseils'], ['actions', 'Actions'], ['commissions', 'Commissions'], ['partenariats', 'Partenariats'], ['adherents', 'Adhérents'], ['finances', 'Finances'], ['planning', 'Planning'], ['annuaire', 'Annuaire']];
 const normDem = d => ({pour: '', de: '', titre: '', items: [], creeLe: '', vueLe: '', faitLe: '', ...d});
@@ -3172,11 +3227,40 @@ async function initMe() {
     const u = await window.claude.use('user'); if (!u || !u.me) return;
     const p = await u.me(); if (!p) return;
     ME.id = p.id; ME.name = p.name || ''; ME.email = p.email || '';
-    const m = meMatch(); ME.mid = m ? m.id : null; renderDemandes();
+    const m = meMatch(); ME.mid = m ? m.id : null; renderDemandes(); renderNotif();
   } catch (e) { /* identité indisponible : les demandes restent visibles par tous */ }
 }
 const nomDe = id => { const m = S.membres.find(x => x.id === id); return m ? m.nom : (id || '—'); };
 const prenom = n => String(n || '').split(' ')[0];
+/* Notifications : cloche en haut à droite, avec les tâches et les demandes (demande clement 23/12) */
+const NOTIF = {open: false, tous: null};
+const notifActs = tous => sorted(S.actions.filter(a => a.statut !== 'Fait' && !a.archive && (tous || (ME.mid && String(a.resp || '').includes(nomDe(ME.mid))))), 'echeance');
+function renderNotif() {
+  const b = $('notif-btn'); if (!b) return;
+  const moi = !!ME.mid, tous = NOTIF.tous === null ? !moi : NOTIF.tous, L = notifActs(tous), t = todayISO();
+  const urg = notifActs(!moi).filter(a => a.echeance && (a.echeance < t || daysTo(a.echeance) <= 7)).length, dem = S.demandes.map(normDem).filter(d => !d.faitLe && (!moi || d.pour === ME.mid)).length, n = urg + dem;
+  $('notif-n').textContent = n > 99 ? '99+' : n; $('notif-n').hidden = !n;
+  b.setAttribute('aria-label', n ? `Notifications : ${n} à traiter` : 'Notifications'); b.setAttribute('aria-expanded', NOTIF.open);
+  $('notif').hidden = !NOTIF.open; document.body.classList.toggle('nt-on', NOTIF.open);
+  if (!NOTIF.open) return;
+  $('notif-seg').innerHTML = moi ? `<button class="btn btn-sm ${tous ? '' : 'on'}" data-notiftous="0">Mes tâches</button><button class="btn btn-sm ${tous ? 'on' : ''}" data-notiftous="1">Tout le conseil</button>` : '';
+  const G = [['En retard', L.filter(a => a.echeance && a.echeance < t)], ['Dans les 7 jours', L.filter(a => a.echeance && a.echeance >= t && daysTo(a.echeance) <= 7)], ['Plus tard', L.filter(a => a.echeance && daysTo(a.echeance) > 7)], ['Sans date', L.filter(a => !a.echeance)]].filter(g => g[1].length);
+  let reste = tous ? 14 : 30;
+  $('actions-preview').innerHTML = G.map(([titre, A]) => { const V = A.slice(0, reste); reste -= V.length; if (!V.length) return ''; return `<h4 class="nt-h ${titre === 'En retard' ? 'rouge' : ''}">${titre}<span>${A.length}</span></h4>` + V.map(a => `
+    <div class="action-item"><button class="action-check" data-done="${esc(a.id)}" title="Marquer comme fait" aria-label="Marquer comme fait : ${esc(a.titre)}"><i class="ti ti-check"></i></button>
+      <button class="nt-a" data-edit="actions" data-id="${esc(a.id)}"><b>${esc(a.titre)}</b><small>${[tous ? esc(a.resp || 'À attribuer') : '', a.echeance ? `<span class="${isLate(a) ? 'rouge' : ''}">${esc(fmtD(a.echeance))}</span>` : '', a.statut === 'En cours' ? 'En cours' : ''].filter(Boolean).join(' · ')}</small></button></div>`).join(''); }).join('')
+    || `<p class="nt-vide"><i class="ti ti-circle-check"></i>${tous ? 'Aucune action ouverte.' : 'Rien à faire de votre côté.'}</p>`;
+}
+function notifOpen(on) { if (NOTIF.open === on) return; NOTIF.open = on; renderDemandes(); renderNotif(); }
+// phase de capture : la cible est encore dans la page, même si le clic redessine la liste
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest('#notif-btn')) return notifOpen(!NOTIF.open);
+  const s = t.closest('[data-notiftous]'); if (s) { NOTIF.tous = s.dataset.notiftous === '1'; renderNotif(); return; }
+  if (NOTIF.open && (t.closest('#notif [data-go]') || !t.closest('#notif,dialog'))) notifOpen(false);
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && NOTIF.open && !document.querySelector('dialog[open]')) { notifOpen(false); $('notif-btn').focus(); } });
+
 function renderDemandes() {
   const el = $('dem-card'); if (!el) return;
   if (ME.id && !ME.mid) { const m = meMatch(); if (m) ME.mid = m.id; }
@@ -3184,7 +3268,7 @@ function renderDemandes() {
   const open = D.filter(d => !d.faitLe), mine = open.filter(d => ME.mid && d.pour === ME.mid), autres = open.filter(d => !mine.includes(d));
   const done = D.length - open.length;
   // première ouverture par la personne concernée
-  const nv = mine.filter(d => !d.vueLe); if (nv.length) { nv.forEach(d => putItem('demandes', {...d, vueLe: todayISO()})); return; }
+  const nv = NOTIF.open ? mine.filter(d => !d.vueLe) : []; if (nv.length) { nv.forEach(d => putItem('demandes', {...d, vueLe: todayISO()})); return; }
   const item = (d, it, i) => `<li class="dem-it${it.fait ? ' ok' : ''}"><label><input type="checkbox" data-demck="${esc(d.id)}" data-i="${i}" ${it.fait ? 'checked' : ''}> <span>${esc(it.t)}</span></label>${it.page ? `<button class="btn btn-sm" data-go="${esc(it.page)}">Ouvrir ${esc((DEM_PAGES.find(p => p[0] === it.page) || [, it.page])[1])}</button>` : ''}</li>`;
   const bloc = (d, moi) => { const n = d.items.filter(x => x.fait).length;
     return `<div class="dem${moi ? ' dem-moi' : ''}"><div class="dem-h"><b>${moi ? `Bonjour ${esc(prenom(nomDe(d.pour)))}, ${esc(prenom(nomDe(d.de)) || 'le bureau')} vous demande :` : `Pour ${esc(nomDe(d.pour))}${d.de ? ' · de ' + esc(prenom(nomDe(d.de))) : ''}`}</b>
@@ -3206,7 +3290,7 @@ function demForm(id) {
     <label>Message (facultatif)<input class="inp" id="f-dt" value="${esc(d.titre)}"></label>
     <h4 class="av-h">À faire</h4><div id="dem-lines">${lines.map(line).join('')}</div>
     <div class="toolbar"><button type="button" class="btn btn-sm" data-demadd><i class="ti ti-plus"></i>Ligne</button></div>
-    <p class="hint">La demande s'affiche à l'accueil. Quand la personne se connecte avec son compte, elle voit « Bonjour … » en tête de page.</p>`, 'Enregistrer', () => {
+    <p class="hint">La demande s'affiche dans la cloche, en haut à droite. Quand la personne se connecte avec son compte, sa cloche affiche le nombre de demandes qui l'attendent.</p>`, 'Enregistrer', () => {
     const items = [...document.querySelectorAll('#dem-lines .dem-line')].map((r, i) => { const t = r.querySelector('input').value.trim(), page = r.querySelector('select').value; const old = d.items.find(x => x.t === t); return t ? {t, page, fait: old ? !!old.fait : false} : null; }).filter(Boolean);
     if (!items.length) { toast('Ajoutez au moins une tâche'); return false; }
     const doc = {...d, id: d.id || 'dem-' + Date.now().toString(36), pour: $('f-dp').value, de: $('f-dd').value, titre: $('f-dt').value.trim(), items, creeLe: d.creeLe || todayISO()};
@@ -3602,7 +3686,9 @@ const qcut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return
 const questionsDigest = () => S.remarques.filter(r => r.type === 'question' && r.texte).sort((a, b) => (b.le || '').localeCompare(a.le || '')).slice(0, 25).map(r => `- ${(r.le || '').slice(0, 10)} ${r.nom || ''} : ${qcut(r.texte, 200)} → ${qcut(r.reponseCorrigee || r.reponse || '', 300)}`).join('\n');
 const normRem = r => ({type: 'remarque', texte: '', de: '', nom: '', page: '', le: '', statut: 'nouvelle', reponse: '', ...r});
 const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Architectes des Bouches-du-Rhône). Onglets :
-- Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
+- Accueil : prochain conseil, chiffres clés, alertes (CR non validé), dates à venir, commissions par conseiller, partenariats, carte Drive SA13 (lien du dossier, bouton Synchroniser).
+- Notifications : cloche en haut à droite, sur tous les onglets. Elle contient les tâches (en retard, dans les 7 jours, plus tard, sans date) et les demandes en cours. « Mes tâches » ou « Tout le conseil » si la personne est reconnue. La case coche une tâche comme faite, un clic sur le titre ouvre la fiche. La pastille compte les tâches en retard ou à faire sous 7 jours et les demandes.
+- Ouverture : le logo SA13 se dessine une fois par session ; un clic la passe, un clic sur le logo la rejoue.
 - Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (par défaut seulement les actions cochées « À inscrire à l'ordre du jour du prochain CA » ; bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV. Modèles par défaut (décision de clement, 23/12/2026) : le CR suit la trame du CR n° 22 du 11/12/2026, le PV d'AG celle du PV de l'AGE du 15/12/2026.
 - Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
 - Liste des commissions : cartes colorées par domaine (boutons « Tableau » pour la vue compacte et « Graphiques » : commissions et tâches par conseiller, qui participe à quoi, réunions et points sur 12 mois, étapes, domaines), filtres par domaine et « Point à faire », archives.
