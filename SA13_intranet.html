@@ -179,6 +179,21 @@ button.badge{cursor:pointer;min-height:28px;transition:transform .12s}button.bad
 .contact-role{font-size:13px;color:var(--muted);margin-top:2px}
 .contact-meta{font-size:12px;color:var(--hint);margin-top:2px;overflow-wrap:anywhere}
 
+/* page commission */
+.cp-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:18px}.cp-title{flex:1;min-width:240px}.cp-title h2{margin:0}
+.cp-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;align-items:start}@media(max-width:900px){.cp-grid{grid-template-columns:1fr}}
+.cp-main,.cp-side{display:flex;flex-direction:column;gap:16px}.cp-main .card,.cp-side .card{margin:0;display:flex;flex-direction:column;gap:10px}
+.cp-steps,.cp-histo,.cp-people,.cp-reu{list-style:none;margin:0;padding:0}
+.cp-steps li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.cp-steps li .chk{flex:1;display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.cp-steps li.ok span{text-decoration:line-through;color:var(--muted)}.cp-steps li.late .tl-sub{color:var(--red)}
+.cp-add{display:flex;gap:8px;flex-wrap:wrap}.cp-add .inp:first-child{flex:1;min-width:200px}
+.cp-newtask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}.cp-newtask #cp-ta-t{flex:1 1 220px}.cp-newtask .chk{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:400;font-size:13px}
+.cp-tasks td{vertical-align:middle}.cp-tasks tr.fait td:first-child button{text-decoration:line-through;color:var(--muted)}.cp-notif{white-space:nowrap}.cp-notif .btn{padding:4px 8px}
+.cp-histo li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.cp-histo li i{color:var(--orange);margin-top:2px}.cp-histo small{display:block;color:var(--muted);font-size:12px}
+.cp-people li{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--line)}
+.cp-reu li{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.wa-top{margin-right:8px}
+.cp-add .inp,.cp-newtask .inp{width:auto;flex:0 1 auto;min-height:38px}.cp-add #cp-et-t{flex:1 1 220px}.cp-notif>div{display:flex;gap:4px}#com-page a.btn{text-decoration:none}.cp-tasks select{min-width:150px}.cp-people .badge{align-self:flex-start}
 /* commissions */
 .com-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
 .com-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:12px;transition:transform .15s,border-color .15s}
@@ -413,7 +428,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
       <h1>SA13<span class="hide-sm"> · Conseil d'administration</span> <span class="ver-badge" title="Version de l'intranet">V1</span></h1>
       <p>Syndicat des Architectes des Bouches-du-Rhône, mandat 2026-2028</p>
     </div>
-    <div class="top-meta"><span class="today" id="today-date"></span><span class="sync" id="sync">Connexion…</span></div>
+    <div class="top-meta"><button class="btn btn-sm wa-top" data-wa title="Communauté WhatsApp SA13"><i class="ti ti-brand-whatsapp"></i><span class="hide-sm">WhatsApp</span></button><span class="today" id="today-date"></span><span class="sync" id="sync">Connexion…</span></div>
   </div>
   <nav class="tabs" id="nav" aria-label="Rubriques">
     <a class="nav-item" data-page="dashboard" tabindex="0"><i class="ti ti-layout-dashboard"></i><span>Accueil</span></a>
@@ -540,6 +555,7 @@ dialog h4{font:700 15px/1.1 var(--disp);text-transform:uppercase;color:var(--ora
     </div>
     <div id="com-list"></div>
     <div class="com-grid" id="com-grid"></div>
+    <div id="com-page"></div>
   </section>
 
   <!-- PARTENARIATS -->
@@ -1093,7 +1109,7 @@ document.addEventListener('input', e => { if (e.target.id === 'com-q') { COMV.q 
 function comRow(c, t) {
   const done = pointDuMois(c), reu = [...(c.reunions || [])].sort(), next = reu.find(d => d >= t), last = (c.points || [])[0];
   const lateE = c.echeance && c.echeance < t, nb = (c.membres || []).length, txt = last ? last.texte : (c.avancement || '');
-  return `<tr class="${COMV.open === c.id ? 'open' : ''}"><td><button class="link-btn" data-comopen="${esc(c.id)}" aria-expanded="${COMV.open === c.id}"><i class="ti ti-chevron-${COMV.open === c.id ? 'down' : 'right'}"></i>${esc(c.nom)}</button>${c.type ? ` <span class="badge badge-grey">${esc(c.type)}</span>` : ''}${comActs(c).filter(a => a.statut !== 'Fait').length ? ` <span class="badge badge-amber" title="Tâches en cours">${comActs(c).filter(a => a.statut !== 'Fait').length} tâche(s)</span>` : ''}</td>
+  return `<tr class="${COMV.open === c.id ? 'open' : ''}"><td><button class="link-btn" data-comopen="${esc(c.id)}" aria-expanded="${COMV.open === c.id}"><i class="ti ti-chevron-right"></i>${esc(c.nom)}</button>${c.type ? ` <span class="badge badge-grey">${esc(c.type)}</span>` : ''}${comActs(c).filter(a => a.statut !== 'Fait').length ? ` <span class="badge badge-amber" title="Tâches en cours">${comActs(c).filter(a => a.statut !== 'Fait').length} tâche(s)</span>` : ''}</td>
     <td class="hide-sm">${esc(c.responsable || '—')}</td><td class="hide-sm">${nb}</td>
     <td>${next ? esc(fmtShort(next)) : '—'}</td><td class="hide-sm" style="color:${lateE ? 'var(--red)' : 'inherit'}">${c.echeance ? esc(fmtShort(c.echeance)) : '—'}</td>
     <td><span class="badge ${done ? 'badge-green' : 'badge-red'}">${done ? 'Fait' : 'À faire'}</span></td>
@@ -1135,6 +1151,12 @@ function comTypoActions(C) {
   return `<div><h4 class="av-h">Engagement par typologie</h4><div class="scroll"><table class="tbl-sm"><thead><tr><th>Typologie</th><th>Commissions</th><th>Membres</th><th>Points (12 mois)</th></tr></thead><tbody>${rows.map(r => `<tr><td><i class="av-dot" style="background:${r.col}"></i> ${esc(r.k)}</td><td>${r.n}</td><td>${r.mb}</td><td>${r.pts}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function renderCommissions() {
+  const pg = $('com-page'), cpc = COMV.page && comById(COMV.page);
+  ['#page-commissions > .page-head', '#com-viz', '#page-commissions .com-bar', '#com-list', '#com-grid'].forEach(q => { const x = document.querySelector(q); if (x) x.style.display = cpc ? 'none' : ''; });
+  if (pg) {
+    if (cpc) { const ae = document.activeElement; if (ae && pg.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type === 'text'))) return; pg.innerHTML = comPage(cpc); return; }
+    pg.innerHTML = '';
+  }
   renderComViz();
   const t = todayISO();
   const nArchC = S.commissions.filter(c => c.archive).length;
@@ -1174,7 +1196,7 @@ function comCard(c, t) {
     const lateE = c.echeance && c.echeance < t;
     return `<article class="com-card ${done ? '' : 'late'}">
       <div style="display:flex;justify-content:space-between;gap:8px 10px;align-items:flex-start;flex-wrap:wrap">
-        <div><h3>${esc(c.nom)}</h3><div class="com-resp">Responsable : ${esc(c.responsable || 'à désigner')}</div></div>
+        <div><h3><button class="link-btn" data-comopen="${esc(c.id)}">${esc(c.nom)}</button></h3><div class="com-resp">Responsable : ${esc(c.responsable || 'à désigner')}</div></div>
         <span class="badge ${done ? 'badge-green' : 'badge-red'}">${done ? 'Point de ' + moisNom() + ' fait' : 'Point de ' + moisNom() + ' à faire'}</span>
       </div>
       <div class="chips">${(c.membres || []).map(m => `<span class="chip">${esc(m)}</span>`).join('') || '<span class="tl-sub">Aucun membre inscrit</span>'}</div>
@@ -1191,6 +1213,7 @@ function comCard(c, t) {
       </ul></details>` : ''}
       ${comTasks(c, t)}
       <div class="com-foot">
+        <button class="btn btn-sm" data-comopen="${esc(c.id)}"><i class="ti ti-layout-sidebar-right"></i>Ouvrir</button>
         <button class="btn btn-sm btn-primary" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>
         <button class="btn btn-sm" data-creu="${esc(c.id)}"><i class="ti ti-calendar-plus"></i>Réunion</button>
         ${c.archive ? '' : `<button class="btn btn-sm" data-ctache="${esc(c.id)}"><i class="ti ti-checkbox"></i>Tâche</button>`}
@@ -1232,6 +1255,7 @@ const FORMS = {
     {k: 'nom', l: 'Nom de la commission', req: 1}, {k: 'type', l: 'Typologie', type: 'select', opts: [['', 'Non classé'], ...TYPOS.map(t => t[0])]}, {k: 'responsable', l: 'Responsable', type: 'select', opts: respOpts()},
     {k: 'membres', l: 'Membres', type: 'multi', opts: respOpts().filter(Boolean)},
     {k: 'echeance', l: 'Échéance', type: 'date'}, {k: 'echeanceObjet', l: 'Objet de l\'échéance'},
+    {k: 'whatsapp', l: 'Lien du groupe WhatsApp de la commission (facultatif)', type: 'url'},
     {k: 'avancement', l: 'Avancement ou remarques', type: 'textarea'}],
     blank: () => ({nom: '', type: '', responsable: '', membres: [], echeance: '', echeanceObjet: '', avancement: '', reunions: [], points: []})},
   membres: {title: 'Membre du CA', fields: () => [
@@ -2181,7 +2205,7 @@ function impValide(v) {
   return true;
 }
 const crDoc = v => ({id: uid(), titre: v.titre || 'Compte rendu', date: v.date, texte: v.texte.slice(0, 60000), ajouteLe: todayISO(), ajoutePar: ME.name || ''});
-const crListe = (l, attr) => (l || []).length ? [...l].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(d => `<div class="crold"><button type="button" class="linkbtn" data-${attr}="${esc(d.id)}"><i class="ti ti-file-text"></i>${esc(fmtD(d.date))} · ${esc(d.titre)}</button><span class="tl-sub">${Math.round(d.texte.length / 100) / 10} k car.</span></div>`).join('') : '<p class="hint">Aucun compte rendu ajouté.</p>';
+const crListe = (l, attr) => (l || []).length ? [...l].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(d => `<div class="crold"><button type="button" class="linkbtn" data-${attr}="${esc(d.id)}"><i class="ti ti-file-text"></i>${esc(fmtD(d.date))} · ${esc(d.titre)}</button><span class="tl-sub">${d.texte.length < 1000 ? d.texte.length + ' car.' : Math.round(d.texte.length / 1000) + ' k car.'}</span></div>`).join('') : '<p class="hint">Aucun compte rendu ajouté.</p>';
 function voirCR(d, onDel) {
   openDialog(d.titre + ' · ' + fmtD(d.date), `<textarea class="inp mail" rows="22" readonly id="f-crold">${esc(d.texte)}</textarea>
     <div class="toolbar"><button type="button" class="btn btn-sm" id="crold-copy"><i class="ti ti-copy"></i>Copier</button><button type="button" class="btn btn-sm" id="crold-word"><i class="ti ti-file-type-doc"></i>Word</button></div>`, 'Fermer', () => {}, onDel, true);
@@ -2252,6 +2276,142 @@ function renderCRAG() {
   el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-archive"></i>Anciens comptes rendus d'AG (${all.length})</div><button class="btn btn-sm" data-crfinimp><i class="ti ti-file-import"></i>Ajouter un ancien CR d'AG</button></div>
     ${all.length ? all.map(d => `<div class="crold"><button type="button" class="linkbtn" data-crfin="${esc(d.id)}"><i class="ti ti-file-text"></i>${esc(fmtD(d.date))} · ${esc(d.titre)}</button><span class="badge badge-grey">Exercice ${d.annee}</span></div>`).join('') : '<p class="hint">Rapports financiers et comptes rendus des AG passées : ajoutez un .docx, un .txt ou collez le texte.</p>'}`;
 }
+
+/* ---------- Page d'une commission : résumé, objectif, étapes clés, participants, réunions, CR, tâches, historique ---------- */
+const comById = id => S.commissions.find(x => x.id === id);
+const membreNom = n => S.membres.find(m => m.nom === n) || null;
+const telIntl = t => { let d = String(t || '').replace(/[^\d+]/g, ''); if (d.startsWith('00')) d = '+' + d.slice(2); if (/^0\d{9}$/.test(d)) d = '+33' + d.slice(1); return d; };
+const waLink = (txt, tel) => 'https://wa.me/' + (tel ? telIntl(tel).replace('+', '') : '') + '?text=' + encodeURIComponent(txt);
+const smsLink = (tel, txt) => 'sms:' + telIntl(tel) + '?&body=' + encodeURIComponent(txt);
+const tacheMsg = (a, c) => `Bonjour ${String(a.resp || '').split(' ')[0]},\n\nUne tâche de la commission « ${c.nom} » t'est attribuée dans l'intranet SA13 :\n- ${a.titre}${a.echeance ? '\n- Échéance : ' + fmtD(a.echeance) : ''}${a.urgence && a.urgence !== 'Normale' ? '\n- Urgence : ' + a.urgence : ''}\n\nMerci de mettre à jour son statut dans l'intranet quand c'est fait.\n\n${ME.name || 'Le SA13'}`;
+const tacheSms = (a, c) => `SA13 · Commission ${c.nom} : « ${a.titre} »${a.echeance ? ' pour le ' + fmtD(a.echeance) : ''}. Merci de mettre à jour l'intranet quand c'est fait.`;
+function comHisto(c) {
+  const ev = [];
+  (c.points || []).forEach(p => ev.push({d: p.date, k: 'Point', ic: 'message-2', t: p.texte}));
+  (c.reunions || []).forEach(d => ev.push({d, k: 'Réunion', ic: 'calendar-event', t: 'Réunion de commission'}));
+  (c.crs || []).forEach(x => ev.push({d: x.date, k: 'Compte rendu', ic: 'file-text', t: x.titre, cr: x.id}));
+  (c.etapes || []).filter(e => e.fait && e.faitLe).forEach(e => ev.push({d: e.faitLe, k: 'Étape franchie', ic: 'flag-check', t: e.titre}));
+  S.actions.filter(a => a.commission === c.id && a.statut === 'Fait' && a.faitLe).forEach(a => ev.push({d: a.faitLe, k: 'Tâche faite', ic: 'circle-check', t: a.titre + (a.resp ? ' (' + a.resp + ')' : '')}));
+  if (c.archiveLe) ev.push({d: c.archiveLe, k: 'Archivée', ic: 'archive', t: c.bilan || ''});
+  return ev.filter(e => e.d && e.d <= todayISO()).sort((a, b) => b.d.localeCompare(a.d));
+}
+function comPage(c) {
+  const t = todayISO(), reu = [...(c.reunions || [])].sort(), passees = reu.filter(d => d < t).reverse(), avenir = reu.filter(d => d >= t);
+  const crOf = d => (c.crs || []).find(x => x.date === d);
+  const parts = [...new Set([c.responsable, ...(c.membres || [])].filter(Boolean))];
+  const et = [...(c.etapes || [])].sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
+  const acts = actSort(S.actions.filter(a => a.commission === c.id && !a.archive)).sort((a, b) => (a.statut === 'Fait') - (b.statut === 'Fait'));
+  const histo = comHisto(c), done = pointDuMois(c);
+  const opts = [...parts, ...membresTri().map(m => m.nom).filter(n => !parts.includes(n))];
+  const tel = n => (membreNom(n) || {}).tel, mail = n => (membreNom(n) || {}).email;
+  return `<div class="cp-head">
+    <button class="btn btn-sm" data-comback><i class="ti ti-arrow-left"></i>Toutes les commissions</button>
+    <div class="cp-title"><h2>${esc(c.nom)}</h2><div class="tl-sub">Responsable : ${esc(c.responsable || 'à désigner')}${c.type ? ' · ' + esc(c.type) : ''}${c.archive ? ' · archivée' : ''}</div></div>
+    <div class="toolbar"><span class="badge ${done ? 'badge-green' : 'badge-red'}">Point de ${moisNom()} ${done ? 'fait' : 'à faire'}</span>
+      <button class="btn btn-sm btn-primary" data-cpoint="${esc(c.id)}"><i class="ti ti-message-2"></i>Faire le point</button>
+      <button class="btn btn-sm" data-edit="commissions" data-id="${esc(c.id)}"><i class="ti ti-pencil"></i>Modifier</button>
+      ${c.whatsapp ? `<a class="btn btn-sm" href="${esc(c.whatsapp)}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i>Groupe WhatsApp</a>` : ''}
+      <a class="btn btn-sm" href="${esc(waLink(comPartage(c)))}" target="_blank" rel="noopener" title="Ouvre WhatsApp avec le dernier point et les tâches en cours : choisissez le groupe puis envoyez"><i class="ti ti-share"></i>Partager sur WhatsApp</a></div>
+  </div>
+  <div class="cp-grid">
+    <div class="cp-main">
+      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-target-arrow"></i>Résumé et objectif</div></div>
+        <label>Objectif<textarea class="inp" rows="2" data-cpf="objectif" placeholder="Ce que la commission doit obtenir, et pour quand">${esc(c.objectif || c.echeanceObjet || '')}</textarea></label>
+        <label>Résumé<textarea class="inp" rows="4" data-cpf="resume" placeholder="Contexte, périmètre, où en est la commission">${esc(c.resume || c.avancement || '')}</textarea></label>
+        <p class="hint">Enregistré quand vous quittez le champ.${c.echeance ? ' Échéance : ' + esc(fmtD(c.echeance)) + (c.echeanceObjet ? ' (' + esc(c.echeanceObjet) + ')' : '') + '.' : ''}</p></div>
+      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-flag"></i>Étapes clés (${et.filter(e => e.fait).length}/${et.length})</div></div>
+        ${et.length ? `<ul class="cp-steps">${et.map(e => `<li class="${e.fait ? 'ok' : (e.date && e.date < t ? 'late' : '')}"><label class="chk"><input type="checkbox" data-cpet="${esc(e.id)}" ${e.fait ? 'checked' : ''}> <span>${esc(e.titre)}</span></label><span class="tl-sub">${e.date ? esc(fmtD(e.date)) : 'sans date'}</span><button class="odj-del" data-cpetdel="${esc(e.id)}" title="Retirer l'étape">✕</button></li>`).join('')}</ul>` : '<p class="hint">Découpez l\'objectif en quelques jalons datés.</p>'}
+        <div class="cp-add"><input class="inp" id="cp-et-t" placeholder="Nouvelle étape, ex. : rendu de la note au CA"><input class="inp" type="date" id="cp-et-d"><button class="btn btn-sm" data-cpetadd><i class="ti ti-plus"></i>Ajouter</button></div></div>
+      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-checkbox"></i>Tâches (${acts.filter(a => a.statut !== 'Fait').length} en cours)</div>${acts.some(a => a.statut !== 'Fait' && a.resp) ? `<button class="btn btn-sm" data-cprappel><i class="ti ti-bell"></i>Rappel par e-mail</button>` : ''}</div>
+        ${acts.length ? `<div class="scroll"><table class="cp-tasks"><thead><tr><th>Tâche</th><th>Attribuée à</th><th>Échéance</th><th>Statut</th><th>Prévenir</th></tr></thead><tbody>${acts.map(a => `<tr class="${a.statut === 'Fait' ? 'fait' : ''}">
+          <td><button class="link-btn" data-edit="actions" data-id="${esc(a.id)}">${esc(a.titre)}</button>${a.urgence === 'Haute' ? ' <span class="badge badge-red">urgent</span>' : ''}</td>
+          <td><select class="inp inp-sm" data-cpresp="${esc(a.id)}"><option value="">—</option>${opts.map(n => `<option ${n === a.resp ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></td>
+          <td><input class="inp inp-sm" type="date" value="${esc(a.echeance || '')}" data-cpech="${esc(a.id)}" style="color:${isLate(a) ? 'var(--red)' : 'inherit'}"></td>
+          <td><button class="btn btn-sm" data-cycle="${esc(a.id)}">${esc(a.statut)}</button></td>
+          <td class="cp-notif"><div>${a.resp && a.statut !== 'Fait' ? `<button class="btn btn-sm" data-cpmail="${esc(a.id)}" title="${mail(a.resp) ? 'Brouillon Gmail à ' + esc(mail(a.resp)) : 'Pas d\'e-mail dans l\'annuaire'}"><i class="ti ti-mail"></i>E-mail</button>${tel(a.resp) ? `<a class="btn btn-sm" href="${esc(smsLink(tel(a.resp), tacheSms(a, c)))}" title="SMS à ${esc(a.resp)}"><i class="ti ti-message"></i>SMS</a><a class="btn btn-sm" href="${esc(waLink(tacheSms(a, c), tel(a.resp)))}" target="_blank" rel="noopener" title="WhatsApp à ${esc(a.resp)}"><i class="ti ti-brand-whatsapp"></i>WhatsApp</a>` : ''}` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">Aucune tâche pour l\'instant.</p>'}
+        <p class="hint" id="draft-cptache"></p>
+        ${c.archive ? '' : `<div class="cp-newtask"><input class="inp" id="cp-ta-t" placeholder="Nouvelle tâche"><select class="inp" id="cp-ta-r"><option value="">Attribuer à…</option>${opts.map(n => `<option>${esc(n)}</option>`).join('')}</select><input class="inp" type="date" id="cp-ta-d"><select class="inp" id="cp-ta-u">${URGS.map(u => `<option ${u === 'Normale' ? 'selected' : ''}>${u}</option>`).join('')}</select>
+          <label class="chk"><input type="checkbox" id="cp-ta-n" checked> Prévenir par e-mail (brouillon Gmail)</label><button class="btn btn-sm btn-primary" data-cptaadd><i class="ti ti-plus"></i>Ajouter la tâche</button></div>`}</div>
+      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-history"></i>Historique</div></div>
+        ${histo.length ? `<ul class="cp-histo">${histo.slice(0, 40).map(e => `<li><i class="ti ti-${e.ic}"></i><div><small>${esc(fmtD(e.d))} · ${e.k}</small>${e.cr ? `<button type="button" class="linkbtn" data-cpcr="${esc(e.cr)}">${esc(e.t)}</button>` : esc(e.t)}</div></li>`).join('')}</ul>` : '<p class="hint">Rien encore : les points, réunions, comptes rendus, étapes et tâches faites s\'afficheront ici.</p>'}</div>
+    </div>
+    <aside class="cp-side">
+      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-users"></i>Participants (${parts.length})</div></div>
+        <ul class="cp-people">${parts.map(n => { const m = membreNom(n) || {}; return `<li><b>${esc(n)}${n === c.responsable ? ' <span class="badge badge-orange">responsable</span>' : ''}</b><span class="tl-sub">${esc(m.role || '')}${m.email ? ' · ' + esc(m.email) : ''}</span></li>`; }).join('') || '<li class="hint">Aucun membre inscrit.</li>'}</ul>
+        <label>Participants extérieurs<textarea class="inp" rows="2" data-cpf="participantsExt" placeholder="Nom, structure, e-mail">${esc(c.participantsExt || '')}</textarea></label></div>
+      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-calendar-event"></i>Réunions</div><button class="btn btn-sm" data-creu="${esc(c.id)}"><i class="ti ti-plus"></i>Réunion</button></div>
+        ${avenir.length ? `<small class="tl-sub">À venir</small><ul class="cp-reu">${avenir.map(d => `<li><b>${esc(fmtD(d))}</b><button class="odj-del" data-creudel="${esc(c.id)}|${esc(d)}" title="Retirer">✕</button></li>`).join('')}</ul>` : ''}
+        <small class="tl-sub">Dernières réunions</small>${passees.length ? `<ul class="cp-reu">${passees.slice(0, 8).map(d => { const cr = crOf(d); return `<li><b>${esc(fmtD(d))}</b>${cr ? `<button type="button" class="linkbtn" data-cpcr="${esc(cr.id)}"><i class="ti ti-file-text"></i>CR</button>` : `<button type="button" class="linkbtn" data-cpcradd="${esc(d)}"><i class="ti ti-plus"></i>CR</button>`}</li>`; }).join('')}</ul>` : '<p class="hint">Aucune réunion passée.</p>'}</div>
+      <div class="card"><div class="card-header"><div class="card-title"><i class="ti ti-file-text"></i>Comptes rendus (${(c.crs || []).length})</div><button class="btn btn-sm" data-cpcradd=""><i class="ti ti-file-import"></i>Ajouter</button></div>
+        ${crListe(c.crs, 'cpcr')}</div>
+    </aside>
+  </div>`;
+}
+function comSave(c, patch) { const cur = comById(c.id) || c; putItem('commissions', {...cur, ...patch}); }
+function comAjouterCR(c, date) {
+  openDialog('Ajouter un compte rendu · ' + c.nom, impChamps('Intitulé', 'Réunion de commission'), 'Ajouter', () => {
+    const v = impLire(); if (!impValide(v)) return false;
+    const cur = comById(c.id); comSave(cur, {crs: [...(cur.crs || []), crDoc(v)], reunions: [...new Set([...(cur.reunions || []), v.date])].sort()}); toast('Compte rendu ajouté');
+  });
+  if (date) $('f-impdate').value = date;
+}
+function comPartage(c) {
+  const last = (c.points || [])[0], ouv = S.actions.filter(a => a.commission === c.id && !a.archive && a.statut !== 'Fait');
+  const nx = [...(c.reunions || [])].sort().find(d => d >= todayISO());
+  return [`SA13 · Commission ${c.nom}`, last ? `Point du ${fmtD(last.date)} : ${last.texte}` : '', nx ? `Prochaine réunion : ${fmtD(nx)}` : '', ouv.length ? 'Tâches en cours :\n' + ouv.map(a => `- ${a.titre}${a.resp ? ' (' + a.resp + ')' : ''}${a.echeance ? ', pour le ' + fmtD(a.echeance) : ''}`).join('\n') : ''].filter(Boolean).join('\n\n');
+}
+document.addEventListener('click', e => {
+  const t = e.target, root = t.closest('#com-page'); if (!root) return;
+  const c = comById(COMV.page); if (!c) return;
+  if (t.closest('[data-comback]')) { COMV.page = ''; renderCommissions(); scrollTo(0, 0); return; }
+  if (t.closest('[data-cpetadd]')) { const ti = $('cp-et-t').value.trim(); if (!ti) return $('cp-et-t').focus(); comSave(c, {etapes: [...(c.etapes || []), {id: uid(), titre: ti, date: $('cp-et-d').value, fait: false}]}); return; }
+  const ed = t.closest('[data-cpetdel]'); if (ed) { comSave(c, {etapes: (c.etapes || []).filter(x => x.id !== ed.dataset.cpetdel)}); return; }
+  const cr = t.closest('[data-cpcr]'); if (cr) { const d = (c.crs || []).find(x => x.id === cr.dataset.cpcr); if (d) voirCR(d, () => comSave(c, {crs: (comById(c.id).crs || []).filter(x => x.id !== d.id)})); return; }
+  const ca = t.closest('[data-cpcradd]'); if (ca) { comAjouterCR(c, ca.dataset.cpcradd); return; }
+  if (t.closest('[data-cptaadd]')) {
+    const ti = $('cp-ta-t').value.trim(); if (!ti) return $('cp-ta-t').focus();
+    const a = {id: uid(), titre: ti, resp: $('cp-ta-r').value, echeance: $('cp-ta-d').value, urgence: $('cp-ta-u').value, statut: 'À faire', seance: 'Commission ' + c.nom, commission: c.id, type: c.type || '', creeLe: todayISO()};
+    const notif = $('cp-ta-n').checked;
+    putItem('actions', a); toast('Tâche ajoutée');
+    if (notif && a.resp) { const m = membreNom(a.resp); makeDraft('cptache', m && m.email ? [m.email] : [], 'SA13 · Tâche : ' + a.titre, tacheMsg(a, c)); }
+    return;
+  }
+  const ml = t.closest('[data-cpmail]'); if (ml) { const a = S.actions.find(x => x.id === ml.dataset.cpmail); if (a) { const m = membreNom(a.resp); makeDraft('cptache', m && m.email ? [m.email] : [], 'SA13 · Tâche : ' + a.titre, tacheMsg(a, c)); } return; }
+  if (t.closest('[data-cprappel]')) {
+    const ouv = S.actions.filter(a => a.commission === c.id && !a.archive && a.statut !== 'Fait' && a.resp), par = {};
+    ouv.forEach(a => (par[a.resp] = par[a.resp] || []).push(a));
+    const to = Object.keys(par).map(n => (membreNom(n) || {}).email).filter(Boolean);
+    const body = `Bonjour,\n\nPetit rappel des tâches en cours de la commission « ${c.nom} » :\n\n${Object.entries(par).map(([n, L]) => n + ' :\n' + L.map(a => `- ${a.titre}${a.echeance ? ' (échéance ' + fmtD(a.echeance) + (a.echeance < todayISO() ? ', dépassée' : '') + ')' : ''}`).join('\n')).join('\n\n')}\n\nMerci de mettre à jour vos tâches dans l'intranet.\n\n${ME.name || 'Le SA13'}`;
+    makeDraft('cptache', to, 'SA13 · Commission ' + c.nom + ' : tâches en cours', body); return;
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.closest || !el.closest('#com-page')) return;
+  const c = comById(COMV.page); if (!c) return;
+  if (el.dataset.cpet) { comSave(c, {etapes: (c.etapes || []).map(x => x.id === el.dataset.cpet ? {...x, fait: el.checked, faitLe: el.checked ? todayISO() : ''} : x)}); return; }
+  const a = S.actions.find(x => x.id === (el.dataset.cpresp || el.dataset.cpech)); if (!a) return;
+  if (el.dataset.cpresp !== undefined) putItem('actions', {...a, resp: el.value});
+  else putItem('actions', {...a, echeance: el.value});
+});
+document.addEventListener('focusout', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.cpf || !el.closest('#com-page')) return;
+  const c = comById(COMV.page); if (c && (c[el.dataset.cpf] || '') !== el.value.trim()) { comSave(c, {[el.dataset.cpf]: el.value.trim()}); toast('Enregistré'); }
+});
+
+/* ---------- Communauté WhatsApp SA13 : lien d'invitation (config/whatsapp) + partage de textes ---------- */
+const waCfg = () => S.config.find(x => x.id === 'whatsapp') || {id: 'whatsapp', url: ''};
+function waDialog() {
+  const c = waCfg();
+  openDialog('Communauté WhatsApp SA13', `<p class="hint">WhatsApp ne permet pas à un site de publier tout seul dans une communauté. L'intranet garde le lien de la communauté et prépare les messages : le bouton « Partager sur WhatsApp » ouvre WhatsApp avec le texte prêt, vous choisissez le groupe et vous envoyez.</p>
+    <label>Lien d'invitation de la communauté<input class="inp" id="f-waurl" type="url" placeholder="https://chat.whatsapp.com/…" value="${esc(c.url || '')}"></label>
+    <p class="hint">Dans WhatsApp : Communautés › SA13 › Inviter des membres › Copier le lien. Chaque commission peut aussi avoir le lien de son propre groupe (bouton Modifier de la commission).</p>
+    ${c.url ? `<a class="btn btn-sm" href="${esc(c.url)}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i>Ouvrir la communauté</a>` : ''}`, 'Enregistrer', () => {
+    const u = $('f-waurl').value.trim();
+    if (u && !/^https:\/\/(chat\.whatsapp\.com|wa\.me|whatsapp\.com|www\.whatsapp\.com)\//i.test(u)) { toast('Collez un lien https://chat.whatsapp.com/…'); return false; }
+    putItem('config', {...c, url: u, majLe: todayISO(), majPar: ME.name || ''}); toast(u ? 'Lien WhatsApp enregistré' : 'Lien retiré');
+  });
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-wa]')) { e.preventDefault(); waDialog(); } });
 
 /* ---------- Assemblées générales : convocation, résolutions, quorum, bilan moral, PV ---------- */
 const AGUI = {id: null};
@@ -3289,6 +3449,9 @@ const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Archit
 - Accueil : prochains conseils, alertes (CR non validé), demandes en cours adressées à une personne, carte Drive SA13 (lien du dossier, bouton Synchroniser).
 - Conseils : un conseil (CA, AG ou AGE) se prépare en 3 étapes. 1. Ordre du jour : points, porteurs, durées, « Actions présentées au CA » (par défaut seulement les actions cochées « À inscrire à l'ordre du jour du prochain CA » ; bouton « Proposer des actions », filtres par échéance, urgence, statut et responsable, puis cases à cocher ; seules ces actions figurent dans l'ODJ, le tableau de séance et le CR), brouillon Gmail vers la liste sa13@framalistes.org, enregistrement dans le Drive. 2. Séance : présences (un clic présent, deux visio, trois pouvoir, quatre absent), quorum, notes par point, dictée continue avec synthèse IA automatique, votes, décisions, actions. 3. Compte rendu : rédaction IA ou modèle, brouillon Gmail, export PDF/Word, validation sous 7 jours. Les AG ont convocation, résolutions, bilan moral (pas en AGE) et PV. Modèles par défaut (décision de clement, 23/12/2026) : le CR suit la trame du CR n° 22 du 11/12/2026, le PV d'AG celle du PV de l'AGE du 15/12/2026.
 - Actions : suites à donner, responsable, échéance, case « À inscrire à l'ordre du jour du prochain CA » (le point est ajouté automatiquement à l'ODJ du premier CA à venir), urgence (Haute/Normale/Basse, clic sur le badge), statut (clic sur le badge), lien, typologie, action syndicale avec heures (refacturation UNSFA), archivage des actions faites. Tri par urgence ou échéance via les en-têtes.
+- Page d'une commission (clic sur son nom ou « Ouvrir ») : objectif, résumé, étapes clés datées, participants (et extérieurs), réunions à venir et passées, comptes rendus (ajout d'un .docx, .txt ou texte collé), historique, tâches attribuées à un membre avec échéance ; « Prévenir » crée un brouillon Gmail, ouvre un SMS ou WhatsApp pré-rempli ; « Rappel par e-mail » regroupe les tâches en cours.
+- Anciens comptes rendus : bouton « Ancien CR » dans Conseils (crée un conseil archivé), Partenariats (rattaché à un partenaire ou au comité stratégique) et Finances (CR d'AG rangé par exercice).
+- WhatsApp (bouton en haut) : lien de la communauté SA13 ; WhatsApp n'autorise pas la publication automatique, l'intranet prépare le message et l'utilisateur choisit le groupe.
 - Commissions : fiche, réunions, point d'avancement mensuel obligatoire, tâches avec responsable et échéance (bouton Tâche ; ce sont des actions, visibles et comptées dans l'onglet Actions avec la séance « Commission … »), typologie, archivage avec bilan, alerte si un nouveau travail recoupe un travail existant.
 - Partenariats : partenaires, pack, référent SA13, contreparties, actions menées, renouvellement.
 - Adhérents : noms et e-mails visibles par tous ; cotisations et autres coordonnées réservées au bureau (mot de passe). Finances : réservées au bureau. Si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
@@ -3555,7 +3718,7 @@ document.addEventListener('click', e => {
   if (t.closest('[data-bulkpa]')) return openBulkPA();
   const cv = t.closest('[data-comview]'); if (cv) { COMV.view = cv.dataset.comview; try { localStorage.setItem(LS + '-comview', COMV.view); } catch (e) {} return renderCommissions(); }
   const cf = t.closest('[data-comfilt]'); if (cf) { COMV.filt = cf.dataset.comfilt; return renderCommissions(); }
-  const co = t.closest('[data-comopen]'); if (co) { COMV.open = COMV.open === co.dataset.comopen ? '' : co.dataset.comopen; return renderCommissions(); }
+  const co = t.closest('[data-comopen]'); if (co) { COMV.page = co.dataset.comopen; showPage('commissions'); renderCommissions(); scrollTo(0, 0); return; }
   const add = t.closest('[data-add]'); if (add) return openForm(add.dataset.add);
   const done = t.closest('[data-done]');
   if (done) { const a = S.actions.find(x => x.id === done.dataset.done); if (a) { putItem('actions', {...a, statut: 'Fait'}); proposeComm({...a, statut: 'Fait'}); } return; }
