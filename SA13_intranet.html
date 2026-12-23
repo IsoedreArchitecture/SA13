@@ -3623,7 +3623,7 @@ function chatBubble() {
   const nbQ = R.filter(r => r.type === 'question').length;
   const tabs = [['ask', 'Poser une question'], ['rem', 'Faire une remarque'], ['list', 'Remarques' + (ouvertes ? ' (' + ouvertes + ')' : '')]];
   let body = '';
-  if (CHAT.tab === 'ask') body = `<div class="chat-log" id="chat-log">${CHAT.msgs.length ? CHAT.msgs.map(m => `<div class="chat-msg ${m.who}">${m.who === 'ai' ? chatHTML(m.t) : esc(m.t).replace(/\n/g, '<br>')}${m.who === 'ai' && m.q ? `<button class="link-btn" data-chatrem="${CHAT.msgs.indexOf(m)}">Transmettre comme remarque</button>` : ''}</div>`).join('') : '<p class="tl-sub">Posez une question sur l\'intranet, le syndicat ou ses archives. Exemples : « Qu\'a-t-on décidé sur le coworking ? », « Quelles actions sont en retard ? », « Retrouve le courrier à la mairie de 2012 ».' + (arcCfg().folderId ? '' : ' Collez d\'abord ici le lien du dossier d\'archives.') + '</p>'}${CHAT.busy ? '<div class="chat-msg ai">…</div>' : ''}</div>
+  if (CHAT.tab === 'ask') body = `<div class="chat-log" id="chat-log">${CHAT.msgs.length ? CHAT.msgs.map(m => `<div class="chat-msg ${m.who}">${m.who === 'ai' ? chatHTML(m.t) : esc(m.t).replace(/\n/g, '<br>')}${m.who === 'ai' && m.q ? `<button class="link-btn" data-chatrem="${CHAT.msgs.indexOf(m)}">Transmettre comme remarque</button>` : ''}</div>`).join('') : '<p class="tl-sub">Posez une question sur l\'intranet, le syndicat ou ses archives. Exemples : « Qu\'a-t-on décidé sur le coworking ? », « Quelles actions sont en retard ? », « Que devait faire Odile d\'après les CR de 2025 ? », « Retrouve le courrier à la mairie de 2012 ».' + (arcCfg().folderId ? '' : ' Collez d\'abord ici le lien du dossier d\'archives.') + '</p>'}${CHAT.busy ? '<div class="chat-msg ai">…</div>' : ''}</div>
     ${CHAT.msgs.length ? '<button class="link-btn" data-chatreset="1" style="align-self:flex-start">Nouvelle discussion</button>' : ''}<form class="chat-form" data-chatform="ask"><textarea class="inp" id="chat-in" rows="2" placeholder="Votre question" aria-label="Votre question"></textarea><button class="btn btn-primary btn-sm" ${CHAT.busy || CAP.sample === false ? 'disabled' : ''}><i class="ti ti-send"></i>Envoyer</button></form>${CAP.sample === false ? '<p class="tl-sub">L\'IA n\'est pas disponible ici : passez par « Faire une remarque ».</p>' : ''}`;
   else if (CHAT.tab === 'rem') body = `<p class="tl-sub">Une correction, un ajout, une idée : la remarque est enregistrée avec votre nom et la page affichée. Le bureau la voit dans l'onglet « Remarques » et fait appliquer la modification.</p>
     <form class="chat-form col" data-chatform="rem"><textarea class="inp" id="chat-rem" rows="5" placeholder="Votre remarque" aria-label="Votre remarque"></textarea>${ME.mid ? '' : `<input class="inp" id="chat-nom" placeholder="Votre prénom" aria-label="Votre prénom" value="${esc(prenom(ME.name))}">`}<button class="btn btn-primary btn-sm"><i class="ti ti-send"></i>Enregistrer la remarque</button></form>`;
@@ -3656,6 +3656,40 @@ async function arcSearch(q) {
     return F.slice(0, 10).map(f => ({titre: f.title, date: (f.modifiedTime || '').slice(0, 10), url: /^https:\/\//.test(f.viewUrl || '') ? f.viewUrl : '', extrait: String(f.contentSnippet || '').replace(/\s+/g, ' ').slice(0, 300)}));
   } catch (e) { return {err: errMsg(e)}; }
 }
+/* Recherche dans le texte intégral des comptes rendus (CA, AG, commissions, partenariats) pour l'assistant */
+function crCorpus() {
+  const D = [], add = (id, titre, date, texte, onglet) => { if (String(texte || '').trim()) D.push({id, titre, date: date || '', texte: String(texte), onglet}); };
+  S.conseils.forEach(c => add(c.id, c.label, c.date, c.cr, 'conseils'));
+  S.ag.forEach(a => add(a.id, a.type || 'AG', a.date, a.pv, 'conseils'));
+  S.commissions.forEach(c => (c.crs || []).forEach(x => add(x.id, c.nom + ' · ' + x.titre, x.date, x.texte, 'commissions')));
+  S.partenaires.forEach(p => (p.crs || []).forEach(x => add(x.id, p.nom + ' · ' + x.titre, x.date, x.texte, 'partenariats')));
+  (crPartCfg().crs || []).forEach(x => add(x.id, 'Partenariats · ' + x.titre, x.date, x.texte, 'partenariats'));
+  if (bureauOuvert()) S.finances.forEach(f => (f.crAG || []).forEach(x => add(x.id, 'AG · ' + x.titre, x.date, x.texte, 'finances')));
+  return D.sort((a, b) => b.date.localeCompare(a.date));
+}
+const CR_STOP = new Set('les des une aux par que qui est sont dans pour avec sans sur sous vers chez entre cette celui celle leur leurs nous vous ont ete etait avait avons fait faire quoi quel quelle quels quelles quand comment combien pourquoi donne moi liste lister cherche trouve retrouve dit dire parle parler peux peut tous tout toutes toute cr crs compte comptes rendu rendus conseil conseils conseiller conseillers action actions tache taches decision decisions decide decidee decidees annee annees depuis sujet propos syndicat sa13 architecte architectes janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre confie confies confiee confiees resume resumer'.split(' '));
+const crMots = q => [...new Set(normT(q).split(' ').filter(w => w.length >= 3 && !/^\d+$/.test(w) && !CR_STOP.has(w)).map(w => w.slice(0, 6)))];
+const CR_ACT = /\b(a faire|action|charge|relanc|envoy|contact|prepar|organis|redig|transmet|diffus|prevoir|propos|vote|adopt|valid|decid|report)/;
+function crBlocs(d) {
+  const out = []; let b = '';
+  d.texte.split('\n').forEach(l => { l = l.trim(); if (!l) return; if (b && (b.length + l.length > 700 || (b.length > 220 && /^(\d{1,2}[\s.)-]|[IVX]+\s*[/.)-])/.test(l)))) { out.push(b); b = ''; } b += (b ? '\n' : '') + l; });
+  if (b) out.push(b); return out;
+}
+function crChercher(q, max) {
+  const D = crCorpus(), mots = crMots(q), an = new Set(String(q).match(/\b20\d\d\b/g) || []), nums = [...String(q).matchAll(/#\s*(\d{1,2})|\bn°\s*(\d{1,2})|\bCA\s+(\d{1,2})\b/gi)].map(m => +(m[1] || m[2] || m[3]));
+  const act = /action|t[âa]che|d[ée]ci[ds]|vot[ée]/i.test(q), B = [];
+  const annee = D.filter(d => !an.size || an.has(d.date.slice(0, 4))), nommes = annee.filter(d => d.onglet === 'conseils' && nums.includes(caNum({label: d.titre})));
+  (nommes.length ? nommes : annee).forEach(d => { const cible = nommes.length ? 6 : 0;
+    crBlocs(d).forEach((t, i) => { if (!/pr[ée]sen|absen|excus/i.test(q) && (t.match(/^\s*\d{1,2}[.)]\s+\S+ \S+.*\bx\b/gim) || []).length > 3) return; /* feuille de présence */ const n = ' ' + normT(t); B.push({d, i, t, n, h: mots.filter(m => n.includes(' ' + m)), cible}); }); });
+  const df = {}; B.forEach(b => b.h.forEach(m => df[m] = (df[m] || 0) + 1));
+  B.forEach(b => { b.s = b.cible + b.h.reduce((x, m) => x + Math.log(1 + B.length / df[m]), 0); if (b.s || (!mots.length && an.size)) b.s += act && CR_ACT.test(b.n) ? 1 : 0.1; });
+  let place = max || 26000; const G = new Map();
+  B.filter(b => b.s > 0).sort((x, y) => y.s - x.s || y.d.date.localeCompare(x.d.date)).some(b => { if (b.t.length > place) return true; place -= b.t.length + 40; if (!G.has(b.d)) G.set(b.d, []); G.get(b.d).push(b); return false; });
+  return [...G.entries()].sort((a, b) => b[0].date.localeCompare(a[0].date)).map(([d, L]) => `### ${d.titre}, ${d.date || 'sans date'} [${d.onglet}]\n` + L.sort((a, b) => a.i - b.i).map(b => b.t).join('\n[…]\n')).join('\n\n');
+}
+const crOutils = () => [
+  {name: 'chercher_cr', description: 'Cherche des passages dans le texte intégral de tous les comptes rendus du syndicat. À relancer avec des synonymes, un nom de conseiller ou une année si les extraits fournis ne suffisent pas.', inputSchema: {type: 'object', properties: {recherche: {type: 'string', description: 'mots-clés, noms, année (ex. : « site internet refonte 2024 »)'}}, required: ['recherche']}, execute: i => crChercher(String((i && i.recherche) || ''), 16000) || 'Aucun passage trouvé.'},
+  {name: 'lire_cr', description: 'Lit un compte rendu en entier, désigné par sa date AAAA-MM-JJ (voir la LISTE DES CR).', inputSchema: {type: 'object', properties: {date: {type: 'string'}}, required: ['date']}, execute: i => crCorpus().filter(d => d.date === String((i && i.date) || '')).map(d => d.titre + '\n' + d.texte).join('\n\n').slice(0, 24000) || 'Aucun compte rendu à cette date.'}];
 // Contexte donné à l'IA : un condensé des données de l'intranet (lecture seule).
 function dataDigest() {
   const cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
@@ -3665,9 +3699,9 @@ function dataDigest() {
     L.push(`- ${c.label} du ${c.date || '?'}${c.lieu ? ', ' + c.lieu : ''}${c.crValideLe ? ', CR validé' : c.cr ? ', CR rédigé non validé' : ''} [conseils]`);
     (c.odj || []).forEach(p => { if (p.titre) L.push(`  · ${cut(p.titre, 90)}${p.statut && p.statut !== 'à traiter' ? ' (' + p.statut + ')' : ''}${p.decision ? ' → décision : ' + cut(p.decision, 160) : p.synthese ? ' → ' + cut(p.synthese, 160) : ''}`); }); });
   L.push('ACTIONS [actions] :');
-  S.actions.forEach(a => L.push(`- ${cut(a.titre, 100)} | resp. ${a.resp || '—'} | échéance ${a.echeance || a.echeanceTxt || '—'} | ${a.statut}${a.statut === 'Fait' && a.faitLe ? ' le ' + a.faitLe : ''} | urgence ${urgOf(a)}${a.seance ? ' | ' + a.seance : ''}${a.archive ? ' | archivée' : ''}${a.lien ? ' | lien ' + a.lien : ''}`));
+  S.actions.forEach(a => L.push(`- ${cut(a.titre, 100)} | resp. ${a.resp || '—'} | échéance ${a.echeance || a.echeanceTxt || '—'} | ${a.statut}${a.statut === 'Fait' && a.faitLe ? ' le ' + a.faitLe : ''} | urgence ${urgOf(a)}${a.seance ? ' | ' + a.seance : ''}${a.commission && comById(a.commission) ? ' | commission ' + comById(a.commission).nom : ''}${a.archive ? ' | archivée' : ''}${a.lien ? ' | lien ' + a.lien : ''}`));
   L.push('COMMISSIONS [commissions] :');
-  S.commissions.forEach(c => L.push(`- ${c.nom} | resp. ${c.resp || '—'}${(c.membres || []).length ? ' | membres ' + [].concat(c.membres).join(', ') : ''} | réunions ${(c.reunions || []).slice(-4).join(', ') || '—'} | échéance ${c.echeance || '—'}${c.archive ? ' | archivée' : ''} | avancement : ${cut(c.avancement || (c.points || [])[0]?.texte, 200)}`));
+  S.commissions.forEach(c => L.push(`- ${c.nom} | resp. ${c.responsable || '—'}${(c.membres || []).length ? ' | membres ' + [].concat(c.membres).join(', ') : ''} | réunions ${(c.reunions || []).slice(-4).join(', ') || '—'} | échéance ${c.echeance || '—'}${c.archive ? ' | archivée' : ''} | avancement : ${cut(c.avancement || (c.points || [])[0]?.texte, 200)}${comObj(c) ? ' | objectif : ' + cut(comObj(c), 160) : ''}${(c.etapes || []).length ? ' | étapes : ' + c.etapes.map(e => cut(e.titre, 60) + (e.fait ? ' (franchie)' : e.date ? ' (' + e.date + ')' : '')).join(' ; ') : ''}`));
   L.push('PARTENAIRES [partenariats] :');
   S.partenaires.forEach(x => L.push(`- ${x.nom} | pack ${x.pack || '?'} | ${x.statut || ''}${x.pole ? ' | ' + poleLbl(x.pole) : ''} | référent ${x.parrain || '—'} | contact ${x.contact || '—'} | renouvellement ${x.renouv || '—'}${(x.actions || []).length ? ' | actions : ' + x.actions.slice(-3).map(a => (a.date || '') + ' ' + cut(a.titre, 60)).join(' ; ') : ''}`));
   const A = bureauOuvert() ? S.adherents.map(normAdh) : [];
@@ -3695,18 +3729,26 @@ async function chatAsk(q) {
   }
   CHAT.busy = true; chatBubble();
   const arc = await arcSearch(q);
+  const prec = CHAT.msgs.slice(0, -1).filter(m => m.who === 'me').slice(-1)[0], ext = crChercher(prec && (q.length < 15 || /^(et|puis|mais)\b/i.test(q)) ? prec.t + ' ' + q : q), liste = crCorpus();
   const hist = CHAT.msgs.slice(-7, -1).map(m => (m.who === 'me' ? 'Question : ' : 'Réponse : ') + m.t).join('\n');
   try {
-    const r = await CAP.sample(`Tu es l'assistant de l'intranet du SA13 et tu réponds aux conseillers. Deux sortes de questions :
+    const prompt = `Tu es l'assistant de l'intranet du SA13 et tu réponds aux conseillers. Deux sortes de questions :
 1. Sur le fonctionnement de l'intranet : réponds à partir du GUIDE.
-2. Sur le syndicat (actions, décisions des CA, commissions, partenaires, adhérents, finances, agenda, documents d'archives) : réponds uniquement à partir des DONNÉES et des ARCHIVES DU DRIVE ci-dessous, avec les dates, noms et chiffres exacts qu'elles contiennent.
+2. Sur le syndicat (actions, décisions des CA, commissions, partenaires, adhérents, finances, agenda, documents d'archives) : réponds uniquement à partir des DONNÉES, des EXTRAITS DES COMPTES RENDUS et des ARCHIVES DU DRIVE ci-dessous, avec les dates, noms et chiffres exacts qu'elles contiennent.
+Pour une action ou une décision passée, cite toujours le compte rendu (intitulé et date), la personne chargée et l'échéance si le texte les donne. Le statut à jour d'une action est celui de la rubrique ACTIONS ; si une action ne figure que dans un compte rendu, dis que sa suite n'est pas connue de l'intranet. Certains comptes rendus manquent : une réponse sur une longue période peut être incomplète, signale-le.
 Règles : français, 2 à 8 phrases ou une courte liste, texte brut sans Markdown. N'invente rien : si l'information n'est pas dans les données, dis-le et indique où elle devrait être saisie. Termine par le renvoi vers l'onglet concerné, écrit exactement entre crochets, par exemple [actions] ou [conseils] (onglets possibles : conseils, actions, commissions, partenariats, adherents, finances, planning, annuaire). Si la question demande une modification de l'intranet ou une fonction qui n'existe pas, dis-le franchement et propose de la transmettre comme remarque au bureau.
 Date du jour : ${todayISO()}. Page affichée : ${TITLES[curPage()] || curPage()}.
 GUIDE :
 ${GUIDE}
 DONNÉES :
 ${dataDigest()}
-${arc && arc.err ? 'ARCHIVES DU DRIVE : recherche impossible (' + arc.err + ').\n' : arc ? 'ARCHIVES DU DRIVE (fichiers trouvés pour cette question ; cite le ou les fichiers utiles avec leur titre et leur lien exact, ne cite jamais un fichier absent de cette liste' + (bureauOuvert() ? '' : ' ; les documents financiers et la liste des adhérents sont réservés au bureau et ont été retirés') + ') :\n' + (arc.length ? arc.map(f => `- ${f.titre} (${f.date}) ${f.url}${f.extrait ? ' — ' + f.extrait : ''}`).join('\n') : 'aucun fichier trouvé') + '\n' : ''}${questionsDigest() ? 'QUESTIONS DÉJÀ POSÉES PAR LES CONSEILLERS (avec la réponse donnée ; reste cohérent avec elles, sauf si les DONNÉES ont changé depuis) :\n' + questionsDigest() + '\n' : ''}${hist ? 'Échange précédent :\n' + hist + '\n' : ''}Question : ${q}`, {modelTier: 'default'});
+LISTE DES CR (texte intégral dans l'intranet) : ${liste.map(d => d.titre + ' ' + d.date).join(' ; ')}
+EXTRAITS DES COMPTES RENDUS pour cette question :
+${ext || 'aucun passage trouvé'}
+${arc && arc.err ? 'ARCHIVES DU DRIVE : recherche impossible (' + arc.err + ').\n' : arc ? 'ARCHIVES DU DRIVE (fichiers trouvés pour cette question ; cite le ou les fichiers utiles avec leur titre et leur lien exact, ne cite jamais un fichier absent de cette liste' + (bureauOuvert() ? '' : ' ; les documents financiers et la liste des adhérents sont réservés au bureau et ont été retirés') + ') :\n' + (arc.length ? arc.map(f => `- ${f.titre} (${f.date}) ${f.url}${f.extrait ? ' — ' + f.extrait : ''}`).join('\n') : 'aucun fichier trouvé') + '\n' : ''}${questionsDigest() ? 'QUESTIONS DÉJÀ POSÉES PAR LES CONSEILLERS (avec la réponse donnée ; reste cohérent avec elles, sauf si les DONNÉES ont changé depuis) :\n' + questionsDigest() + '\n' : ''}${hist ? 'Échange précédent :\n' + hist + '\n' : ''}Question : ${q}`;
+    let r;
+    try { r = await CAP.sample(prompt, {modelTier: 'default', tools: crOutils()}); }
+    catch (e) { if (!e || /not_granted|rate_limited|consent|denied/.test(e.code || '')) throw e; r = await CAP.sample(prompt, {modelTier: 'default'}); } // sans recherche complémentaire si les outils ne sont pas acceptés
     const rep = (r && r.text || '').trim() || 'Pas de réponse.';
     CHAT.msgs.push({who: 'ai', t: rep, q}); saveQuestion(q, rep);
   } catch (e) { if (e && e.code === 'not_granted') CAP.sample = false; CHAT.msgs.push({who: 'ai', t: errMsg(e), q}); saveQuestion(q, 'Sans réponse : ' + errMsg(e)); }
