@@ -529,6 +529,17 @@ dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bot
 #intro .po{fill:#EA4E1B;opacity:0;transform-box:fill-box;animation:in-o .3s ease-out 1.02s forwards,in-pg .62s cubic-bezier(.5,0,.15,1) 1.52s forwards}#intro .po path{stroke:#8E2A08;stroke-width:2.5}#intro .po.g{transform-origin:0 50%}#intro .po.d{transform-origin:100% 50%;animation-name:in-o,in-pd}
 @keyframes in-t{to{stroke-dashoffset:0}}@keyframes in-o{to{opacity:1}}@keyframes in-f{to{fill-opacity:1}}@keyframes in-pg{to{transform:skewY(9deg) scaleX(.14)}}@keyframes in-pd{to{transform:skewY(-9deg) scaleX(.14)}}@keyframes in-z{to{transform:scale(34)}}
 @media print{#intro{display:none}}
+/* assistant vocal */
+.chat-panel{width:min(410px,calc(100vw - 24px));height:min(640px,calc(100dvh - 40px))}
+.vox{display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;background:light-dark(#F2EEE9,#1D2424)}.vox-av{position:relative;flex:none;width:92px;height:92px;border-radius:50%}.vox-t{min-width:0;display:grid;gap:8px}.vox-t b{font-size:14.5px;line-height:1.3;text-wrap:balance}.vox .toolbar{margin:0;gap:8px;flex-wrap:wrap}.vox .btn{min-height:40px}
+.corbu{display:block;width:100%;height:100%}.cb-bouche{opacity:0;transform-box:fill-box;transform-origin:50% 40%}.cb-tete{transform-origin:60px 90px}.cb-yeux{transform-box:fill-box;transform-origin:50% 50%;animation:cb-cil 5s infinite}.cb-sourcils{transition:transform .2s}
+.vox.ecoute .vox-av:after,.vox.parle .vox-av:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid var(--orange)}.vox.ecoute .vox-av:after{animation:cb-onde 1.4s ease-in-out infinite}.vox.ecoute .cb-sourcils{transform:translateY(-3px)}
+.vox.cherche .cb-tete{animation:cb-pense 2.4s ease-in-out infinite}.vox.cherche .cb-yeux{animation:cb-lit 1.6s ease-in-out infinite}
+.vox.parle .cb-ferme{opacity:0}.vox.parle .cb-bouche{opacity:1;animation:cb-parle .52s linear infinite}.vox.parle .cb-tete{animation:cb-hoche 2.6s ease-in-out infinite}
+.vox-on{border-color:var(--orange);color:var(--orange-ink)}.vox-rec{background:#B3261E;border-color:#B3261E;color:#fff}.vox-rec:hover{background:#94201A;color:#fff}
+@keyframes cb-cil{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}@keyframes cb-onde{50%{transform:scale(1.07);opacity:.45}}@keyframes cb-pense{50%{transform:rotate(-4deg)}}@keyframes cb-lit{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}@keyframes cb-parle{0%{transform:scale(.8,.3)}20%{transform:scale(1,1)}38%{transform:scale(.7,.45)}58%{transform:scale(1.1,.8)}76%{transform:scale(.6,.9)}100%{transform:scale(.8,.3)}}@keyframes cb-hoche{30%{transform:rotate(1.6deg)}70%{transform:rotate(-1.6deg) translateY(1px)}}
+.chat-fab .corbu{width:50px;height:50px}.chat-act{display:flex;gap:14px}
+@media(max-height:600px){.vox-av{width:60px;height:60px}}
 </style>
 </head>
 <body>
@@ -1892,11 +1903,13 @@ async function initCaps() {
   if (!window.claude || !window.claude.use) { CAP.sample = false; renderConseils(); return; }
   window.claude.use('mcp').then(m => { CAP.mcp = m; renderDrive(); setTimeout(autoDrive, 8000); }).catch(() => {});
   initMe();
+  window.claude.use('tts').then(t => { if (!t) return; VOX.tts = t; t.onState(({state, reason}) => { VOX.speak = state === 'speaking' || state === 'starting'; if (reason === 'not_granted') VOX.off = true; voxUI(); }); voxUI(); }).catch(() => {});
   window.claude.use('downloads').then(d => { CAP.dl = d || null; }).catch(() => {});
   window.claude.use('sample').then(s => { CAP.sample = s || false; renderConseils(); }).catch(() => { CAP.sample = false; renderConseils(); });
   window.claude.use('dictation').then(d => {
     if (!d) return;
     CAP.dict = d;
+    voxInit(d); voxUI();
     d.onFinal(({text}) => dictAppend(text));
     d.onPartial(({text}) => { const el = $('dict-live'); if (el) el.textContent = text; });
     d.onState(({state}) => { DICT.on = state === 'listening'; if (DICT.on) DICT.fails = 0; if (!DICT.on) { const el = $('dict-live'); if (el) el.textContent = ''; if (DICT.live && state !== 'starting' && DICT.fails < 5) { DICT.fails++; setTimeout(() => { if (DICT.live && !DICT.on) d.start().catch(() => {}); }, 900); } } syncMic(); syncLive(); });
@@ -3266,7 +3279,7 @@ document.addEventListener('click', e => {
   const s = t.closest('[data-notiftous]'); if (s) { NOTIF.tous = s.dataset.notiftous === '1'; renderNotif(); return; }
   if (NOTIF.open && (t.closest('#notif [data-go]') || !t.closest('#notif,dialog'))) notifOpen(false);
 }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && NOTIF.open && !document.querySelector('dialog[open]')) { notifOpen(false); $('notif-btn').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && NOTIF.open && !document.querySelector('dialog[open]')) { e.preventDefault(); notifOpen(false); $('notif-btn').focus(); } });
 
 function renderDemandes() {
   const el = $('dem-card'); if (!el) return;
@@ -3707,16 +3720,97 @@ const GUIDE = `Intranet du conseil d'administration du SA13 (Syndicat des Archit
 - Adhérents : noms et e-mails visibles par tous ; cotisations et autres coordonnées réservées au bureau (mot de passe). Finances : réservées au bureau. Si l'espace bureau est fermé, réponds que ces données sont réservées au bureau.
 - Adhérents : cotisations par année, colonne « Années » (nombre d'années cotisées connues et première année ; les listings remontent à 2018, plus la liste 2019), relance individuelle ou « Relance groupée » (un brouillon Gmail, adhérents « À relancer » en Cci, modèle de réadhésion du bureau), import copier-coller, évolution du nombre d'adhérents.
 - Finances : recettes et dépenses par exercice, graphique pluriannuel, bilan financier pour l'AG.
+- Assistant (bulle avec le portrait, en bas à droite) : question écrite, ou orale avec « Parler » (elle part après deux secondes et demie de silence, ou avec « Envoyer »). La réponse à une question orale est lue à voix haute ; « Tout lire » fait lire à voix haute toutes les réponses, « Écouter » relit une réponse, « Arrêter » coupe la voix. Le micro marche dans Chrome, Edge et la fenêtre principale de l'application Claude pour ordinateur, pas pour les invités extérieurs. L'avatar est un dessin inspiré de Le Corbusier ; il dit les réponses de l'assistant, pas des paroles de l'architecte.
 - Planning : agenda partagé (Google Agenda SA13) et calendrier de communication. Annuaire : membres du conseil.
 Les e-mails ne partent jamais seuls : l'intranet crée des brouillons Gmail à relire. Les données sont partagées entre les membres du conseil.`;
+/* Assistant vocal (demande clement 23/12) : question dictée, réponse lue par la voix de Claude ou, à défaut, celle du navigateur.
+   L'avatar est un dessin original inspiré de Le Corbusier ; il dit les réponses de l'assistant, jamais des propos prêtés à l'architecte. */
+const VOX = {on: false, txt: '', part: '', timer: 0, speak: false, tts: null, off: false, voix: false, oral: false};
+try { VOX.voix = localStorage.getItem('sa13-voix') === '1'; } catch (e) {}
+const synthNav = () => window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+const voxPeutLire = () => !VOX.off && !!(VOX.tts || synthNav());
+const AVATAR = `<svg class="corbu" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="cb-c"><circle cx="60" cy="60" r="60"/></clipPath></defs><g clip-path="url(#cb-c)">
+  <path fill="#E9E4D8" d="M0 0h120v120H0z"/><path fill="#D8492A" d="M4 14h20v15H4zM96 48h20v15H96z"/><path fill="#E9B32C" d="M96 14h20v15H96zM4 48h20v15H4z"/><path fill="#2F5D8C" d="M4 31h20v15H4zM96 65h20v15H96z"/><path fill="#5E8C61" d="M96 31h20v15H96zM4 65h20v15H4z"/><path stroke="#CFC8B8" stroke-width="2" d="M0 30h26M0 47h26M0 64h26M0 81h26M94 30h26M94 47h26M94 64h26M94 81h26M26 0v90M94 0v90"/>
+  <path fill="#1B2323" d="M10 122c2-20 18-27 36-30h28c18 3 34 10 36 30z"/><path fill="#fff" d="M45 90l15 20 15-20-4-8H49z"/><path fill="#DDB08F" d="M50 76h20v14c-5 7-15 7-20 0z"/>
+  <path fill="#FF6900" d="M60 98l-13-6v13zM60 98l13-6v13z"/><circle cx="60" cy="98.500" r="3" fill="#C94F00"/>
+  <g class="cb-tete"><path fill="#E3B796" d="M35 54c-5-2-7 3-6 8s4 9 8 8zM85 54c5-2 7 3 6 8s-4 9-8 8z"/><path fill="#EFC8A8" d="M36 44c0-20 10-30 24-30s24 10 24 30c0 9 0 17-2 25-3 12-12 20-22 20s-19-8-22-20c-2-8-2-16-2-25z"/>
+  <path fill="#4B4F50" d="M35 50c-2-24 8-39 26-39 17 0 26 14 24 39-2-3-3-9-4-14-3-9-10-14-21-14-10 0-17 4-20 13-1 5-3 11-5 15z"/><path stroke="#6C7172" stroke-width="1.500" fill="none" d="M43 25c5-7 12-10 20-9M48 24c5-4 11-6 18-4"/>
+  <path stroke="#C99A78" stroke-width="1.500" fill="none" stroke-linecap="round" d="M50 34c6-2 14-2 20 0M52 29.500c5-1.500 11-1.500 16 0"/>
+  <path stroke="#D39F7C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M60 54c1 5 3 9 3 12-1 2-4 2-6 1"/>
+  <g class="cb-yeux" fill="#1B2323"><circle cx="48" cy="53" r="2.600"/><circle cx="72" cy="53" r="2.600"/></g>
+  <g fill="#fff" fill-opacity=".28" stroke="#0B0F0F" stroke-width="5"><circle cx="47.500" cy="53" r="10"/><circle cx="72.500" cy="53" r="10"/></g><path stroke="#0B0F0F" stroke-width="5" fill="none" d="M57 51c2-2 4-2 6 0M37 51l-4-1M83 51l4-1"/>
+  <path class="cb-sourcils" stroke="#4B4F50" stroke-width="2.500" fill="none" stroke-linecap="round" d="M40 39c4-2 9-2 13 0M67 39c4-2 9-2 13 0"/>
+  <path class="cb-ferme" stroke="#8E4B36" stroke-width="2.500" fill="none" stroke-linecap="round" d="M52 77c5 2.500 11 2.500 16 0"/><ellipse class="cb-bouche" cx="60" cy="77.500" rx="7" ry="4.500" fill="#6B2C22"/></g></g></svg>`;
+const voxEtat = () => VOX.on ? ['ecoute', VOX.part || VOX.txt ? 'J\'écoute…' : 'Je vous écoute'] : CHAT.busy ? ['cherche', 'Je cherche dans les données du SA13'] : VOX.speak ? ['parle', 'Je réponds'] : ['', CAP.dict ? 'Posez votre question à l\'oral ou par écrit' : 'Posez votre question'];
+function voxStage() {
+  const [cls, txt] = voxEtat();
+  const mic = CAP.dict && CAP.sample !== false ? `<button type="button" class="btn btn-sm ${VOX.on ? 'vox-rec' : 'btn-primary'}" data-vox="mic" ${CHAT.busy ? 'disabled' : ''}><i class="ti ti-${VOX.on ? 'send' : 'microphone'}"></i>${VOX.on ? 'Envoyer' : 'Parler'}</button>` : '';
+  const son = VOX.speak ? '<button type="button" class="btn btn-sm" data-vox="stop"><i class="ti ti-player-stop"></i>Arrêter</button>' : voxPeutLire() ? `<button type="button" class="btn btn-sm ${VOX.voix ? 'vox-on' : ''}" data-vox="voix" aria-pressed="${VOX.voix}" title="${VOX.voix ? 'Toutes les réponses sont lues à voix haute' : 'Seules les réponses aux questions orales sont lues'}"><i class="ti ti-volume${VOX.voix ? '' : '-off'}"></i>Tout lire</button>` : '';
+  return `<div class="vox ${cls}" id="vox"><div class="vox-av">${AVATAR}</div><div class="vox-t"><b role="status">${txt}</b><div class="toolbar">${mic}${son}</div></div></div>`;
+}
+function voxUI() {
+  const v = $('vox'); if (v) { const f = v.contains(document.activeElement) && document.activeElement.dataset.vox; v.outerHTML = voxStage(); if (f) { const b = document.querySelector('#vox [data-vox]'); if (b) b.focus(); } }
+  const i = $('chat-in'); if (i && VOX.on) i.value = (VOX.txt + (VOX.part ? ' ' + VOX.part : '')).trim();
+}
+function voxInit(d) {
+  d.onFinal(({text}) => { if (!VOX.on) return; VOX.txt = (VOX.txt + text).trimStart(); VOX.part = ''; voxUI(); voxSilence(); });
+  d.onPartial(({text}) => { if (!VOX.on) return; VOX.part = text; clearTimeout(VOX.timer); voxUI(); if (!text) voxSilence(); });
+  d.onState(({state, reason}) => {
+    if (!VOX.on || state !== 'idle') return;
+    if (reason === 'stopped' || reason === 'viewer_stopped') return voxFin(true);
+    voxFin(false); if (reason === 'unavailable') toast('La dictée n\'est pas disponible sur ce compte.');
+  });
+}
+// deux secondes et demie sans parole : la question part toute seule
+function voxSilence() { clearTimeout(VOX.timer); if (VOX.txt.trim()) VOX.timer = setTimeout(voxEnvoyer, 2500); }
+function voxEnvoyer() { clearTimeout(VOX.timer); if (VOX.on) CAP.dict.stop().then(() => voxFin(true)).catch(() => voxFin(true)); }
+function voxFin(envoyer) {
+  if (!VOX.on) return; clearTimeout(VOX.timer);
+  const q = (VOX.txt + (VOX.part ? ' ' + VOX.part : '')).trim(); VOX.on = false; VOX.txt = VOX.part = '';
+  if (envoyer && q && !CHAT.busy) { VOX.oral = true; chatAsk(q); } else { voxUI(); const i = $('chat-in'); if (i) i.value = q; }
+}
+function voxMic() {
+  if (VOX.on) return voxEnvoyer();
+  if (DICT.live || DICT.on) return toast('Le micro sert déjà à la dictée de séance : arrêtez-la d\'abord.');
+  voxStop(); VOX.on = true; VOX.txt = VOX.part = '';
+  CAP.dict.start().catch(e => { const c = e && e.code; VOX.on = false; voxUI(); if (c !== 'stopped' && c !== 'dismissed') toast(c === 'not_granted' ? 'Micro refusé : écrivez votre question.' : 'Le micro ne répond pas : réessayez ou écrivez votre question.'); });
+  voxUI();
+}
+// texte à dire : sans renvois d'onglet, liens ni signes que la voix lirait mal
+const voxTexte = t => String(t).replace(/https?:\/\/\S+/g, '').replace(/(?:\(?\s*(?:voir|cf\.?)(?: aussi)?(?: (?:dans )?l'onglet)? *)?\[(?:conseils|actions|commissions|partenariats|adherents|finances|planning|annuaire|dashboard)\]\)?\.?/gi, '').replace(/CA #0?(\d+)/g, 'CA numéro $1').replace(/\bCR\b/g, 'compte rendu').replace(/\bODJ\b/g, 'ordre du jour').replace(/[*_#`]/g, '').replace(/^\s*[-•]\s*/gm, '').replace(/\s*\(\s*\)/g, '').replace(/[ \t]+/g, ' ').replace(/ +([.,])/g, '$1').trim();
+const voxLignes = (t, max) => voxTexte(t).split(/\n+/).flatMap(p => { const o = []; let l = ''; for (const s of p.match(/[^.!?…]+[.!?…]*\s*|[.!?…]+/g) || []) { if (l && (l + s).length > max) { o.push(l.trim()); l = ''; } l += s; while (l.length > max) { const k = l.lastIndexOf(' ', max) > 0 ? l.lastIndexOf(' ', max) : max; o.push(l.slice(0, k).trim()); l = l.slice(k); } } if (l.trim()) o.push(l.trim()); return o; }).filter(l => /[\p{L}\d]/u.test(l));
+async function voxDire(t) {
+  if (!voxPeutLire()) return;
+  if (VOX.tts) {
+    const L = voxLignes(t, 1500).slice(0, 40).map(text => ({text, voice: 'rounded', language: 'fr'})); if (!L.length) return;
+    try { await VOX.tts.speak(L); } catch (e) {
+      const c = e && e.code;
+      if (c === 'not_granted') { VOX.off = true; voxUI(); }
+      else if (c === 'unavailable') { VOX.tts = null; voxNav(t); }
+      else if (c === 'rate_limited') toast('Trop de lectures à voix haute pour l\'instant : la réponse est à l\'écran.');
+      else if (c === 'no_gesture' || c === 'busy') toast('Cliquez sur « Écouter » sous la réponse pour l\'entendre.');
+      else if (c !== 'stopped') toast('La lecture à voix haute a échoué : la réponse est à l\'écran.');
+    }
+  } else voxNav(t);
+}
+function voxNav(t) {
+  const S2 = synthNav(); if (!S2) return; S2.cancel();
+  const V = S2.getVoices().filter(v => /^fr/i.test(v.lang)), v = V.find(x => /thomas|henri|paul|nicolas|jacques|daniel|claude/i.test(x.name)) || V.find(x => /fr.FR/i.test(x.lang)) || V[0];
+  const L = voxLignes(t, 200), tour = VOX.tour = (VOX.tour || 0) + 1; if (!L.length) return;
+  const fin = () => { if (VOX.tour === tour) { VOX.speak = false; voxUI(); } };
+  L.forEach((l, i) => { const u = new SpeechSynthesisUtterance(l); u.lang = 'fr-FR'; if (v) u.voice = v; u.pitch = .9; if (i === 0) u.onstart = () => { if (VOX.tour === tour) { VOX.speak = true; voxUI(); } }; if (i === L.length - 1) u.onend = fin; u.onerror = fin; S2.speak(u); });
+}
+function voxStop() { VOX.tour = (VOX.tour || 0) + 1; if (VOX.tts) VOX.tts.stop().catch(() => {}); const S2 = synthNav(); if (S2) S2.cancel(); if (VOX.speak) { VOX.speak = false; voxUI(); } }
+function voxFermer() { voxStop(); if (VOX.on) { VOX.txt = VOX.part = ''; const d = CAP.dict; VOX.on = false; clearTimeout(VOX.timer); d.stop().catch(() => {}); } }
+
 function chatBubble() {
   let el = $('chat-root'); if (!el) { el = document.createElement('div'); el.id = 'chat-root'; document.body.appendChild(el); }
   const R = S.remarques.map(normRem), ouvertes = R.filter(r => r.type === 'remarque' && r.statut !== 'traitée').length;
-  if (!CHAT.open) { el.innerHTML = `<button class="chat-fab" data-chat="open" aria-label="Questions et remarques${ouvertes ? ', ' + ouvertes + ' remarque(s) à traiter' : ''}"><i class="ti ti-message-circle"></i>${ouvertes ? `<span class="chat-badge">${ouvertes}</span>` : ''}</button>`; return; }
+  if (!CHAT.open) { el.innerHTML = `<button class="chat-fab" data-chat="open" aria-label="Questions et remarques${ouvertes ? ', ' + ouvertes + ' remarque(s) à traiter' : ''}">${AVATAR}${ouvertes ? `<span class="chat-badge">${ouvertes}</span>` : ''}</button>`; return; }
   const nbQ = R.filter(r => r.type === 'question').length;
   const tabs = [['ask', 'Poser une question'], ['rem', 'Faire une remarque'], ['list', 'Remarques' + (ouvertes ? ' (' + ouvertes + ')' : '')]];
   let body = '';
-  if (CHAT.tab === 'ask') body = `<div class="chat-log" id="chat-log">${CHAT.msgs.length ? CHAT.msgs.map(m => `<div class="chat-msg ${m.who}">${m.who === 'ai' ? chatHTML(m.t) : esc(m.t).replace(/\n/g, '<br>')}${m.who === 'ai' && m.q ? `<button class="link-btn" data-chatrem="${CHAT.msgs.indexOf(m)}">Transmettre comme remarque</button>` : ''}</div>`).join('') : '<p class="tl-sub">Posez une question sur l\'intranet, le syndicat ou ses archives. Exemples : « Qu\'a-t-on décidé sur le coworking ? », « Quelles actions sont en retard ? », « Que devait faire Odile d\'après les CR de 2025 ? », « Retrouve le courrier à la mairie de 2012 ».' + (arcCfg().folderId ? '' : ' Collez d\'abord ici le lien du dossier d\'archives.') + '</p>'}${CHAT.busy ? '<div class="chat-msg ai">…</div>' : ''}</div>
+  if (CHAT.tab === 'ask') body = `${voxStage()}<div class="chat-log" id="chat-log">${CHAT.msgs.length ? CHAT.msgs.map(m => `<div class="chat-msg ${m.who}">${m.who === 'ai' ? chatHTML(m.t) : esc(m.t).replace(/\n/g, '<br>')}${m.who === 'ai' && m.q ? `<div class="chat-act">${voxPeutLire() ? `<button class="link-btn" data-voxdire="${CHAT.msgs.indexOf(m)}">Écouter</button>` : ''}<button class="link-btn" data-chatrem="${CHAT.msgs.indexOf(m)}">Transmettre comme remarque</button></div>` : ''}</div>`).join('') : '<p class="tl-sub">Posez une question sur l\'intranet, le syndicat ou ses archives. Exemples : « Qu\'a-t-on décidé sur le coworking ? », « Quelles actions sont en retard ? », « Que devait faire Odile d\'après les CR de 2025 ? », « Retrouve le courrier à la mairie de 2012 ».' + (arcCfg().folderId ? '' : ' Collez d\'abord ici le lien du dossier d\'archives.') + '</p>'}${CHAT.busy ? '<div class="chat-msg ai">…</div>' : ''}</div>
     ${CHAT.msgs.length ? '<button class="link-btn" data-chatreset="1" style="align-self:flex-start">Nouvelle discussion</button>' : ''}<form class="chat-form" data-chatform="ask"><textarea class="inp" id="chat-in" rows="2" placeholder="Votre question" aria-label="Votre question"></textarea><button class="btn btn-primary btn-sm" ${CHAT.busy || CAP.sample === false ? 'disabled' : ''}><i class="ti ti-send"></i>Envoyer</button></form>${CAP.sample === false ? '<p class="tl-sub">L\'IA n\'est pas disponible ici : passez par « Faire une remarque ».</p>' : ''}`;
   else if (CHAT.tab === 'rem') body = `<p class="tl-sub">Une correction, un ajout, une idée : la remarque est enregistrée avec votre nom et la page affichée. Le bureau la voit dans l'onglet « Remarques » et fait appliquer la modification.</p>
     <form class="chat-form col" data-chatform="rem"><textarea class="inp" id="chat-rem" rows="5" placeholder="Votre remarque" aria-label="Votre remarque"></textarea>${ME.mid ? '' : `<input class="inp" id="chat-nom" placeholder="Votre prénom" aria-label="Votre prénom" value="${esc(prenom(ME.name))}">`}<button class="btn btn-primary btn-sm"><i class="ti ti-send"></i>Enregistrer la remarque</button></form>`;
@@ -3729,6 +3823,7 @@ function chatBubble() {
       <button class="link-btn" data-remstat="${esc(r.id)}">${r.statut === 'traitée' ? 'Rouvrir' : 'Marquer comme traitée'}</button></div>`).join('') || '<p class="tl-sub">Aucune remarque' + (CHAT.voir === 'ouvertes' ? ' à traiter' : '') + '.</p>'}</div>`; }
   el.innerHTML = `<section class="chat-panel" role="dialog" aria-label="Questions et remarques"><div class="chat-top"><b>Questions et remarques</b><button class="icon-btn" data-chat="close" aria-label="Fermer"><i class="ti ti-x"></i></button></div>
     <div class="chat-tabs">${tabs.map(([k, l]) => `<button class="${CHAT.tab === k ? 'on' : ''}" data-chattab="${k}">${l}</button>`).join('')}</div><div class="chat-body">${body}</div></section>`;
+  if (VOX.on) voxUI();
   const log = $('chat-log'); if (log) log.scrollTop = log.scrollHeight;
 }
 // Archives du syndicat (NAS Synology synchronisé vers Google Drive) : recherche seulement, aucun import.
@@ -3813,6 +3908,7 @@ function saveRem(texte, nom) {
   putItem('remarques', r); return r;
 }
 async function chatAsk(q) {
+  const oral = VOX.oral, lire = oral || VOX.voix; VOX.oral = false; voxStop();
   CHAT.msgs.push({who: 'me', t: q}); chatKeep();
   const fid = /drive\.google\.com/.test(q) ? drvFolderId((q.match(/https:\/\/\S+/) || [''])[0]) : '';
   if (fid) {
@@ -3838,33 +3934,35 @@ ${dataDigest()}
 LISTE DES CR (texte intégral dans l'intranet) : ${liste.map(d => d.titre + ' ' + d.date).join(' ; ')}
 EXTRAITS DES COMPTES RENDUS pour cette question :
 ${ext || 'aucun passage trouvé'}
-${arc && arc.err ? 'ARCHIVES DU DRIVE : recherche impossible (' + arc.err + ').\n' : arc ? 'ARCHIVES DU DRIVE (fichiers trouvés pour cette question ; cite le ou les fichiers utiles avec leur titre et leur lien exact, ne cite jamais un fichier absent de cette liste' + (bureauOuvert() ? '' : ' ; les documents financiers et la liste des adhérents sont réservés au bureau et ont été retirés') + ') :\n' + (arc.length ? arc.map(f => `- ${f.titre} (${f.date}) ${f.url}${f.extrait ? ' — ' + f.extrait : ''}`).join('\n') : 'aucun fichier trouvé') + '\n' : ''}${questionsDigest() ? 'QUESTIONS DÉJÀ POSÉES PAR LES CONSEILLERS (avec la réponse donnée ; reste cohérent avec elles, sauf si les DONNÉES ont changé depuis) :\n' + questionsDigest() + '\n' : ''}${hist ? 'Échange précédent :\n' + hist + '\n' : ''}Question : ${q}`;
+${arc && arc.err ? 'ARCHIVES DU DRIVE : recherche impossible (' + arc.err + ').\n' : arc ? 'ARCHIVES DU DRIVE (fichiers trouvés pour cette question ; cite le ou les fichiers utiles avec leur titre et leur lien exact, ne cite jamais un fichier absent de cette liste' + (bureauOuvert() ? '' : ' ; les documents financiers et la liste des adhérents sont réservés au bureau et ont été retirés') + ') :\n' + (arc.length ? arc.map(f => `- ${f.titre} (${f.date}) ${f.url}${f.extrait ? ' — ' + f.extrait : ''}`).join('\n') : 'aucun fichier trouvé') + '\n' : ''}${questionsDigest() ? 'QUESTIONS DÉJÀ POSÉES PAR LES CONSEILLERS (avec la réponse donnée ; reste cohérent avec elles, sauf si les DONNÉES ont changé depuis) :\n' + questionsDigest() + '\n' : ''}${hist ? 'Échange précédent :\n' + hist + '\n' : ''}${lire ? 'La réponse sera lue à voix haute : 2 à 4 phrases courtes, sans liste, sans lien ni sigle inutile. Garde le renvoi final entre crochets.\n' : ''}Question${oral ? ' (dictée : des noms propres peuvent être mal reconnus, rapproche-les de ceux des DONNÉES)' : ''} : ${q}`;
     let r;
     try { r = await CAP.sample(prompt, {modelTier: 'default', tools: crOutils()}); }
     catch (e) { if (!e || /not_granted|rate_limited|consent|denied/.test(e.code || '')) throw e; r = await CAP.sample(prompt, {modelTier: 'default'}); } // sans recherche complémentaire si les outils ne sont pas acceptés
     const rep = (r && r.text || '').trim() || 'Pas de réponse.';
-    CHAT.msgs.push({who: 'ai', t: rep, q}); saveQuestion(q, rep);
+    CHAT.msgs.push({who: 'ai', t: rep, q}); saveQuestion(q, rep); if (lire && CHAT.open) setTimeout(() => voxDire(rep), 0);
   } catch (e) { if (e && e.code === 'not_granted') CAP.sample = false; CHAT.msgs.push({who: 'ai', t: errMsg(e), q}); saveQuestion(q, 'Sans réponse : ' + errMsg(e)); }
-  CHAT.busy = false; chatKeep(); chatBubble(); setTimeout(() => { const i = $('chat-in'); if (i) i.focus(); }, 0);
+  CHAT.busy = false; chatKeep(); chatBubble(); setTimeout(() => { const i = $('chat-in'); if (i && !oral) i.focus(); }, 0);
 }
 document.addEventListener('click', e => {
   const t = e.target; if (!t.closest('#chat-root')) return;
-  const c = t.closest('[data-chat]'); if (c) { CHAT.open = c.dataset.chat === 'open'; chatBubble(); if (CHAT.open) setTimeout(() => { const i = $('chat-in') || $('chat-rem'); if (i) i.focus(); }, 0); return; }
+  const vx = t.closest('[data-vox]'); if (vx) { const k = vx.dataset.vox; if (k === 'mic') voxMic(); else if (k === 'stop') voxStop(); else { VOX.voix = !VOX.voix; try { localStorage.setItem('sa13-voix', VOX.voix ? '1' : '0'); } catch (e2) {} voxUI(); } return; }
+  const vd = t.closest('[data-voxdire]'); if (vd) { const m = CHAT.msgs[+vd.dataset.voxdire]; if (m) voxDire(m.t); return; }
+  const c = t.closest('[data-chat]'); if (c) { CHAT.open = c.dataset.chat === 'open'; if (!CHAT.open) voxFermer(); chatBubble(); if (CHAT.open) setTimeout(() => { const i = $('chat-in') || $('chat-rem'); if (i) i.focus(); }, 0); return; }
   const go = t.closest('[data-chatgo]'); if (go) { e.preventDefault(); showPage(go.dataset.chatgo); if (innerWidth < 700) { CHAT.open = false; chatBubble(); } return; }
   if (t.closest('[data-chatreset]')) { CHAT.msgs = []; chatKeep(); chatBubble(); setTimeout(() => { const i = $('chat-in'); if (i) i.focus(); }, 0); return; }
-  const tb = t.closest('[data-chattab]'); if (tb) { CHAT.tab = tb.dataset.chattab; chatBubble(); return; }
+  const tb = t.closest('[data-chattab]'); if (tb) { voxFermer(); CHAT.tab = tb.dataset.chattab; chatBubble(); return; }
   const v = t.closest('[data-chatvoir]'); if (v) { CHAT.voir = v.dataset.chatvoir; chatBubble(); return; }
   const st = t.closest('[data-remstat]'); if (st) { const r = S.remarques.find(x => x.id === st.dataset.remstat); if (r) putItem('remarques', {...r, statut: r.statut === 'traitée' ? 'nouvelle' : 'traitée', traiteeLe: r.statut === 'traitée' ? '' : new Date().toISOString()}); return; }
   const tr = t.closest('[data-chatrem]'); if (tr) { const m = CHAT.msgs[+tr.dataset.chatrem]; if (m) { saveRem('Question posée à l\'assistant : ' + m.q + '\nRéponse donnée : ' + m.t); m.q = ''; chatKeep(); toast('Remarque transmise au bureau'); chatBubble(); } return; }
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-chatform]'); if (!f) return; e.preventDefault();
-  if (f.dataset.chatform === 'ask') { const q = ($('chat-in').value || '').trim(); if (q && !CHAT.busy) chatAsk(q); return; }
+  if (f.dataset.chatform === 'ask') { if (VOX.on) return voxEnvoyer(); const q = ($('chat-in').value || '').trim(); if (q && !CHAT.busy) chatAsk(q); return; }
   const tx = ($('chat-rem').value || '').trim(); if (!tx) return;
   saveRem(tx, $('chat-nom') ? $('chat-nom').value.trim() : ''); toast('Remarque enregistrée, merci'); CHAT.tab = 'list'; chatBubble();
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && CHAT.open && e.target.closest && e.target.closest('#chat-root')) { CHAT.open = false; chatBubble(); }
+  if (e.key === 'Escape' && CHAT.open && e.target.closest && e.target.closest('#chat-root')) { if (VOX.speak || VOX.on) return voxFermer(), voxUI(); e.preventDefault(); CHAT.open = false; chatBubble(); }
   if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'chat-in') { e.preventDefault(); e.target.closest('form').requestSubmit(); }
 });
 function renderAdherents() {
