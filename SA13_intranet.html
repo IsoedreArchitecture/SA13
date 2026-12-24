@@ -829,6 +829,7 @@ dialog{border-radius:16px}.tl-item:last-child,.action-item:last-child{border-bot
     <div class="annuaire-grid" id="annuaire-grid"></div>
     <div id="annuaire-anciens"></div>
     <div id="annuaire-adh"></div>
+    <div class="card" id="procedures" hidden></div>
   </section>
 
 </main>
@@ -1256,7 +1257,16 @@ function membreDeAdh(a) {
   const em = (a.email || '').toLowerCase(), nn = normT(adhNom(a));
   return membresTri().find(m => (em && (m.email || '').toLowerCase() === em) || (() => { const parts = normT(m.nom).split(' ').filter(w => w.length > 2); return parts.length > 1 && parts.every(p => nn.includes(p)); })()) || null;
 }
+/* Procédures du secrétariat (config/procedures), aussi lues par l'assistant */
+const procDocs = () => ((S.config.find(x => x.id === 'procedures') || {}).docs || []);
+function renderProcedures() {
+  const el = $('procedures'), L = procDocs(); if (!el) return;
+  el.hidden = !L.length; if (!L.length) return;
+  el.innerHTML = `<div class="card-header"><div class="card-title"><i class="ti ti-clipboard-list"></i>Procédures du secrétariat (${L.length})</div></div>${L.map(d => `<div class="crold"><button type="button" class="linkbtn" data-proc="${esc(d.id)}"><i class="ti ti-file-text"></i>${esc(d.titre)}</button></div>`).join('')}`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-proc]'); const d = b && procDocs().find(x => x.id === b.dataset.proc); if (d) voirCR(d); });
 function renderAnnuaireAdh() {
+  renderProcedures();
   const el = $('annuaire-adh'); if (!el) return;
   const all = S.adhpublic.filter(a => !a.radie).map(a => ({a, m: membreDeAdh(a)})).sort((x, y) => (!!y.m - !!x.m) || adhNom(x.a).localeCompare(adhNom(y.a)));
   const q = normT(ANN.q), L = q ? all.filter(({a}) => normT(adhNom(a) + ' ' + a.email).includes(q)) : all;
@@ -3933,6 +3943,7 @@ function crCorpus() {
   S.commissions.forEach(c => (c.crs || []).forEach(x => add(x.id, c.nom + ' · ' + x.titre, x.date, x.texte, 'commissions')));
   S.partenaires.forEach(p => (p.crs || []).forEach(x => add(x.id, p.nom + ' · ' + x.titre, x.date, x.texte, 'partenariats')));
   (crPartCfg().crs || []).forEach(x => add(x.id, 'Partenariats · ' + x.titre, x.date, x.texte, 'partenariats'));
+  procDocs().forEach(x => add(x.id, 'Procédure · ' + x.titre, x.date, x.texte, 'annuaire'));
   if (bureauOuvert()) S.finances.forEach(f => (f.crAG || []).forEach(x => add(x.id, 'AG · ' + x.titre, x.date, x.texte, 'finances')));
   return D.sort((a, b) => b.date.localeCompare(a.date));
 }
